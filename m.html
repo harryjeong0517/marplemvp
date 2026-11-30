@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MARPLE WORKS</title>
-<meta name="theme-color" content="#111827">
+<meta name="theme-color" content="#f1f8fd">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -851,6 +851,33 @@ body:has(.rn-bulk) #rn-fab { display: none !important; }
 .rnh-ev b{display:block;font-size:14px;margin-top:4px;line-height:1.3}
 .rnh-ev span{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.22);border-radius:7px;padding:1px 7px;font-size:11px;font-weight:900}
 
+</style>
+<style id="s87kv-style">
+#login.kv #kv-login{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#login.kv #kv-login .kv-p{position:absolute;display:block;border-radius:999px;box-sizing:border-box;transform:rotate(-25deg);transform-origin:center;animation:kvFly 1.25s cubic-bezier(.12,.86,.16,1) both}
+#login.kv #kv-login .kv-soft{background:linear-gradient(90deg,rgba(190,226,246,.55),rgba(214,236,249,.25))}
+#login.kv #kv-login .kv-line{border:1.5px solid rgba(110,186,228,.42)}
+#login.kv #kv-login .kv-ring{border:2.1vmax solid rgba(150,206,238,.38)}
+#login.kv #kv-login .kv-blue{border:.75vmax solid #1aa0e0;box-shadow:0 6px 18px rgba(26,160,224,.18)}
+#login.kv #kv-login .kv-circle{border:1.5px solid rgba(110,186,228,.35);border-radius:50%;animation-name:kvZoom}
+#login.kv #kv-login.still .kv-p{animation:none}
+@keyframes kvFly{0%{opacity:0;transform:rotate(-25deg) translateX(calc(var(--d) * 110vw))}12%{opacity:1}100%{opacity:1;transform:rotate(-25deg) translateX(0)}}
+@keyframes kvZoom{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes kvCard{0%{opacity:0;transform:translateY(14px) scale(.98)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#login.kv #kv-login .kv-p,#login.kv > :not(#kv-login){animation:none!important}}
+#login.kv{background:linear-gradient(160deg,#fbfdff 0%,#f1f8fd 45%,#e6f3fb 100%)!important;color:#111827!important;position:relative;overflow:hidden}
+#login.kv > :not(#kv-login){position:relative;z-index:1}
+#login.kv > :not(#kv-login):not(form){animation:kvCard .6s .7s cubic-bezier(.2,.8,.2,1) both}
+#login.kv form{animation:kvCard .6s .85s cubic-bezier(.2,.8,.2,1) both;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(16,94,140,.14)}
+#login.kv.again > :not(#kv-login){animation:none!important}
+#login.kv > img{filter:invert(1) hue-rotate(180deg)}
+#login.kv h1{color:#0f172a}#login.kv p{color:#64748b!important}
+#login.kv .mf-sub{color:#8b95a7!important}#login.kv .mf-sub b{color:#0f172a!important}#login.kv .mf-sub i{color:#009BDF!important}
+#login.kv input[type=text],#login.kv input[type=password]{background:#fff!important;border:1px solid #d5e3ee!important;color:#111827!important}
+#login.kv input:focus{border-color:#009BDF!important;box-shadow:0 0 0 3px rgba(0,155,223,.15)}
+#login.kv label.keep{color:#475569!important}#login.kv .err{color:#dc2626!important}
+#login.kv .sync{color:#64748b!important}
+.boot{background:linear-gradient(160deg,#fbfdff 0%,#f1f8fd 45%,#e6f3fb 100%)!important}.boot img{filter:invert(1) hue-rotate(180deg)}
 </style>
 </head>
 <body>
@@ -2294,7 +2321,7 @@ function mpRow(x) {
 function vPayD(pid, key) {
   var x = mpFind(pid, key); if (!x) return { title: '페이먼트', html: '<div class="empty"><b>페이먼트를 찾을 수 없어요</b>지워졌거나 바뀌었어요.</div>' };
   var p = x.p, pay = x.pay, a = pay.approval || {}, l = mpLabel(pay), step = mpStep(a);
-  var tax = { vat: '부가세 10%', withhold: '원천징수 3.3%', none: '세금 없음' }[pay.taxMode || 'vat'];
+  var tax = { vat: '부가세 10%', withhold: '원천징수 ' + whS(pay), none: '세금 없음' }[pay.taxMode || 'vat'];
   var html = '<div class="dhead">' + (p.code ? '<span class="code">' + esc(p.code) + '</span> ' : '') + '<span class="badge ' + l[1] + '">' + l[0] + '</span><h1>' + esc(pay.company || '(업체 미입력)') + '</h1><div class="sub">' + esc(p.name) + ' · ' + esc(mpItemName(p, pay)) + '</div>' +
     '<div class="mp-amt"><b>' + won(pay.received) + '</b><span>공급가 ' + won(pay.baseAmount) + ' · ' + tax + (pay.taxAmount ? ' ' + won(pay.taxAmount) : '') + '</span></div></div>';
   // 결재 진행
@@ -3432,7 +3459,10 @@ function closePreview(fromPop) {
 function showLogin(msg) {
   document.getElementById('app').classList.add('hide');
   var L = document.getElementById('login'); L.classList.remove('hide');
-  L.innerHTML = '<img src="' + LOGO + '" alt="marple"><div class="mf-sub">MARPLE <b>WORKS</b><i>·</i>마플웍스</div><h1>마플 업무를<br>폰에서 바로</h1><p>MARPLE WORKS와 같은 계정으로 로그인하세요.</p>' +
+  var kvAgain = !!M._kvOn; M._kvOn = 1; L.classList.toggle('again', kvAgain); L.classList.add('kv');
+  var KVH = "<div id=\"kv-login\" aria-hidden=\"true\"><i class=\"kv-p kv-soft\" style=\"left:-30%;top:-6%;--d:-1;animation-delay:0.0s;width:70vmax;height:14vmax;\"></i><i class=\"kv-p kv-soft\" style=\"left:-25%;top:80%;--d:-1;animation-delay:0.08s;width:60vmax;height:13vmax;\"></i><i class=\"kv-p kv-soft\" style=\"left:45%;top:-12%;--d:1;animation-delay:0.04s;width:60vmax;height:12vmax;\"></i><i class=\"kv-p kv-line\" style=\"left:-12%;top:14%;--d:-1;animation-delay:0.18s;width:52vmax;height:6vmax;\"></i><i class=\"kv-p kv-line\" style=\"left:-20%;top:70%;--d:-1;animation-delay:0.26s;width:62vmax;height:14vmax;\"></i><i class=\"kv-p kv-line\" style=\"left:40%;top:6%;--d:1;animation-delay:0.22s;width:56vmax;height:5vmax;\"></i><i class=\"kv-p kv-line\" style=\"left:30%;top:95%;--d:1;animation-delay:0.34s;width:40vmax;height:5vmax;\"></i><i class=\"kv-p kv-line\" style=\"left:-10%;top:40%;--d:1;animation-delay:0.3s;width:120vmax;height:1.6vmax;\"></i><i class=\"kv-p kv-ring\" style=\"left:70%;top:30%;--d:1;animation-delay:0.14s;width:40vmax;height:9vmax;\"></i><i class=\"kv-p kv-blue\" style=\"left:48%;top:-2%;--d:-1;animation-delay:0.52s;width:16vmax;height:3.2vmax;\"></i><i class=\"kv-p kv-blue\" style=\"left:74%;top:88%;--d:1;animation-delay:0.6s;width:20vmax;height:5vmax;\"></i><i class=\"kv-p kv-circle\" style=\"left:40%;top:-14%;--d:1;animation-delay:0.1s;width:110vmax;height:110vmax;\"></i></div>";
+  if (kvAgain) KVH = KVH.replace('id="kv-login"', 'id="kv-login" class="still"');
+  L.innerHTML = KVH + '<img src="' + LOGO + '" alt="marple"><div class="mf-sub">MARPLE <b>WORKS</b><i>·</i>마플웍스</div><h1>마플 업무를<br>폰에서 바로</h1><p>MARPLE WORKS와 같은 계정으로 로그인하세요.</p>' +
     '<form onsubmit="event.preventDefault();doLogin()"><input type="text" id="lg-id" placeholder="아이디" autocomplete="username" autocapitalize="off" autocorrect="off"><input type="password" id="lg-pw" placeholder="비밀번호" autocomplete="current-password">' +
     '<label class="keep"><input type="checkbox" id="lg-keep" checked> 이 폰에서 로그인 유지</label><div class="err" id="lg-err">' + esc(msg || '') + '</div><button class="btn sky block" id="lg-btn">로그인</button>' +
     '<div class="sync"><span id="sync-dot" class="dot"></span> <span id="sync-text"></span></div></form>';
@@ -4091,7 +4121,7 @@ function ciRender() {
       (!tin ? '<button class="btn sky block ci-btn" onclick="ciPunch(\'in\')">지금 출근하기</button>' : !tout ? '<button class="btn pri block ci-btn" onclick="ciPunch(\'out\')">지금 퇴근하기</button><button class="btn ghost block" style="color:#9ca3af" onclick="if(confirm(\'출근 기록을 지울까요?\'))ciPunch(\'reset\')">출근 기록 취소</button>' : '<div class="ci-done">✓ 오늘 근무가 기록됐어요. 수고하셨어요!</div>') +
       '<p class="ci-note">이 기록은 담당자의 인건비 계산에 그대로 쓰여요 · 잘못 찍었으면 담당자에게 말해 주세요</p></div>';
   }
-  L.innerHTML = '<img src="' + LOGO + '" alt="marple"><h1>출근 체크</h1>' + body + '<div class="sync" style="margin-top:14px"><span id="sync-dot" class="dot"></span> <span id="sync-text"></span></div>';
+  L.classList.remove('kv'); L.innerHTML = '<img src="' + LOGO + '" alt="marple"><h1>출근 체크</h1>' + body + '<div class="sync" style="margin-top:14px"><span id="sync-dot" class="dot"></span> <span id="sync-text"></span></div>';
   syncUI();
 }
 function ciPunch(k) {
@@ -4312,7 +4342,7 @@ function incUrl(p, r) { var b = typeof vdBase === 'function' ? vdBase() : ''; re
 function incDocNo(r) { var d = String(r.createdAt || '').slice(0, 10).replace(/-/g, ''); return 'MP-' + d + '-' + String(r.id || '').slice(-4).toUpperCase(); }
 function incMsgText(p, r) {
   return '[마케팅피플] ' + (r.name ? r.name + '님, ' : '') + '안녕하세요.\n' + (r.event || p.name) + ' ' + (r.work || '') + ' 비용 지급을 위해 소득확인증 작성을 부탁드려요.\n' +
-    '지급액 ' + incFmt(r.net) + '원 (세전 ' + incFmt(r.gross) + '원 · 3.3% 원천징수 후)\n\n' +
+    '지급액 ' + incFmt(r.net) + '원 (세전 ' + incFmt(r.gross) + '원 · ' + whShort(r) + ' 원천징수 후)\n\n' +
     '▶ 작성 · 서명 링크 (' + INC_DAYS + '일 유효)\n' + incUrl(p, r) + '\n\n휴대폰에서 인적사항을 입력하고 손가락으로 서명하면 끝나요.\n문의: ' + (r.createdBy || '') + (r.createdByPhone ? ' ' + r.createdByPhone : '');
 }
 function incMailHTML(p, r) {
@@ -4326,7 +4356,7 @@ function incMailHTML(p, r) {
     '<tr><td style="padding:18px 28px 6px" align="center"><a href="' + E(url) + '" style="display:inline-block;background:#007db8;color:#fff;text-decoration:none;font-size:16px;font-weight:800;padding:15px 34px;border-radius:12px">작성 · 서명하러 가기 →</a>' +
     '<div style="font-size:12px;color:#8a93a3;margin-top:12px">링크는 <b>' + exs + '</b>까지 유효해요 · 버튼이 안 눌리면 아래 주소를 복사해 주세요<br><span style="color:#007db8;word-break:break-all">' + E(url) + '</span></div></td></tr>' +
     '<tr><td style="padding:20px 28px 26px"><div style="background:#f7f8fa;border-radius:10px;padding:13px 15px;font-size:12.5px;color:#5b6474;line-height:1.7">문의 · <b style="color:#16191f">' + E(r.createdBy || '') + '</b>' + (r.createdByPhone ? ' · ' + E(r.createdByPhone) : '') + (r.createdByEmail ? ' · ' + E(r.createdByEmail) : '') + '</div></td></tr>' +
-    '<tr><td style="background:#f7f8fa;padding:14px 28px;font-size:11px;color:#a0a7b4;line-height:1.6">(주)마케팅피플 · 서울시 강남구 역삼로 230 세명빌딩 3층 · 02-567-2922<br>지급액의 3.3%는 사업소득세로 국세청에 신고돼요.</td></tr></table></div>';
+    '<tr><td style="background:#f7f8fa;padding:14px 28px;font-size:11px;color:#a0a7b4;line-height:1.6">(주)마케팅피플 · 서울시 강남구 역삼로 230 세명빌딩 3층 · 02-567-2922<br>' + whNote(r) + ' 신고돼요.</td></tr></table></div>';
 }
 
 // ── 확인증 그리기 (A4 · 150dpi) — o: { rrn, sig(Image|null), blank } ──
@@ -4351,7 +4381,7 @@ function incDraw(r, o) {
     line(X0, 220, X1, 220, INK, 3);
     spaced('소득확인증', W / 2, 318, '900', 66, INK, 34);
     spaced('CERTIFICATE OF PAYMENT', W / 2, 376, '700', 19, BL, 9);
-    txt('문서번호 ' + incDocNo(r), X0, 440, '400', 19, SUB); txt('사업소득 (인적용역)', X1, 440, '400', 19, SUB, 'right');
+    txt('문서번호 ' + incDocNo(r), X0, 440, '400', 19, SUB); txt(whKind(r), X1, 440, '400', 19, SUB, 'right');
     var sec = function (n, t, y) { c.fillStyle = BL; c.beginPath(); c.arc(X0 + 16, y, 16, 0, Math.PI * 2); c.fill(); txt(String(n), X0 + 16, y + 1, '700', 18, '#fff', 'center'); txt(t, X0 + 44, y, '700', 25, INK); };
     var TH = 180, RH = 66, TW = X1 - X0;
     var row = function (y, cells) { // cells: [[label,val,w],...]
@@ -4364,7 +4394,7 @@ function incDraw(r, o) {
     row(y, [['행사일자', incDateK(r.eventDate), 580], ['제공 업무', r.work || '', TW - 580, null, 150]]); y += RH;
     // 금액 3칸
     var AH = 112, cw = [TW * .32, TW * .33, TW * .35], ax = X0;
-    var amt = [['지급 총액 (세전)', incFmt(r.gross)], ['원천징수 3.3%  (소득세 ' + incFmt(r.tax && r.tax.it) + ' · 지방세 ' + incFmt(r.tax && r.tax.lt) + ')', '− ' + incFmt(r.tax && r.tax.sum)], ['실 지급액', incFmt(r.net)]];
+    var amt = [['지급 총액 (세전)', incFmt(r.gross)], ['원천징수 ' + whShort(r) + '  (소득세 ' + incFmt(r.tax && r.tax.it) + ' · 지방세 ' + incFmt(r.tax && r.tax.lt) + ')', '− ' + incFmt(r.tax && r.tax.sum)], ['실 지급액', incFmt(r.net)]];
     amt.forEach(function (a, i) { var last = i === 2; rect(ax, y, cw[i], AH, last ? BL : '#fff', last ? BL : LN); txt(a[0], ax + 22, y + 32, '400', 17, last ? '#d6f0fc' : SUB, 'left', cw[i] - 36); font('700', 36); var nw = c.measureText(a[1]).width; txt(a[1], ax + 22, y + 76, '700', 36, last ? '#fff' : INK); txt('원', ax + 26 + nw, y + 80, '500', 21, last ? '#fff' : INK); ax += cw[i]; });
     y += AH;
     sec(2, '수령인 인적사항', y + 62); y += 96;
@@ -4377,7 +4407,7 @@ function incDraw(r, o) {
     y += 70;
     var ev = '「' + (r.event || '') + '」', l1 = '본인은 ' + ev + ' 행사의 ' + (r.work || '용역') + '를 제공하였으며,';
     font('400', 28); var lines = c.measureText(l1).width > TW - 40 ? ['본인은 ' + ev + ' 행사의', (r.work || '용역') + '를 제공하였으며,'] : [l1];
-    lines.push('해당 업무에 대한 대가로 금 ' + incFmt(r.net) + '원(3.3% 원천징수 후)을 수령하였음을 확인합니다.');
+    lines.push('해당 업무에 대한 대가로 금 ' + incFmt(r.net) + '원(' + whShort(r) + ' 원천징수 후)을 수령하였음을 확인합니다.');
     lines.forEach(function (t) { txt(t, W / 2, y, '400', 28, INK, 'center', TW - 20); y += 52; });
     // 날짜 · 서명
     y += 46;
@@ -4391,7 +4421,7 @@ function incDraw(r, o) {
     spaced('(주)마케팅피플 귀중', W / 2, y, '700', 30, INK, 3);
     // 하단
     var fy = H - 200; line(X0, fy, X1, fy, LN, 2);
-    txt('※ 지급액의 3.3%는 사업소득세로 국세청에 신고되오니, 정확한 인적사항을 기재해 주시기 바랍니다.', X0, fy + 36, '500', 19, INK, 'left', TW);
+    txt('※ ' + whNote(r) + ' 신고되오니, 정확한 인적사항을 기재해 주시기 바랍니다.', X0, fy + 36, '500', 19, INK, 'left', TW);
     txt('※ 개인정보 수집·이용: 위 정보는 소득세법에 따른 원천징수 신고 및 대금 지급 목적으로만 이용되며, 관계 법령에 따른 보존기간 후 파기됩니다.', X0, fy + 70, '400', 17, SUB, 'left', TW);
     var f = r.files || {}, chk = [['개인정보 수집·이용 동의', !bl && !!s.consentAt], ['신분증 사본 첨부', !bl && !!f.idc], ['통장 사본 첨부', !bl && !!f.bank]], cx = X0;
     chk.forEach(function (k) { rect(cx, fy + 100, 22, 22, '#fff', '#6b7680'); if (k[1]) { c.strokeStyle = BL; c.lineWidth = 4; c.beginPath(); c.moveTo(cx + 4, fy + 111); c.lineTo(cx + 10, fy + 118); c.lineTo(cx + 20, fy + 104); c.stroke(); } txt(k[0], cx + 32, fy + 112, '400', 18, INK); font('400', 18); cx += 32 + c.measureText(k[0]).width + 46; });
@@ -4429,9 +4459,9 @@ function icmRender() {
   var up = function (k, label, ic, bg) { var fl = F[k], b = ICM.busy[k]; return '<label class="vdm-up ' + (fl ? 'done' : '') + '"><span class="ic" style="background:' + bg + '">' + ic + '</span><div><b>' + label + '</b><small>' + (b ? '올리는 중…' : fl ? esc(fl.name) : '사진 촬영 또는 파일 선택') + '</small></div><span class="st">' + (b ? '<i class="vdm-spin"></i>' : fl ? '✓ 완료' : '📷 올리기') + '</span><input type="file" accept="image/*,application/pdf" onchange="icmUpload(\'' + k + '\',this.files[0]);this.value=\'\'" ' + (b ? 'disabled' : '') + '></label>'; };
   var inp = function (k, ph, extra) { return '<input id="icm-' + k + '" placeholder="' + ph + '" value="' + esc(f[k] || '') + '" oninput="ICM.f.' + k + '=this.value;icmBtn()" ' + (extra || '') + '>'; };
   el.innerHTML = icmHead() + '<div class="vdm-in">' +
-    '<div class="vdm-hello"><small>(주)마케팅피플 · 소득확인증</small><b>' + esc(f.name || r.name || '') + (f.name || r.name ? ' 님,<br>' : '') + '확인증 작성과 서명을 부탁드려요</b><p>' + esc(r.event || p.name) + '</p><div class="amt"><span>실 지급액 (3.3% 공제 후)</span><b>' + incFmt(r.net) + '원</b></div></div>' +
+    '<div class="vdm-hello"><small>(주)마케팅피플 · 소득확인증</small><b>' + esc(f.name || r.name || '') + (f.name || r.name ? ' 님,<br>' : '') + '확인증 작성과 서명을 부탁드려요</b><p>' + esc(r.event || p.name) + '</p><div class="amt"><span>실 지급액 (' + whShort(r) + ' 공제 후)</span><b>' + incFmt(r.net) + '원</b></div></div>' +
     '<div class="icm-card"><div class="icm-h"><i>1</i>용역 내용 <small>마케팅피플에서 채운 내용이에요</small></div>' + row('행사명', esc(r.event || '')) + row('행사일자', esc(incDateK(r.eventDate))) + row('제공 업무', esc(r.work || '')) +
-    row('지급 총액 (세전)', incFmt(r.gross) + '원') + row('원천징수 3.3%', '− ' + incFmt(r.tax && r.tax.sum) + '원', 'm') + row('실 지급액', incFmt(r.net) + '원', 'b') + '</div>' +
+    row('지급 총액 (세전)', incFmt(r.gross) + '원') + row('원천징수 ' + whShort(r), '− ' + incFmt(r.tax && r.tax.sum) + '원', 'm') + row('실 지급액', incFmt(r.net) + '원', 'b') + '</div>' +
     '<div class="icm-card"><div class="icm-h"><i>2</i>인적사항 <small>국세청 신고에 쓰여요</small></div>' +
     '<label class="icm-f">성명' + inp('name', '실명', 'autocomplete="name"') + '</label>' +
     '<label class="icm-f">주민등록번호<div class="icm-rrn"><input id="icm-rrn1" inputmode="numeric" maxlength="6" placeholder="앞 6자리" value="' + esc(f.rrn1) + '" oninput="this.value=this.value.replace(/\\D/g,\'\');ICM.f.rrn1=this.value;if(this.value.length===6)document.getElementById(\'icm-rrn2\').focus();icmBtn()"><span>–</span><input id="icm-rrn2" inputmode="numeric" maxlength="7" ' + (f.showRrn ? 'type="text"' : 'type="password"') + ' placeholder="뒤 7자리" value="' + esc(f.rrn2) + '" oninput="this.value=this.value.replace(/\\D/g,\'\');ICM.f.rrn2=this.value;icmBtn()"><button type="button" onclick="ICM.f.showRrn=!ICM.f.showRrn;icmRender()">' + (f.showRrn ? '숨기기' : '보기') + '</button></div><em>서버에는 앞자리와 성별 숫자만 저장되고, 전체 번호는 서명한 확인증 파일에만 들어가요</em></label>' +
@@ -4443,8 +4473,8 @@ function icmRender() {
     '<div class="icm-card"><div class="icm-h"><i>' + (r.needIdc || r.needBank ? 5 : 4) + '</i>동의 · 서명</div>' +
     '<label class="icm-consent"><input type="checkbox" id="icm-consent" ' + (f.consent ? 'checked' : '') + ' onchange="ICM.f.consent=this.checked;icmBtn()"><span><b>개인정보 수집·이용에 동의합니다 (필수)</b><small>수집 항목: 성명, 주민등록번호, 연락처, 주소, 계좌 · 목적: 사업소득 원천징수 신고 및 대금 지급 · 보유기간: 관계 법령(국세기본법 등)에 따른 보존기간</small></span></label>' +
     '<div class="icm-sigbox"><div class="icm-sigh"><b>서명</b><small>아래 칸에 손가락으로 이름을 써 주세요</small><button type="button" onclick="icmSigClear()">지우기</button></div><canvas id="icm-sig"></canvas><div class="icm-sigph" id="icm-sigph">여기에 서명</div></div>' +
-    '<p class="icm-confirm">본인은 「' + esc(r.event || '') + '」 행사의 ' + esc(r.work || '') + '를 제공하였으며, 해당 업무에 대한 대가로 <b>금 ' + incFmt(r.net) + '원</b>(3.3% 원천징수 후)을 수령함을 확인합니다.</p></div>' +
-    '<p class="vdm-note">지급액의 3.3%는 사업소득세로 국세청에 신고되니 정확하게 적어 주세요.<br>문의: ' + esc(r.createdBy || '담당자') + (r.createdByPhone ? ' · <a href="tel:' + esc(r.createdByPhone) + '">' + esc(r.createdByPhone) + '</a>' : '') + '</p></div>' +
+    '<p class="icm-confirm">본인은 「' + esc(r.event || '') + '」 행사의 ' + esc(r.work || '') + '를 제공하였으며, 해당 업무에 대한 대가로 <b>금 ' + incFmt(r.net) + '원</b>(' + whShort(r) + ' 원천징수 후)을 수령함을 확인합니다.</p></div>' +
+    '<p class="vdm-note">' + whNote(r) + ' 신고되니 정확하게 적어 주세요.<br>문의: ' + esc(r.createdBy || '담당자') + (r.createdByPhone ? ' · <a href="tel:' + esc(r.createdByPhone) + '">' + esc(r.createdByPhone) + '</a>' : '') + '</p></div>' +
     '<button id="vdm-submit" class="vdm-submit" onclick="icmSubmit()"></button>';
   icmSigInit(); icmSigRestore(); icmBtn();
 }
@@ -6207,5 +6237,94 @@ bcPhoto = function (file) {
 #sheet .rn-qg b{font-size:14px;margin-top:4px;word-break:keep-all}
 #sheet .rn-qg small{font-size:11px;line-height:1.3;display:block;word-break:keep-all}
 </style>
+<script>
+// ════ 84차 — 원천징수 3종: 기타소득 8.8%(프리랜서 기본) · 사업소득 3.3% · 일용근로 ════
+var WH_T = {
+  etc: { name: '기타소득 8.8%', short: '8.8%', badge: '8.8%', kind: '기타소득 (프리랜서)', note: '지급액의 8.8%(기타소득세)는 국세청에', desc: '프리랜서 · 강사 · 통역 등 (12.5만원 이하면 0원)' },
+  biz: { name: '사업소득 3.3%', short: '3.3%', badge: '3.3%', kind: '사업소득 (인적용역)', note: '지급액의 3.3%는 사업소득세로 국세청에', desc: '계속 · 반복해서 일하는 개인' },
+  daily: { name: '일용근로', short: '일용근로소득세', badge: '일용', kind: '일용근로소득', note: '일용근로소득은 국세청에', desc: '하루 단위 현장 인력 (일당 15만원까지 0원)' }
+};
+var WH_ORDER = ['etc', 'daily', 'biz'];
+function whT(t) { return WH_T[t] || WH_T.biz; }
+function whOf(o) { return (o && WH_T[o.whType]) ? o.whType : 'biz'; } // 예전 자료(구분 없음)는 3.3%
+function whS(o) { return whT(whOf(o)).badge; }
+function whShort(o) { return whT(whOf(o)).short; }
+function whKind(o) { return whT(whOf(o)).kind; }
+function whNote(o) { return whT(whOf(o)).note; }
+// 원천징수 계산 (소득세 · 지방소득세 10원 미만 절사)
+//  기타소득: 지급액 × (1-필요경비 60%) × 20% = 8% · 지급액 125,000원 이하(기타소득금액 5만원 이하)는 과세최저한 0원
+//  사업소득: 3% · 소득세 1,000원 미만 0원
+//  일용근로: (일당 − 150,000) × 6% × (1 − 55% 세액공제) = 2.7% · 소득세 1,000원 미만 0원
+function whTax(g, type, days) {
+  g = +g || 0; var it = 0;
+  if (type === 'etc') it = g <= 125000 ? 0 : Math.floor(g * 0.08 / 10) * 10;
+  else if (type === 'daily') { var d = Math.max(1, Math.round(+days || 1)), w = g / d; it = Math.floor(Math.max(0, w - 150000) * 0.027 * d / 10) * 10; if (it < 1000) it = 0; }
+  else { it = Math.floor(g * 0.03 / 10) * 10; if (it < 1000) it = 0; }
+  var lt = Math.floor(it * 0.1 / 10) * 10; return { it: it, lt: lt, sum: it + lt };
+}
+function whGrossFromNet(net, type, days) {
+  net = +net || 0; if (!net) return 0; var r = type === 'etc' ? 0.912 : type === 'daily' ? 0.97 : 0.967, g0 = Math.floor(net / r), best = null;
+  for (var g = Math.max(1, g0 - 400); g <= g0 + 400; g++) { var d = g - whTax(g, type, days).sum - net; if (d === 0) return g; if (d > 0 && (!best || d < best.d)) best = { g: g, d: d }; }
+  return best ? best.g : Math.round(net / r);
+}
+// 소득확인증 요청 계산 — 사람마다 구분 · 일수
+incCalc = function (r) { var t = whTax(r.gross, whOf(r), r.days); r.tax = t; r.net = (+r.gross || 0) - t.sum; return r; };
+
+// ════ 84차 (모바일) — 빠른 기록 프로젝트 검색 · 원천징수 표시 ════
+function qpKey(s) { return String(s || '').toLowerCase().replace(/\s|\(주\)|㈜|주식회사/g, ''); }
+function qpRank(list) {
+  var t = new Date(), ti = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  var today = {}; try { (rnmTodayEvents() || []).forEach(function (e) { today[e.id] = 1; }); } catch (e) {}
+  var sc = function (p) { var s = p.eventStart || '', e = p.eventEnd || s; if (today[p.id] || (s && s <= ti && e >= ti)) return 0; if (s && s > ti) return 1; if (p.status === '진행중') return 2; return 3; };
+  return list.slice().sort(function (a, b) {
+    var x = sc(a), y = sc(b); if (x !== y) return x - y;
+    var da = a.eventStart || '', db = b.eventStart || '';
+    return x === 1 ? da.localeCompare(db) : db.localeCompare(da);
+  });
+}
+function qpLabel(p) { var d = p.eventStart ? p.eventStart.slice(5).replace('-', '/') : ''; return (p.code ? '[' + p.code + '] ' : '') + p.name + (p.client ? ' · ' + p.client : '') + (d ? ' · ' + d : ''); }
+function qpFilter(q) {
+  var sel = document.getElementById('rn-qpj'), box = document.getElementById('rn-qres'); if (!sel || !box) return;
+  q = qpKey(q);
+  var pjs = qpRank(projects().filter(function (p) { return p.status !== '완료' || q; }));
+  var hits = q ? pjs.filter(function (p) { return qpKey([p.name, p.client, p.code, p.manager].join(' ')).indexOf(q) >= 0; }) : pjs.slice(0, 4);
+  box.innerHTML = (hits.length ? hits.slice(0, 6).map(function (p) { return '<button type="button" class="' + (sel.value === p.id ? 'on' : '') + '" onclick="qpPick(\'' + p.id + '\')"><b>' + esc(p.name) + '</b><small>' + esc([p.code, p.client, p.eventStart ? p.eventStart.slice(5).replace('-', '/') : '', p.manager].filter(Boolean).join(' · ')) + '</small></button>'; }).join('') : '<div class="qp-none">"' + esc(q) + '" 프로젝트가 없어요</div>') +
+    (!q ? '<div class="qp-hint">오늘 행사 · 다가오는 행사 순이에요 · 검색하면 지난 프로젝트도 나와요</div>' : '');
+}
+function qpPick(id) {
+  var sel = document.getElementById('rn-qpj'); if (!sel) return;
+  if (![].some.call(sel.options, function (o) { return o.value === id; })) { var p = projects().find(function (x) { return x.id === id; }); if (p) { var o = document.createElement('option'); o.value = id; o.textContent = qpLabel(p); sel.appendChild(o); } }
+  sel.value = id; RNM.qpj = id; var s = document.getElementById('rn-qs'); if (s) s.value = '';
+  qpFilter(''); toast('📁 ' + ((projects().find(function (x) { return x.id === id; }) || {}).name || '') + ' 선택');
+}
+var _qpQuick = rnmQuick;
+rnmQuick = function () {
+  var r = _qpQuick.apply(this, arguments);
+  try {
+    var sel = document.getElementById('rn-qpj'); if (!sel || document.getElementById('rn-qs')) return r;
+    // 드롭다운도 오늘 · 다가오는 행사 순으로
+    var cur = sel.value, pjs = qpRank(projects().filter(function (p) { return p.status !== '완료' || p.id === cur; }));
+    sel.innerHTML = '<option value="">프로젝트 없음</option>' + pjs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === cur ? ' selected' : '') + '>' + esc(qpLabel(p)) + '</option>'; }).join('');
+    sel.addEventListener('change', function () { qpFilter((document.getElementById('rn-qs') || {}).value || ''); });
+    sel.parentNode.insertAdjacentHTML('beforebegin', '<div class="qp-search"><input id="rn-qs" type="search" placeholder="🔍 프로젝트 검색 (이름 · 고객사 · 코드)" autocomplete="off" oninput="qpFilter(this.value)"></div><div class="qp-res" id="rn-qres"></div>');
+    qpFilter('');
+  } catch (e) { console.warn('qp', e); }
+  return r;
+};
+
+(function () {
+  var st = document.createElement('style'); st.id = 's84m-style';
+  st.textContent = [
+    '.qp-search input{width:100%;box-sizing:border-box;border:1.5px solid var(--marple,#009BDF);border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--card,#fff);margin-bottom:8px}',
+    '.qp-res{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}',
+    '.qp-res button{display:block;text-align:left;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:12px;padding:9px 12px;font-family:inherit}',
+    '.qp-res button.on{border-color:var(--marple,#009BDF);background:#e3f4fc}',
+    '.qp-res b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qp-res small{display:block;font-size:12px;color:var(--ink3,#8a94a6);margin-top:1px}',
+    '.qp-none,.qp-hint{font-size:12px;color:var(--ink3,#8a94a6);padding:2px 4px}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+</script>
 </body>
 </html>
