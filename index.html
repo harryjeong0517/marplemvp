@@ -22308,5 +22308,322 @@ sbVenueData = function () {
 };
 
 </script>
+<script>
+// ════ 88차 — 선급금 · 분할 (① 세금계산서 분할 발행 ② 페이먼트 분할 지급) ════
+function spN(v) { return Math.round(+String(v == null ? '' : v).replace(/[^0-9.\-]/g, '') || 0); }
+function spPct(a, t) { return t ? Math.round(a / t * 1000) / 10 : 0; }
+function spCanBoss() { return currentUser && (currentUser.role === 'admin' || currentUser.approvalRole === 'ceo'); }
+
+/* ───────── ① 세금계산서: 선급금 · 분할 발행 ───────── */
+// inv.plan = { gid, total(총 공급가액), label('선급금'|'중도금'|'잔금'), pct, done:{at,by} }
+function tipGroup(p, gid) { return (p.taxInvoices || []).filter(function (i) { return i.plan && i.plan.gid === gid; }); }
+function tipLive(i) { return i.status !== '취소' && i.status !== '작성중'; }
+function tipStat(p, gid) {
+  var g = tipGroup(p, gid), base = g[0] && g[0].plan || {}, total = +base.total || 0;
+  var req = g.filter(tipLive).reduce(function (s, i) { return s + (+i.amount || 0); }, 0);
+  var iss = g.filter(function (i) { return i.status === '발행완료'; }).reduce(function (s, i) { return s + (+i.amount || 0); }, 0);
+  var done = g.map(function (i) { return i.plan.done; }).filter(Boolean)[0] || null;
+  return { g: g, total: total, req: req, iss: iss, left: Math.max(0, total - req), full: total > 0 && req >= total, done: done, first: g[0] };
+}
+// 발행 요청 창: 금액 칸 아래 "선급금 · 분할 발행"
+function tipUI() {
+  var P = TIX.plan || { on: false }, box = document.getElementById('tip-box'); if (!box) return;
+  var p = tixP(), st = P.gid ? tipStat(p, P.gid) : null, E = qtEsc;
+  if (!P.on) { box.innerHTML = '<button type="button" class="tip-toggle" onclick="tipOn(true)">＋ 선급금 · 분할 발행 <small>총액 중 일부(금액 또는 %)만 먼저 발행하고, 나중에 잔금을 이어서 발행해요</small></button>'; return; }
+  var tot = TIX.plan.locked ? P.total : spN((document.getElementById('tip-total') || {}).value || P.total);
+  var prev = st ? st.g.filter(function (i) { return i.id !== TIX.id && tipLive(i); }).reduce(function (s, i) { return s + (+i.amount || 0); }, 0) : 0;
+  box.innerHTML = '<div class="tip-card"><div class="tip-h"><b>선급금 · 분할 발행</b>' + (P.locked ? '<span class="tip-chip">' + E(P.label) + '</span>' : '') + (!P.locked ? '<button type="button" class="btn btn-secondary btn-xs" style="margin-left:auto" onclick="tipOn(false)">분할 안 함</button>' : '') + '</div>' +
+    '<div class="tip-row"><label>총 계약 금액 <small>(공급가액)</small><input class="form-input" id="tip-total" inputmode="numeric" value="' + (tot ? fmt(tot) : '') + '"' + (P.locked ? ' readonly' : '') + ' oninput="tipCalc()"></label>' +
+    '<label>이번 발행<span class="tip-seg"><button type="button" class="' + (P.mode === 'pct' ? 'on' : '') + '" onclick="TIX.plan.mode=\'pct\';tipUI()">%</button><button type="button" class="' + (P.mode !== 'pct' ? 'on' : '') + '" onclick="TIX.plan.mode=\'amt\';tipUI()">금액</button></span>' +
+      '<input class="form-input" id="tip-val" inputmode="decimal" value="' + E(P.mode === 'pct' ? (P.pct || '') : (P.amt ? fmt(P.amt) : '')) + '" placeholder="' + (P.mode === 'pct' ? '예: 30' : '예: 10,000,000') + '" oninput="tipCalc()"></label>' +
+    '<label>구분<select class="form-select" id="tip-label" onchange="TIX.plan.label=this.value;tixRefresh()">' + ['선급금', '중도금', '잔금'].map(function (l) { return '<option' + (P.label === l ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="tip-bar"><i class="a" style="width:' + Math.min(100, spPct(prev, tot)) + '%"></i><i class="b" id="tip-bar-b"></i></div><div class="tip-info" id="tip-info"></div></div>';
+  tipCalc();
+}
+function tipOn(on) {
+  if (!TIX.plan) TIX.plan = { mode: 'pct', label: '선급금' };
+  TIX.plan.on = on;
+  if (on && !TIX.plan.total) TIX.plan.total = tipBase();
+  tipUI(); tixRefresh();
+}
+function tipBase() { var on = TIX.plan && TIX.plan.on; if (TIX.plan) TIX.plan.on = false; var a = tixAmount(); if (TIX.plan) TIX.plan.on = on; return a; }
+function tipCalc() {
+  var P = TIX.plan; if (!P || !P.on) return;
+  var te = document.getElementById('tip-total'), ve = document.getElementById('tip-val');
+  if (!P.locked && te) P.total = spN(te.value);
+  var v = ve ? String(ve.value) : '';
+  if (P.mode === 'pct') { P.pct = Math.min(100, Math.max(0, parseFloat(v.replace(/[^0-9.]/g, '')) || 0)); P.amt = Math.round(P.total * P.pct / 100); }
+  else { P.amt = spN(v); P.pct = spPct(P.amt, P.total); }
+  var p = tixP(), st = P.gid ? tipStat(p, P.gid) : null;
+  var prev = st ? st.g.filter(function (i) { return i.id !== TIX.id && tipLive(i); }).reduce(function (s, i) { return s + (+i.amount || 0); }, 0) : 0;
+  var after = prev + P.amt, left = P.total - after, b = document.getElementById('tip-bar-b'), info = document.getElementById('tip-info');
+  if (b) { b.style.left = Math.min(100, spPct(prev, P.total)) + '%'; b.style.width = Math.max(0, Math.min(100, spPct(after, P.total)) - Math.min(100, spPct(prev, P.total))) + '%'; }
+  if (info) info.innerHTML = '이번 <b>' + P.label + ' ' + fmt(P.amt) + '</b> (' + P.pct + '%)' + (prev ? ' · 이전 발행 ' + fmt(prev) + ' (' + spPct(prev, P.total) + '%)' : '') +
+    (left > 0 ? ' · 남은 금액 <b>' + fmt(left) + '</b> (' + spPct(left, P.total) + '%)' : left === 0 ? ' · <b style="color:var(--green)">100% 채워져요</b>' : ' · <b style="color:var(--red)">총액보다 ' + fmt(-left) + ' 많아요</b>');
+  if (P.mode === 'pct' || !P.locked) { var sel = document.getElementById('tip-label'); if (sel && !P.labelTouched && !P.locked) { var l = after >= P.total ? (prev ? '잔금' : '선급금') : prev ? '중도금' : '선급금'; P.label = l; sel.value = l; } }
+  var t = document.getElementById('tix-body'); if (t && !TIX.bodyEdited) t.value = tixBody();
+  var el = document.getElementById('tix-sum'); if (el) { var a = P.amt; el.innerHTML = '공급가액 <b>' + fmt(a) + '</b> · 부가세 ' + fmt(Math.round(a * 0.1)) + ' · 합계 <b>' + fmt(Math.round(a * 1.1)) + '</b>'; }
+}
+var _tipAmount = tixAmount;
+tixAmount = function () { var P = TIX.plan; if (P && P.on) return P.amt || 0; return _tipAmount.apply(this, arguments); };
+var _tipBody = tixBody;
+tixBody = function () {
+  var b = _tipBody.apply(this, arguments), P = TIX.plan; if (!P || !P.on || !P.total) return b;
+  var p = tixP(), st = P.gid ? tipStat(p, P.gid) : null, prev = st ? st.g.filter(function (i) { return i.id !== TIX.id && tipLive(i); }).reduce(function (s, i) { return s + (+i.amount || 0); }, 0) : 0;
+  var line = '* 구분: ' + P.label + ' ' + P.pct + '% (총 계약 공급가액 ' + fmt(P.total) + (prev ? ' 중 기발행 ' + fmt(prev) + ' 제외' : '') + ' · 이번 발행 후 누적 ' + spPct(prev + P.amt, P.total) + '%)\n';
+  return b.replace('* 품목명:', line + '* 품목명:');
+};
+var _tipRefresh = tixRefresh;
+tixRefresh = function () { var r = _tipRefresh.apply(this, arguments); if (TIX.plan && TIX.plan.on) tipCalc(); return r; };
+var _tipOpen = openTaxInvoiceModal;
+openTaxInvoiceModal = function (pid, id, opt) {
+  var r = _tipOpen.apply(this, arguments);
+  var p = tixP(), inv = tixInv();
+  TIX.plan = inv && inv.plan ? { on: true, gid: inv.plan.gid, total: inv.plan.total, label: inv.plan.label, mode: inv.plan.mode || 'amt', pct: inv.plan.pct, amt: inv.amount, locked: tipGroup(p, inv.plan.gid).some(function (x) { return x.id !== inv.id; }), labelTouched: true }
+    : opt && opt.gid ? (function () { var st = tipStat(p, opt.gid); return { on: true, gid: opt.gid, total: st.total, label: '잔금', mode: 'amt', amt: st.left, pct: spPct(st.left, st.total), locked: true }; })()
+    : { on: false, mode: 'pct', label: '선급금' };
+  var sum = document.getElementById('tix-sum'); if (sum && !document.getElementById('tip-box')) sum.insertAdjacentHTML('afterend', '<div id="tip-box"></div>');
+  if (opt && opt.gid) { // 잔금: 첫 요청의 발행처 · 이메일 · 품목 · PO 그대로
+    var f = tipStat(p, opt.gid).first;
+    if (f) [['tix-rcv', f.receiver], ['tix-email', f.email], ['tix-biz', f.bizno], ['tix-item', f.item], ['tix-po', f.po]].forEach(function (a) { var e = document.getElementById(a[0]); if (e && a[1] != null) e.value = a[1]; });
+    TIX.files = []; try { tixFiles(); } catch (e) {}
+  }
+  tipUI(); tixRefresh();
+  var lb = document.getElementById('tip-label'); if (lb) lb.addEventListener('change', function () { TIX.plan.labelTouched = true; });
+  return r;
+};
+var _tipSave = tixSave;
+tixSave = function (silent, status) {
+  var P = TIX.plan;
+  if (P && P.on) {
+    tipCalc();
+    if (!P.total) { showToast('총 계약 금액을 넣어 주세요', 'error'); return null; }
+    if (!P.amt) { showToast('이번에 발행할 금액이나 %를 넣어 주세요', 'error'); return null; }
+    var st = P.gid ? tipStat(tixP(), P.gid) : null, prev = st ? st.g.filter(function (i) { return i.id !== TIX.id && tipLive(i); }).reduce(function (s, i) { return s + (+i.amount || 0); }, 0) : 0;
+    if (prev + P.amt > P.total && !confirm('발행 금액 합계가 총 계약 금액보다 ' + fmt(prev + P.amt - P.total) + ' 많아요. 그대로 진행할까요?')) return null;
+  }
+  var inv = _tipSave.apply(this, arguments);
+  if (inv) {
+    if (P && P.on) { var gid = P.gid || ('tp' + genId()); P.gid = gid; inv.plan = Object.assign({}, inv.plan || {}, { gid: gid, total: P.total, label: P.label, pct: P.pct, mode: P.mode }); inv.amountMode = 'manual'; inv.itemIds = null; }
+    else if (inv.plan && !(P && P.on)) delete inv.plan;
+    saveDB();
+    if (!silent) { var p = tixP(); if (p) renderProjectDetail(p); }
+  }
+  return inv;
+};
+function tipNext(pid, gid) { openTaxInvoiceModal(pid, null, { gid: gid }); }
+function tipDone(pid, gid) {
+  if (!spCanBoss()) { showToast('완료 처리는 대표님 · 관리자만 할 수 있어요', 'error'); return; }
+  var p = DB.projects.find(function (x) { return x.id === pid; }); if (!p) return; var st = tipStat(p, gid);
+  if (!confirm((st.first ? st.first.receiver + ' · ' : '') + '총 ' + fmt(st.total) + ' 분할 발행을 완료로 처리할까요?\n(요청됨 상태인 건은 발행완료로 바뀌어요)')) return;
+  var now = new Date().toISOString().slice(0, 10), d = { at: now, by: currentUser.name };
+  st.g.forEach(function (i) { i.plan.done = d; if (i.status === '요청됨') { i.status = '발행완료'; i.issuedAt = now; i.issuedBy = currentUser.name; } });
+  var ids = {}; st.g.forEach(function (i) { var u = (DB.users || []).find(function (x) { return x.id === i.requestedById || x.name === i.requestedBy; }); if (u && u.id !== currentUser.id) ids[u.id] = 1; });
+  Object.keys(ids).forEach(function (uid) { pushNotification(uid, 'tax', { title: '🧾 분할 발행 완료', message: p.name + ' · ' + (st.first ? st.first.receiver : '') + ' 총 ' + fmt(st.total) + ' 세금계산서 분할 발행이 완료됐어요 (' + currentUser.name + ')', projectId: p.id }); });
+  saveDB(); try { renderProjectDetail(p); } catch (e) {} try { renderPayPlanPage(); } catch (e) {} showToast('분할 발행을 완료로 처리했어요');
+}
+function tipUndo(pid, gid) { if (!spCanBoss()) return; var p = DB.projects.find(function (x) { return x.id === pid; }); if (!p || !confirm('완료 처리를 취소할까요?')) return; tipGroup(p, gid).forEach(function (i) { delete i.plan.done; }); saveDB(); renderProjectDetail(p); }
+function tipChip(i) { return i.plan ? '<span class="tip-chip' + (i.plan.label === '잔금' ? ' bal' : '') + '">' + qtEsc(i.plan.label) + ' ' + (i.plan.pct || 0) + '%</span>' : ''; }
+function tipGroupsHTML(p) {
+  var gids = []; (p.taxInvoices || []).forEach(function (i) { if (i.plan && gids.indexOf(i.plan.gid) < 0) gids.push(i.plan.gid); });
+  return gids.map(function (gid) {
+    var s = tipStat(p, gid), E = qtEsc, pi = spPct(s.iss, s.total), pr = Math.min(100, spPct(s.req, s.total));
+    var parts = s.g.map(function (i) { return '<span class="tip-part ' + (i.status === '발행완료' ? 'ok' : i.status === '취소' ? 'x' : '') + '">' + E(i.plan.label) + ' ' + fmt(i.amount || 0) + ' · ' + E(i.status) + '</span>'; }).join('');
+    var act = s.done ? '<span class="tip-done">✅ 완료 · ' + E(s.done.by) + ' ' + E(String(s.done.at).slice(5).replace('-', '/')) + '</span>' + (spCanBoss() ? '<button class="btn btn-secondary btn-xs" onclick="tipUndo(\'' + p.id + '\',\'' + gid + '\')">완료 취소</button>' : '')
+      : s.full ? (spCanBoss() ? '<button class="btn btn-primary btn-sm" onclick="tipDone(\'' + p.id + '\',\'' + gid + '\')">✅ 완료</button>' : '<span class="tip-wait">100% 요청 완료 · 대표님 완료 확인 대기</span>')
+      : '<button class="btn btn-primary btn-sm" onclick="tipNext(\'' + p.id + '\',\'' + gid + '\')">＋ 잔금 발행 요청 <small>' + fmt(s.left) + '</small></button>';
+    return '<div class="tip-grp' + (s.done ? ' done' : '') + '"><div class="tip-gh"><b>🧾 분할 발행 · ' + E(s.first ? s.first.receiver : '') + '</b><span>총 ' + fmt(s.total) + ' (공급가) · 요청 ' + pr + '% · 발행 ' + pi + '%</span><div class="tip-act">' + act + '</div></div>' +
+      '<div class="tip-bar"><i class="a" style="width:' + Math.min(100, pi) + '%"></i><i class="b" style="left:' + Math.min(100, pi) + '%;width:' + Math.max(0, pr - Math.min(100, pi)) + '%"></i></div><div class="tip-parts">' + parts + '</div></div>';
+  }).join('');
+}
+var _tipList = renderTaxInvoiceList;
+renderTaxInvoiceList = function (p) {
+  var html = _tipList.apply(this, arguments);
+  try {
+    (p.taxInvoices || []).forEach(function (inv) {
+      if (!inv.plan) return; var key = 'openTaxInvoiceModal(\'' + p.id + '\',\'' + inv.id + '\')', k = html.indexOf(key); if (k < 0) return;
+      var tr = html.lastIndexOf('<tr', k), td = html.indexOf('</td>', tr); if (tr < 0 || td < 0) return;
+      html = html.slice(0, td) + tipChip(inv) + html.slice(td);
+    });
+    html = tipGroupsHTML(p) + html;
+  } catch (e) { console.warn('tip', e); }
+  return html;
+};
+
+/* ───────── ② 페이먼트: 선급금 · 분할 지급 ───────── */
+// pay.installs = [{ id, label, mode('pct'|'amt'|'rest'), pct, amount(지급액), date, paid:{date,by,at} }]
+var PI = { on: false, rows: [] };
+function piTotal() { var e = document.getElementById('pc-final'); return spN(e ? e.textContent : 0); }
+function piAmounts(rows, total) {
+  var used = 0; rows.forEach(function (r) { if (r.mode === 'rest') return; r.amount = r.mode === 'pct' ? Math.round(total * (+r.pct || 0) / 100) : spN(r.amount); r.pct = spPct(r.amount, total); used += r.amount; });
+  rows.forEach(function (r) { if (r.mode === 'rest') { r.amount = Math.max(0, total - used); r.pct = spPct(r.amount, total); } });
+  return rows;
+}
+function piLoad() {
+  var c = currentPaymentContext, X = c && getPayForContext(c.pid, c.itemId, c.gpId || null);
+  PI = X && X.installs && X.installs.length ? { on: true, rows: JSON.parse(JSON.stringify(X.installs)), pay: X } : { on: false, rows: [], pay: X || null };
+  var anchor = document.getElementById('pay-date'), row = anchor && anchor.closest('.form-row');
+  var box = document.getElementById('pi-box'); if (!box && row) { row.insertAdjacentHTML('afterend', '<div id="pi-box"></div>'); }
+  piRender();
+}
+function piRender() {
+  var box = document.getElementById('pi-box'); if (!box) return; var E = qtEsc, tot = piTotal();
+  if (!PI.on) { box.innerHTML = '<button type="button" class="tip-toggle" onclick="piOn()">＋ 선급금 · 분할 지급 <small>대관료처럼 선급금(금액 또는 %)을 먼저 주고 잔금을 나중에 줄 때 — 페이먼트를 나눠 쓰지 않아도 돼요</small></button>'; return; }
+  piAmounts(PI.rows, tot);
+  var paid = PI.rows.filter(function (r) { return r.paid; }).reduce(function (s, r) { return s + r.amount; }, 0), sum = PI.rows.reduce(function (s, r) { return s + r.amount; }, 0);
+  var allPaid = PI.rows.length && PI.rows.every(function (r) { return r.paid; }), X = PI.pay;
+  box.innerHTML = '<div class="tip-card"><div class="tip-h"><b>선급금 · 분할 지급</b><span class="tip-sub">최종 입금금액 ' + fmt(tot) + ' 기준</span>' + (PI.rows.some(function (r) { return r.paid; }) ? '' : '<button type="button" class="btn btn-secondary btn-xs" style="margin-left:auto" onclick="PI.on=false;PI.rows=[];piRender()">분할 안 함</button>') + '</div>' +
+    PI.rows.map(function (r, i) {
+      var lock = !!r.paid;
+      return '<div class="pi-row' + (lock ? ' paid' : '') + '"><input class="form-input pi-lab" value="' + E(r.label) + '" ' + (lock ? 'readonly' : 'oninput="PI.rows[' + i + '].label=this.value"') + '>' +
+        (r.mode === 'rest' ? '<div class="pi-rest">나머지 전부</div>' : '<span class="tip-seg"><button type="button" class="' + (r.mode === 'pct' ? 'on' : '') + '" ' + (lock ? 'disabled' : '') + ' onclick="piMode(' + i + ',\'pct\')">%</button><button type="button" class="' + (r.mode === 'amt' ? 'on' : '') + '" ' + (lock ? 'disabled' : '') + ' onclick="piMode(' + i + ',\'amt\')">금액</button></span>' +
+          '<input class="form-input pi-val" inputmode="decimal" value="' + (r.mode === 'pct' ? (r.pct || '') : (r.amount ? fmt(r.amount) : '')) + '" placeholder="' + (r.mode === 'pct' ? '%' : '금액') + '" ' + (lock ? 'readonly' : 'onchange="piVal(' + i + ',this.value)"') + '>') +
+        '<div class="pi-amt"><b>' + fmt(r.amount) + '</b><small>' + r.pct + '%</small></div>' +
+        '<input type="date" class="form-input pi-date" value="' + E(r.date || '') + '" title="지급일" ' + (lock ? 'readonly' : 'onchange="PI.rows[' + i + '].date=this.value"') + '>' +
+        '<div class="pi-st">' + (r.paid ? '<span class="badge badge-green">✓ 지급 ' + E(String(r.paid.date || '').slice(5).replace('-', '/')) + '</span>' : r.mode === 'rest' || PI.rows.length <= 2 ? '<span class="badge badge-gray">미지급</span>' : '<button type="button" class="btn btn-secondary btn-xs" onclick="PI.rows.splice(' + i + ',1);piRender()">삭제</button>') + '</div></div>';
+    }).join('') +
+    '<div class="pi-foot"><button type="button" class="btn btn-secondary btn-xs" onclick="piAdd()">＋ 중도금 추가</button><div class="tip-bar" style="flex:1"><i class="a" style="width:' + Math.min(100, spPct(paid, tot)) + '%"></i></div><span>지급 ' + spPct(paid, tot) + '% · 남은 ' + fmt(Math.max(0, tot - paid)) + '</span></div>' +
+    (sum !== tot && tot ? '<div class="pi-warn">나눈 금액 합계(' + fmt(sum) + ')가 최종 입금금액과 달라요</div>' : '') +
+    (allPaid && X && !X.depositConfirmed ? '<div class="pi-done">모든 분할 지급이 끝났어요 ' + (typeof ppCan === 'function' && ppCan() ? '<button type="button" class="btn btn-primary btn-sm" onclick="piComplete(\'' + currentPaymentContext.pid + '\',\'' + (currentPaymentContext.itemId || '') + '\',\'' + (currentPaymentContext.gpId || '') + '\')">✅ 페이먼트 완료</button>' : '· 경영지원팀 완료 확인 대기') + '</div>' : X && X.depositConfirmed ? '<div class="pi-done ok">✅ 페이먼트 완료 · ' + E(X.depositConfirmedBy || '') + ' ' + E(X.depositConfirmedAt || '') + '</div>' : '') +
+    '<div class="pi-hint">각 회차는 지급 일정에 따로 올라가서 회차마다 [입금 확인]해요 · 결재는 페이먼트 한 번으로 끝나요</div></div>';
+}
+function piOn() {
+  var d = (document.getElementById('pay-date') || {}).value || '';
+  PI.on = true; PI.rows = [{ id: genId(), label: '선급금', mode: 'pct', pct: 30, date: d }, { id: genId(), label: '잔금', mode: 'rest', date: '' }]; piRender();
+}
+function piAdd() { var k = PI.rows.findIndex(function (r) { return r.mode === 'rest'; }); PI.rows.splice(k < 0 ? PI.rows.length : k, 0, { id: genId(), label: '중도금', mode: 'pct', pct: 0, date: '' }); piRender(); }
+function piMode(i, m) { var r = PI.rows[i]; if (!r || r.paid) return; if (m === 'amt') r.amount = r.amount || 0; r.mode = m; piRender(); }
+function piVal(i, v) { var r = PI.rows[i]; if (!r) return; if (r.mode === 'pct') r.pct = Math.min(100, Math.max(0, parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0)); else r.amount = spN(v); piRender(); }
+if (typeof calcPayment === 'function') { var _piCalc = calcPayment; calcPayment = function () { var r = _piCalc.apply(this, arguments); try { if (PI.on) piRender(); } catch (e) {} return r; }; }
+var _piOpen = openPaymentModal;
+openPaymentModal = function (pid, itemId, gpId) {
+  var sp = piSplit(gpId), inst = sp[1];
+  var r = _piOpen.call(this, pid, itemId, sp[0]);
+  setTimeout(function () { try { piLoad(); if (inst) { var el = document.getElementById('pi-box'); if (el) el.scrollIntoView({ block: 'center' }); } } catch (e) { console.warn('분할 지급', e); } }, 90);
+  return r;
+};
+var _piSave = savePayment;
+savePayment = function () {
+  var ctx = currentPaymentContext ? Object.assign({}, currentPaymentContext) : null, ids = typeof getPayCheckedItemIds === 'function' ? getPayCheckedItemIds() : [];
+  var on = PI.on, rows = on ? piAmounts(JSON.parse(JSON.stringify(PI.rows)), piTotal()) : null;
+  if (on) {
+    if (rows.some(function (r) { return r.mode !== 'rest' && !(r.amount > 0); })) { showToast('선급금(중도금) 금액이나 %를 넣어 주세요', 'error'); return; }
+    var s = rows.reduce(function (a, r) { return a + r.amount; }, 0), t = piTotal();
+    if (t && s !== t && !confirm('나눈 금액 합계(' + fmt(s) + ')가 최종 입금금액(' + fmt(t) + ')과 달라요. 그대로 저장할까요?')) return;
+  }
+  var r = _piSave.apply(this, arguments);
+  try {
+    var mo = document.getElementById('payment-modal'); if (!ctx || (mo && mo.classList.contains('open'))) return r;
+    var pay = getPayForContext(ctx.pid, ids[0] || ctx.itemId, null); if (!pay) return r;
+    if (on) { rows.forEach(function (x) { if (!x.date && x === rows[0]) x.date = pay.date || ''; }); pay.installs = rows; if (rows[0] && rows[0].date && !pay.date) pay.date = rows[0].date; }
+    else if (pay.installs) { if (pay.installs.some(function (x) { return x.paid; })) pay.installs = pay.installs; else delete pay.installs; }
+    saveDB(); var p = DB.projects.find(function (x) { return x.id === ctx.pid; }); if (p) renderProjectDetail(p);
+  } catch (e) { console.warn('분할 지급 저장', e); }
+  return r;
+};
+// 지급 일정: 회차마다 한 줄 (gpId 자리에 '#회차id' 를 붙여 구분)
+function piSplit(g) { g = String(g || ''); var k = g.indexOf('#'); return k < 0 ? [g, ''] : [g.slice(0, k), g.slice(k + 1)]; }
+PP_ST.pdone = ['완료 대기', 'badge-purple'];
+var _piRows = ppRows;
+ppRows = function () {
+  var out = [];
+  _piRows.apply(this, arguments).forEach(function (x) {
+    var L = x.pay.installs; if (!L || !L.length) { out.push(x); return; }
+    L.forEach(function (it, i) {
+      var paid = !!(it.paid || x.pay.depositConfirmed), base = x.pay.received ? Math.round((+x.pay.baseAmount || 0) * it.amount / x.pay.received) : 0;
+      var pv = Object.assign({}, x.pay, { received: it.amount, baseAmount: base, date: it.date || '', depositConfirmed: paid, depositConfirmedBy: it.paid ? it.paid.by : x.pay.depositConfirmedBy, _inst: it, _real: x.pay });
+      var wait = i === L.length - 1 && !x.pay.depositConfirmed && L.every(function (z) { return z.paid; });
+      out.push(Object.assign({}, x, { pay: pv, gpId: (x.gpId || '') + '#' + it.id, items: x.items + ' · ' + it.label + ' ' + it.pct + '%', st: wait ? 'pdone' : paid ? 'paid' : x.st, date: it.date || '', paidOn: it.paid ? it.paid.date : x.paidOn, inst: it, instLast: i === L.length - 1 }));
+    });
+  });
+  return out;
+};
+var _piFind = ppFind;
+ppFind = function (pid, itemId, gpId) { return _piFind.call(this, pid, itemId, piSplit(gpId)[0]); };
+function piInst(pid, itemId, gpId) { var s = piSplit(gpId), pay = _piFind(pid, itemId, s[0]); return pay && s[1] ? { pay: pay, it: (pay.installs || []).find(function (x) { return x.id === s[1]; }) } : null; }
+var _piDep = ppDeposit;
+ppDeposit = function (pid, itemId, gpId) {
+  var o = piInst(pid, itemId, gpId); if (!o) return _piDep.apply(this, arguments);
+  var pay = o.pay, it = o.it; if (!it) return;
+  if (getApprovalStep(pay.approval || {}) !== 'done') { showToast('최종 승인된 페이먼트만 입금 확인할 수 있어요', 'error'); return; }
+  if (!confirm((pay.company || '') + ' ' + it.label + ' ' + fmt(it.amount || 0) + '\n입금 완료로 확정할까요?')) return;
+  it.paid = { date: ppToday(), by: currentUser.name, at: new Date().toISOString() };
+  var all = pay.installs.every(function (x) { return x.paid; }), p = DB.projects.find(function (x) { return x.id === pid; });
+  var cu = (DB.users || []).find(function (u) { return u.name === pay.createdBy; });
+  if (cu && p) pushNotification(cu.id, 'pay_done', { title: '💸 ' + it.label + ' 입금 완료', message: '"' + p.name + '" ' + (pay.company || '') + ' ' + it.label + ' ' + fmt(it.amount || 0) + ' 입금이 확인됐어요 (' + currentUser.name + ')' + (all ? ' · 분할 지급이 모두 끝났어요' : ''), pid: pid, itemId: itemId, gpId: piSplit(gpId)[0] });
+  saveDB(); renderPayPlanPage(); showToast(it.label + ' 입금 완료' + (all ? ' — 모든 회차가 끝났어요. [✅ 완료]를 눌러 페이먼트를 마무리해 주세요' : ''));
+};
+var _piDate = ppSetDate;
+ppSetDate = function (pid, itemId, gpId, v) { var o = piInst(pid, itemId, gpId); if (!o) return _piDate.apply(this, arguments); if (!o.it || !v) return; o.it.date = v; saveDB(); renderPayPlanPage(); showToast(o.it.label + ' 지급일을 ' + v + '로 바꿨어요'); };
+function piComplete(pid, itemId, gpId) {
+  var pay = _piFind(pid, itemId, piSplit(gpId)[0]); if (!pay) return;
+  if (!(pay.installs || []).every(function (x) { return x.paid; })) { showToast('아직 지급하지 않은 회차가 있어요', 'error'); return; }
+  if (!confirm((pay.company || '') + ' 총 ' + fmt(pay.received || 0) + '\n분할 지급을 모두 마쳤어요. 페이먼트를 완료로 확정할까요?')) return;
+  var n = new Date(); pay.depositConfirmed = true; pay.depositConfirmedBy = currentUser.name; pay.depositConfirmedAt = n.toLocaleDateString('ko-KR') + ' ' + n.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  var cu = (DB.users || []).find(function (u) { return u.name === pay.createdBy; }), p = DB.projects.find(function (x) { return x.id === pid; });
+  if (cu && p && cu.id !== currentUser.id) pushNotification(cu.id, 'pay_done', { title: '✅ 페이먼트 완료', message: '"' + p.name + '" ' + (pay.company || '') + ' 분할 지급 ' + fmt(pay.received || 0) + '이 모두 끝나 완료됐어요 (' + currentUser.name + ')', pid: pid, itemId: itemId, gpId: piSplit(gpId)[0] });
+  saveDB(); try { renderPayPlanPage(); } catch (e) {} if (document.getElementById('pi-box')) piRender(); if (p) try { renderProjectDetail(p); } catch (e) {} showToast('페이먼트를 완료로 확정했어요');
+}
+// 지급 일정 · 세금계산서 탭에 버튼 · 표시 붙이기
+var _piPage = renderPayPlanPage;
+renderPayPlanPage = function () {
+  var r = _piPage.apply(this, arguments);
+  try {
+    var root = document.getElementById('payplan-root'); if (!root) return r;
+    if (PPL.tab === 'pay') ppRows().forEach(function (x) {
+      if (!x.inst) return; var a = root.querySelector('a[onclick*="#' + x.inst.id + '\'"]'), tr = a && a.closest('tr'); if (!tr) return;
+      var real = x.pay._real, td = tr.lastElementChild;
+      if (x.instLast && !real.depositConfirmed && real.installs.every(function (i) { return i.paid; }) && td && !td.querySelector('.pi-cbtn')) td.insertAdjacentHTML('beforeend', '<button class="btn btn-primary btn-xs pi-cbtn" onclick="piComplete(\'' + x.p.id + '\',\'' + x.itemId + '\',\'' + x.gpId + '\')">✅ 완료</button>');
+      var st = tr.children[7]; if (st && x.inst.paid && !real.depositConfirmed && x.st !== 'pdone') st.innerHTML = '<span class="badge badge-green" style="font-size:11px">' + qtEsc(x.inst.label) + ' 지급</span><div class="pp-sub">' + qtEsc(x.inst.paid.by || '') + '</div>';
+    });
+    if (PPL.tab === 'tax') ppTaxList().forEach(function (x) {
+      if (!x.inv.plan) return; var s = root.querySelector('select[onchange*="\'' + x.inv.id + '\'"]'), tr = s && s.closest('tr'); if (!tr) return;
+      var c = tr.children[3]; if (c && !c.querySelector('.tip-chip')) c.insertAdjacentHTML('beforeend', ' ' + tipChip(x.inv));
+      var st = tipStat(x.p, x.inv.plan.gid), last = st.g.filter(tipLive).pop();
+      if (last && last.id === x.inv.id) { var td = tr.lastElementChild; td.insertAdjacentHTML('beforeend', st.done ? '<div class="tip-done" style="margin-top:4px">✅ 분할 완료</div>' : st.full ? (spCanBoss() ? '<div style="margin-top:4px"><button class="btn btn-primary btn-xs" onclick="tipDone(\'' + x.p.id + '\',\'' + st.first.plan.gid + '\')">✅ 분할 발행 완료</button></div>' : '') : '<div class="pp-sub">누적 ' + Math.min(100, spPct(st.req, st.total)) + '% · 남은 ' + fmt(st.left) + '</div>'); }
+    });
+  } catch (e) { console.warn('pi page', e); }
+  return r;
+};
+// 프로젝트 상세 항목 표: 분할 지급 진행 표시
+var _piRPD = renderProjectDetail;
+renderProjectDetail = function (p) {
+  var r = _piRPD.apply(this, arguments);
+  try {
+    (p.items || []).forEach(function (it) {
+      var pay = getPayForContext(p.id, it.id, null); if (!pay || !pay.installs || !pay.installs.length) return;
+      var row = document.getElementById('item-row-' + it.id), cell = row && row.children[6]; if (!cell || cell.querySelector('.pi-b')) return;
+      var paid = pay.installs.filter(function (x) { return x.paid; }).length;
+      cell.insertAdjacentHTML('beforeend', '<span class="pi-b" title="' + qtEsc(pay.installs.map(function (x) { return x.label + ' ' + fmt(x.amount) + (x.paid ? ' ✓' : ''); }).join(' / ')) + '">' + (pay.depositConfirmed ? '✅ 분할 완료' : '분할 ' + paid + '/' + pay.installs.length) + '</span>');
+    });
+  } catch (e) {}
+  return r;
+};
+(function () { var st = document.createElement('style'); st.id = 's88-style'; st.textContent = [
+  '.tip-toggle{display:block;width:100%;text-align:left;margin-top:10px;border:1.5px dashed #b9d9ee;background:#f6fbfe;border-radius:10px;padding:9px 12px;font-family:inherit;font-size:13px;font-weight:700;color:var(--marple,#009BDF);cursor:pointer}',
+  '.tip-toggle small{display:block;font-weight:400;color:var(--text3);font-size:11.5px;margin-top:1px}.tip-toggle:hover{background:#eaf6fd}',
+  '.tip-card{margin-top:10px;border:1.5px solid #9fd3ee;background:#f6fbfe;border-radius:12px;padding:12px 14px}',
+  '.tip-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.tip-h b{font-size:13.5px}.tip-sub{font-size:12px;color:var(--text3)}',
+  '.tip-row{display:grid;grid-template-columns:1.3fr 1.3fr .8fr;gap:10px}.tip-row label{font-size:12px;font-weight:700;color:var(--text2);display:flex;flex-direction:column;gap:4px}.tip-row small{font-weight:400;color:var(--text3)}',
+  '.tip-row label .tip-seg{align-self:flex-start}',
+  '.tip-seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;vertical-align:middle}.tip-seg button{border:0;background:#fff;padding:3px 10px;font-size:12px;font-family:inherit;cursor:pointer;color:var(--text2)}.tip-seg button.on{background:var(--marple,#009BDF);color:#fff;font-weight:700}.tip-seg button:disabled{opacity:.5;cursor:default}',
+  '.tip-bar{position:relative;height:8px;border-radius:99px;background:#e3edf4;overflow:hidden;margin:10px 0 6px}.tip-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:99px}.tip-bar i.a{background:var(--green,#16a34a)}.tip-bar i.b{background:var(--marple,#009BDF);opacity:.75}',
+  '.tip-info{font-size:12.5px;color:var(--text2)}',
+  '.tip-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#e3f4fc;color:#0077b6;font-size:11px;font-weight:700;vertical-align:middle;white-space:nowrap}.tip-chip.bal{background:#ecfdf3;color:#15803d}',
+  '.tip-grp{border:1px solid #cfe6f3;background:#f8fbfd;border-radius:12px;padding:10px 14px;margin-bottom:10px}.tip-grp.done{background:#f3fbf6;border-color:#bfe5cc}',
+  '.tip-gh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tip-gh>span{font-size:12.5px;color:var(--text3)}.tip-act{margin-left:auto;display:flex;gap:6px;align-items:center}',
+  '.tip-parts{display:flex;flex-wrap:wrap;gap:6px}.tip-part{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#fff;border:1px solid var(--border);color:var(--text2)}.tip-part.ok{border-color:#bfe5cc;color:#15803d}.tip-part.x{text-decoration:line-through;color:var(--text3)}',
+  '.tip-done{font-size:12.5px;font-weight:700;color:#15803d}.tip-wait{font-size:12px;color:var(--orange)}',
+  '.pi-row{display:grid;grid-template-columns:96px auto 110px 1fr 150px 84px;gap:8px;align-items:center;margin-bottom:6px}.pi-row .form-input{padding:6px 8px;font-size:13px}',
+  '.pi-row.paid{opacity:.85}.pi-row.paid .form-input{background:#f3f6f9}.pi-rest{grid-column:span 2;font-size:12.5px;color:var(--text3);padding-left:4px}',
+  '.pi-amt{text-align:right}.pi-amt b{display:block;font-size:14px}.pi-amt small{font-size:11px;color:var(--text3)}',
+  '.pi-foot{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;color:var(--text2)}.pi-foot .tip-bar{margin:0}',
+  '.pi-warn{font-size:12px;color:var(--red);margin-top:6px}.pi-hint{font-size:11.5px;color:var(--text3);margin-top:6px}',
+  '.pi-done{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;font-size:13px;display:flex;align-items:center;gap:10px}.pi-done.ok{background:#ecfdf3;color:#15803d;font-weight:700}',
+  '.pi-b{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:99px;background:#e3f4fc;color:#0077b6;font-size:10.5px;font-weight:700}',
+  '.pi-cbtn{margin-left:4px}'
+].join('\n'); document.head.appendChild(st); })();
+
+</script>
 </body>
 </html>
