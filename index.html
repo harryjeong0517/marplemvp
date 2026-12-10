@@ -22858,5 +22858,320 @@ setInterval(function () {
 ].join('\n'); document.head.appendChild(st); })();
 
 </script>
+<script>
+// ════ 90차 — 퀵 페이먼트 (월별 퀵 정산을 한 건으로 결재 · 지급) ════
+// DB.quickPays = [{ id, ym, vendor, refs:[{pid,k}], count, sum, vatHow('incl'|'add'|'none'), taxMode, baseAmount, taxAmount, received,
+//   company, person, contact, bank, date, memo, attachments:[], createdBy, createdAt, draft, submitted, approval, rejectionHistory, depositConfirmed... }]
+var QP_PID = '__qp';
+function qpAll() { if (!Array.isArray(DB.quickPays)) DB.quickPays = []; return DB.quickPays; }
+function qpById(id) { return qpAll().find(function (x) { return x.id === id; }); }
+function qpYmLabel(ym) { var p = String(ym || '').split('-'); return p.length === 2 ? p[0] + '년 ' + (+p[1]) + '월' : ym; }
+function qpIsQuick(e) { return e && (e.type === '퀵서비스' || !!e.quickKey); }
+function qpKey(e) { if (e.quickKey) return 'k:' + e.quickKey; if (!e.qid) e.qid = 'q' + genId(); return 'i:' + e.qid; }
+// 한 달 퀵 지출 (모든 프로젝트)
+function qpExpenses(ym, vendor) {
+  var out = [];
+  (DB.projects || []).forEach(function (p) {
+    (p.cardExpenses || []).forEach(function (e) {
+      if (!qpIsQuick(e) || String(e.date || '').slice(0, 7) !== ym) return;
+      if (vendor && (e.vendor || '') !== vendor) return;
+      out.push({ p: p, e: e, k: qpKey(e) });
+    });
+  });
+  return out.sort(function (a, b) { return String(a.p.code || '').localeCompare(String(b.p.code || '')) || String(a.e.date || '').localeCompare(String(b.e.date || '')); });
+}
+function qpVendors(ym) { var s = {}; qpExpenses(ym).forEach(function (x) { s[x.e.vendor || ''] = 1; }); return Object.keys(s); }
+function qpCalc(sum, how) {
+  sum = Math.round(+sum || 0);
+  if (how === 'incl') { var b = Math.round(sum / 1.1); return { taxMode: 'vat', baseAmount: b, taxAmount: sum - b, received: sum }; }
+  if (how === 'add') { var t = Math.round(sum * 0.1); return { taxMode: 'vat', baseAmount: sum, taxAmount: t, received: sum + t }; }
+  return { taxMode: 'none', baseAmount: sum, taxAmount: 0, received: sum };
+}
+function qpStatus(q) {
+  var ap = q.approval || {};
+  if (q.depositConfirmed) return { k: 'paid', t: '✅ 입금완료', c: 'badge-green' };
+  if (q.draft || !q.submitted) return { k: 'draft', t: '작성 중', c: 'badge-gray' };
+  if (isRejected(ap)) return { k: 'rejected', t: APPROVAL_LABELS[getRejectedRole(ap)] + ' 반려', c: 'badge-red' };
+  var st = getApprovalStep(ap);
+  if (st === 'done') return { k: 'done', t: '승인완료 · 입금대기', c: 'badge-blue' };
+  return { k: APPROVAL_ORDER.some(function (r) { return ap[r] && ap[r].status === 'approved'; }) ? 'partial' : 'pending', t: APPROVAL_LABELS[st] + ' 승인 대기', c: 'badge-orange' };
+}
+function qpCreator(q) { return (DB.users || []).find(function (u) { return u.name === q.createdBy; }); }
+function qpCanSee(q) { var u = currentUser || {}; return pvBoss() || q.createdBy === u.name || !!u.approvalRole; }
+function qpCanEdit(q) { var u = currentUser || {}; return (q.createdBy === u.name || pvBoss()) && (q.draft || !q.submitted || isRejected(q.approval || {})); }
+function qpCanAct(q) { return !!(q.submitted && !q.draft && currentUser && currentUser.approvalRole && canActOnApproval(q.approval || {}, currentUser.approvalRole)); }
+function qpNotify(users, title, msg, q) { (users || []).forEach(function (u) { if (u && u.id !== currentUser.id) pushNotification(u.id, 'pay_qp', { title: title, message: msg, qpId: q.id }); }); }
+function qpApprovers(q) {
+  var step = getApprovalStep(q.approval || {}); if (!step || step === 'done') return [];
+  var cu = qpCreator(q) || currentUser, team = cu && cu.team, dn = team ? getDeptByTeamName(team) : '';
+  var all = (DB.users || []).filter(function (u) { return u.approvalRole === step; });
+  var near = all.filter(function (u) { return step === 'ceo' || (step === 'teamLead' ? u.team === team : getDeptByTeamName(u.team) === dn || (typeof aprUserDept === 'function' && (aprUserDept(u) || {}).name === dn)); });
+  return near.length ? near : all;
+}
+function qpTitle(q) { return '⚡ 퀵 정산 ' + qpYmLabel(q.ym) + (q.vendor ? ' · ' + q.vendor : ''); }
+function qpNowStr() { var n = new Date(); return n.toLocaleDateString('ko-KR') + ' ' + n.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }); }
+
+/* ── 작성 · 상세 창 ── */
+var QPE = null; // 편집 중 상태
+function qpNew(ym, vendor) {
+  var t = new Date(); ym = ym || (t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'));
+  if (vendor == null) { var vs = qpVendors(ym); vendor = vs.length === 1 ? vs[0] : ''; }
+  var q = { id: 'qp' + genId(), ym: ym, vendor: vendor, refs: [], vatHow: 'incl', company: vendor || (DB.quickSettings && DB.quickSettings.vendor) || '', person: '', contact: '', bank: '', date: '', memo: '', attachments: [], createdBy: currentUser.name, createdAt: new Date().toISOString(), draft: true, submitted: false, approval: { teamLead: null, deptHead: null, ceo: null }, _new: true };
+  var last = qpAll().filter(function (x) { return x.company === q.company && x.bank; }).pop(); if (last) { q.bank = last.bank; q.person = last.person; q.contact = last.contact; q.vatHow = last.vatHow || 'incl'; }
+  q.refs = qpExpenses(ym, vendor).filter(function (x) { return !x.e.qpId; }).map(function (x) { return { pid: x.p.id, k: x.k }; });
+  qpOpen(null, q);
+}
+function qpOpen(id, draftObj) {
+  var q = draftObj || qpById(id); if (!q) { showToast('퀵 페이먼트를 찾을 수 없어요', 'error'); return; }
+  QPE = JSON.parse(JSON.stringify(q)); QPE._orig = id || null;
+  var ov = document.getElementById('qp-ov'); if (!ov) { document.body.insertAdjacentHTML('beforeend', '<div id="qp-ov" class="qp-ov" onclick="if(event.target===this)qpClose()"><div class="qp-mo" id="qp-mo"></div></div>'); ov = document.getElementById('qp-ov'); }
+  ov.classList.add('open'); qpRender();
+}
+function qpClose() { var ov = document.getElementById('qp-ov'); if (ov) ov.classList.remove('open'); QPE = null; }
+function qpRender() {
+  var q = QPE, mo = document.getElementById('qp-mo'); if (!q || !mo) return; var E = qtEsc;
+  var ed = q._new || qpCanEdit(q), st = qpStatus(q), list = qpExpenses(q.ym, q.vendor), sel = {};
+  (q.refs || []).forEach(function (r) { sel[r.pid + '|' + r.k] = 1; });
+  var other = function (x) { return x.e.qpId && x.e.qpId !== q.id; };
+  var chosen = list.filter(function (x) { return sel[x.p.id + '|' + x.k]; }), sum = chosen.reduce(function (s, x) { return s + (+x.e.amount || 0); }, 0), c = qpCalc(sum, q.vatHow);
+  var byP = {}; list.forEach(function (x) { (byP[x.p.id] = byP[x.p.id] || { p: x.p, l: [] }).l.push(x); });
+  var t = new Date(), months = []; for (var i = -12; i <= 1; i++) { var d = new Date(t.getFullYear(), t.getMonth() + i, 1); months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+  if (months.indexOf(q.ym) < 0) months.unshift(q.ym);
+  var vendors = qpVendors(q.ym); if (q.vendor && vendors.indexOf(q.vendor) < 0) vendors.push(q.vendor);
+  var sig = function (r) {
+    var a = (q.approval || {})[r];
+    var body = a && a.status === 'approved' ? (a.jeongyeol ? '<span class="qp-jg">⚡ 전결</span>' : (a.imgData || usSigByName(a.by, r)) ? '<img src="' + (a.imgData || usSigByName(a.by, r)) + '">' : '<span class="qp-ok">✓</span>') + '<small>' + E(a.by || '') + ' · ' + E(a.at || '') + '</small>'
+      : a && a.status === 'rejected' ? '<span class="qp-rj">반려</span><small>' + E(a.by || '') + ' · ' + E(a.reason || '') + '</small>'
+      : '<span class="qp-wait">' + (q.submitted && !q.draft && getApprovalStep(q.approval || {}) === r && !isRejected(q.approval || {}) ? '대기 중' : '—') + '</span>';
+    return '<div class="qp-sig"><b>' + APPROVAL_LABELS[r] + '</b>' + body + '</div>';
+  };
+  var btns = [];
+  if (ed) { btns.push('<button class="btn btn-secondary" onclick="qpSave(false)">저장</button>'); btns.push('<button class="btn btn-primary" onclick="qpSave(true)">' + (isRejected(q.approval || {}) ? '수정 후 다시 결재 요청' : '결재 요청') + '</button>'); }
+  if (!q._new && qpCanAct(q)) { btns.push('<button class="btn btn-danger" onclick="qpReject(\'' + q.id + '\')">반려</button>'); btns.push('<button class="btn btn-primary" onclick="qpApprove(\'' + q.id + '\')">승인</button>'); }
+  if (!q._new && st.k === 'done' && typeof ppCan === 'function' && ppCan()) btns.push('<button class="btn btn-primary" onclick="qpDeposit(\'' + q.id + '\')">💸 입금 확인</button>');
+  var canDel = !q._new && (q.createdBy === currentUser.name || pvBoss()) && !q.depositConfirmed && !APPROVAL_ORDER.some(function (r) { return q.approval && q.approval[r] && q.approval[r].status === 'approved'; });
+  mo.innerHTML = '<div class="qp-hd"><div><h3>' + E(qpTitle(q)) + '</h3><span class="badge ' + st.c + '">' + st.t + '</span>' + (q.createdBy ? '<span class="qp-by">작성 ' + E(q.createdBy) + '</span>' : '') + '</div><button class="qp-x" onclick="qpClose()">✕</button></div>' +
+    '<div class="qp-body">' +
+    // ① 내역
+    '<div class="qp-sec"><div class="qp-st">① 이번 달 퀵 내역 <small>프로젝트별로 나뉘어 있던 퀵 비용을 한 번에 지급해요</small></div>' +
+    '<div class="qp-row3"><label>정산 월<select class="form-select" ' + (ed ? 'onchange="qpSetYm(this.value)"' : 'disabled') + '>' + months.map(function (m) { return '<option value="' + m + '"' + (m === q.ym ? ' selected' : '') + '>' + qpYmLabel(m) + '</option>'; }).join('') + '</select></label>' +
+    '<label>퀵 업체<select class="form-select" ' + (ed ? 'onchange="qpSetVendor(this.value)"' : 'disabled') + '><option value="">전체 업체</option>' + vendors.map(function (v) { return '<option' + (v === q.vendor ? ' selected' : '') + '>' + E(v || '(업체 미입력)') + '</option>'; }).join('') + '</select></label>' +
+    '<div class="qp-tot"><small>선택 ' + chosen.length + '건 · ' + Object.keys(byP).filter(function (pid) { return byP[pid].l.some(function (x) { return sel[x.p.id + '|' + x.k]; }); }).length + '개 프로젝트</small><b>' + fmt(sum) + '</b></div></div>' +
+    (list.length ? '<div class="qp-list">' + Object.keys(byP).map(function (pid) {
+      var g = byP[pid], gs = g.l.filter(function (x) { return sel[x.p.id + '|' + x.k]; }).reduce(function (s, x) { return s + (+x.e.amount || 0); }, 0);
+      return '<div class="qp-pg"><div class="qp-ph">' + (ed ? '<input type="checkbox" ' + (g.l.every(function (x) { return other(x) || sel[x.p.id + '|' + x.k]; }) ? 'checked' : '') + ' onchange="qpTogP(\'' + pid + '\',this.checked)">' : '') + '<b>' + E(g.p.code || '') + '</b> ' + E(g.p.name) + '<span>' + fmt(gs) + '</span></div>' +
+        g.l.map(function (x) { var o = other(x), on = !!sel[x.p.id + '|' + x.k]; return '<label class="qp-it' + (o ? ' off' : '') + '">' + (ed ? '<input type="checkbox" ' + (on ? 'checked' : '') + (o ? ' disabled' : '') + ' onchange="qpTog(\'' + x.p.id + '\',\'' + E(x.k).replace(/'/g, '') + '\',this.checked)">' : (on ? '✓' : '')) + '<span class="d">' + E(String(x.e.date || '').slice(5)) + '</span><span class="t">' + E(x.e.desc || '') + (o ? ' <em>다른 퀵 페이먼트에 포함</em>' : '') + '</span><span class="a">' + fmt(+x.e.amount || 0) + '</span></label>'; }).join('') + '</div>';
+    }).join('') + '</div>' : '<div class="qp-empty">이 달에 등록된 퀵 비용이 없어요. 퀵 정산에서 업체 엑셀을 먼저 올려 주세요.</div>') + '</div>' +
+    // ② 지급 정보
+    '<div class="qp-sec"><div class="qp-st">② 지급 정보</div><div class="qp-grid">' +
+    '<label>입금업체<input class="form-input" id="qp-company" value="' + E(q.company || '') + '" ' + (ed ? '' : 'readonly') + '></label>' +
+    '<label>담당자<input class="form-input" id="qp-person" value="' + E(q.person || '') + '" ' + (ed ? '' : 'readonly') + '></label>' +
+    '<label>연락처<input class="form-input" id="qp-contact" value="' + E(q.contact || '') + '" ' + (ed ? '' : 'readonly') + '></label>' +
+    '<label class="w2">입금 계좌 <small>은행 · 계좌번호 · 예금주</small><input class="form-input" id="qp-bank" value="' + E(q.bank || '') + '" placeholder="예: 국민 123456-01-123456 (주)OO퀵" ' + (ed ? '' : 'readonly') + '></label>' +
+    '<label>입금 예정일<input type="date" class="form-input" id="qp-date" value="' + E(q.date || '') + '" ' + (ed ? '' : 'readonly') + '></label></div>' +
+    '<div class="qp-tax">' + [['incl', '부가세 포함', '엑셀 금액에 VAT가 들어 있어요'], ['add', '부가세 별도', '엑셀 금액 + VAT 10%'], ['none', '세금 없음', '']].map(function (o) { return '<button type="button" class="' + (q.vatHow === o[0] ? 'on' : '') + '" ' + (ed ? 'onclick="qpKeep();QPE.vatHow=\'' + o[0] + '\';qpRender()"' : 'disabled') + '><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div>' +
+    '<div class="qp-calc"><span>공급가액 <b>' + fmt(c.baseAmount) + '</b></span><span>부가세 <b>' + fmt(c.taxAmount) + '</b></span><span class="fin">최종 입금금액 <b>' + fmt(c.received) + '</b></span></div>' +
+    '<label class="qp-memo">메모<textarea class="form-input" id="qp-memo" rows="2" ' + (ed ? '' : 'readonly') + '>' + E(q.memo || '') + '</textarea></label>' +
+    '<div class="qp-att"><b>첨부</b> ' + (q.attachments || []).map(function (f, i) { return '<span class="file-chip" onclick="qpViewAtt(' + i + ')">📎 ' + E(f.name) + (ed ? ' <i onclick="event.stopPropagation();QPE.attachments.splice(' + i + ',1);qpRender()">✕</i>' : '') + '</span>'; }).join(' ') +
+    (ed ? '<label class="btn btn-secondary btn-xs">＋ 파일 (거래명세서 · 정산서)<input type="file" multiple style="display:none" onchange="qpAddFiles(this.files);this.value=\'\'"></label>' : (q.attachments || []).length ? '' : '<span class="qp-mute">없음</span>') + '</div></div>' +
+    // ③ 결재
+    '<div class="qp-sec"><div class="qp-st">③ 결재 <small>팀장/실장 → 본부장 → 대표 순서 · 일반 페이먼트와 같아요</small></div><div class="qp-sigs">' + APPROVAL_ORDER.map(sig).join('') + '</div>' +
+    (q.depositConfirmed ? '<div class="qp-paid">✅ 입금 완료 · ' + E(q.depositConfirmedBy || '') + ' ' + E(q.depositConfirmedAt || '') + '</div>' : '') + '</div>' +
+    '</div><div class="qp-ft">' + (canDel ? '<button class="btn btn-secondary" style="color:var(--red)" onclick="qpDelete(\'' + q.id + '\')">삭제</button>' : '') + '<span style="flex:1"></span><button class="btn btn-secondary" onclick="qpClose()">닫기</button>' + btns.join('') + '</div>';
+}
+function qpKeep() { var q = QPE; if (!q) return; ['company', 'person', 'contact', 'bank', 'date', 'memo'].forEach(function (k) { var e = document.getElementById('qp-' + k); if (e && !e.readOnly) q[k] = e.value.trim(); }); }
+function qpSetYm(ym) { qpKeep(); QPE.ym = ym; var vs = qpVendors(ym); if (QPE.vendor && vs.indexOf(QPE.vendor) < 0) QPE.vendor = vs.length === 1 ? vs[0] : ''; QPE.refs = qpExpenses(ym, QPE.vendor).filter(function (x) { return !x.e.qpId || x.e.qpId === QPE.id; }).map(function (x) { return { pid: x.p.id, k: x.k }; }); qpRender(); }
+function qpSetVendor(v) { qpKeep(); QPE.vendor = v; if (v && !QPE.company) QPE.company = v; QPE.refs = qpExpenses(QPE.ym, v).filter(function (x) { return !x.e.qpId || x.e.qpId === QPE.id; }).map(function (x) { return { pid: x.p.id, k: x.k }; }); qpRender(); }
+function qpTog(pid, k, on) { qpKeep(); QPE.refs = (QPE.refs || []).filter(function (r) { return !(r.pid === pid && r.k === k); }); if (on) QPE.refs.push({ pid: pid, k: k }); qpRender(); }
+function qpTogP(pid, on) { qpKeep(); QPE.refs = (QPE.refs || []).filter(function (r) { return r.pid !== pid; }); if (on) qpExpenses(QPE.ym, QPE.vendor).forEach(function (x) { if (x.p.id === pid && (!x.e.qpId || x.e.qpId === QPE.id)) QPE.refs.push({ pid: pid, k: x.k }); }); qpRender(); }
+function qpAddFiles(files) {
+  qpKeep(); var q = QPE;
+  [].slice.call(files || []).forEach(function (f) {
+    if (f.size > 15 * 1024 * 1024) { showToast(f.name + ': 15MB 이하만 올릴 수 있어요', 'error'); return; }
+    var fr = new FileReader(); fr.onload = function () {
+      var rec = { name: f.name, type: f.type, size: f.size, at: new Date().toISOString(), by: currentUser.name };
+      if (typeof sbDrive === 'function' && sbDrive()) {
+        showToast(f.name + ' 드라이브에 올리는 중…');
+        sbDriveCall({ action: 'uploadFile', base64: String(fr.result).split(',')[1], mimeType: f.type || 'application/octet-stream', fileName: f.name, clientName: '퀵 정산', projectName: qpYmLabel(q.ym), sub: '' })
+          .then(function (j) { rec.fileRef = 'gd:' + j.fileId; rec.driveUrl = j.fileUrl; if (QPE === q) { q.attachments.push(rec); qpRender(); } })
+          .catch(function (e) { if (f.size <= 3 * 1024 * 1024) { rec.dataUrl = fr.result; if (QPE === q) { q.attachments.push(rec); qpRender(); } } else showToast('업로드 실패: ' + (e.message || e), 'error'); });
+      } else if (f.size <= 3 * 1024 * 1024) { rec.dataUrl = fr.result; q.attachments.push(rec); qpRender(); }
+      else showToast('드라이브 연결 전에는 3MB 이하 파일만 첨부할 수 있어요', 'error');
+    }; fr.readAsDataURL(f);
+  });
+}
+function qpViewAtt(i) { var f = (QPE.attachments || [])[i]; if (!f) return; if (f.driveUrl) window.open(f.driveUrl, '_blank'); else if (f.dataUrl) { var w = window.open(); if (w) w.document.write('<iframe src="' + f.dataUrl + '" style="border:0;width:100%;height:100vh"></iframe>'); } }
+function qpSave(submit) {
+  qpKeep(); var q = QPE; if (!q) return;
+  var list = qpExpenses(q.ym, q.vendor), sel = {}; (q.refs || []).forEach(function (r) { sel[r.pid + '|' + r.k] = 1; });
+  var chosen = list.filter(function (x) { return sel[x.p.id + '|' + x.k] && (!x.e.qpId || x.e.qpId === q.id); });
+  if (!chosen.length) { showToast('포함할 퀵 내역을 하나 이상 골라 주세요', 'error'); return; }
+  if (submit && !q.company) { showToast('입금업체를 넣어 주세요', 'error'); return; }
+  var sum = chosen.reduce(function (s, x) { return s + (+x.e.amount || 0); }, 0);
+  Object.assign(q, qpCalc(sum, q.vatHow), { refs: chosen.map(function (x) { return { pid: x.p.id, k: x.k }; }), count: chosen.length, sum: sum, projects: chosen.map(function (x) { return x.p.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) });
+  var wasRej = isRejected(q.approval || {});
+  if (submit) { q.draft = false; q.submitted = { at: new Date().toISOString(), by: currentUser.name }; if (wasRej) { q.approval = { teamLead: null, deptHead: null, ceo: null }; } }
+  delete q._new; var orig = q._orig; delete q._orig;
+  // 내역 표시: 이 퀵 페이먼트에 포함된 지출
+  (DB.projects || []).forEach(function (p) { (p.cardExpenses || []).forEach(function (e) { if (e.qpId === q.id) delete e.qpId; }); });
+  chosen.forEach(function (x) { x.e.qpId = q.id; });
+  var arr = qpAll(), k = arr.findIndex(function (x) { return x.id === q.id; }); if (k >= 0) arr[k] = q; else arr.push(q);
+  if (submit) qpNotify(qpApprovers(q), '⚡ 퀵 페이먼트 결재 요청', qpTitle(q) + ' · ' + chosen.length + '건 ' + fmt(q.received) + ' (' + currentUser.name + ')', q);
+  saveDB(); updatePayBadge(); qpRefresh(); showToast(submit ? '결재를 요청했어요' : '저장했어요 (작성 중)');
+  QPE = null; qpOpen(q.id);
+}
+function qpApprove(id) {
+  var q = qpById(id); if (!q) return; var role = currentUser.approvalRole;
+  if (!qpCanAct(q)) { showToast('결재 권한이 없어요', 'error'); return; }
+  var s0 = getApprovalStep(q.approval), dateStr = qpNowStr(), sigImg = usSigFor(currentUser, role);
+  (APPROVAL_AUTHORITY[role] || [role]).forEach(function (r) { if (!q.approval[r] || q.approval[r].status !== 'approved') q.approval[r] = { status: 'approved', by: currentUser.name, at: dateStr, imgData: r === role ? sigImg : null, jeongyeol: r !== role }; });
+  var s1 = getApprovalStep(q.approval);
+  if (s1 === 'done') {
+    qpNotify([qpCreator(q)], '⚡ 퀵 페이먼트 최종 승인', qpTitle(q) + ' ' + fmt(q.received) + ' 최종 승인됐어요 (' + currentUser.name + ')', q);
+    qpNotify((DB.users || []).filter(function (u) { return u.team === (typeof PP_DEPT !== 'undefined' ? PP_DEPT : '경영지원팀'); }), '💸 지급 대기 · 퀵 페이먼트', qpTitle(q) + ' ' + fmt(q.received) + ' 승인 완료 — 지급 일정에 올라갔어요', q);
+  } else if (s1 !== s0) qpNotify(qpApprovers(q), '⚡ 퀵 페이먼트 결재 요청', qpTitle(q) + ' ' + fmt(q.received) + ' (' + (q.createdBy || '') + ')', q);
+  saveDB(); updatePayBadge(); qpRefresh(); showToast('승인했어요'); if (QPE && QPE.id === id) qpOpen(id);
+}
+function qpReject(id) {
+  var q = qpById(id); if (!q || !qpCanAct(q)) return; var role = currentUser.approvalRole;
+  if (getApprovalStep(q.approval) !== role) { showToast('현재 결재 순서가 아니에요', 'error'); return; }
+  var reason = prompt('반려 사유를 입력하세요'); if (reason == null || !reason.trim()) return;
+  var dateStr = qpNowStr(); (q.rejectionHistory = q.rejectionHistory || []).push({ role: role, by: currentUser.name, at: dateStr, reason: reason });
+  q.approval[role] = { status: 'rejected', by: currentUser.name, at: dateStr, reason: reason };
+  qpNotify([qpCreator(q)], '⚡ 퀵 페이먼트 반려', qpTitle(q) + ' — ' + reason + ' (' + currentUser.name + ')', q);
+  saveDB(); updatePayBadge(); qpRefresh(); showToast('반려했어요'); if (QPE && QPE.id === id) qpOpen(id);
+}
+function qpDeposit(id) { ppDeposit(QP_PID, id, ''); var q = qpById(id); if (q && q.depositConfirmed) { qpNotify([qpCreator(q)], '💸 퀵 페이먼트 입금 완료', qpTitle(q) + ' ' + fmt(q.received) + ' 입금이 확인됐어요 (' + currentUser.name + ')', q); saveDB(); qpRefresh(); if (QPE) qpOpen(id); } }
+function qpDelete(id) {
+  var q = qpById(id); if (!q || !confirm(qpTitle(q) + ' 퀵 페이먼트를 삭제할까요?\n(퀵 내역은 그대로 남고, 다시 묶을 수 있어요)')) return;
+  (DB.projects || []).forEach(function (p) { (p.cardExpenses || []).forEach(function (e) { if (e.qpId === id) delete e.qpId; }); });
+  window.SB_INTENDED_DEL = window.SB_INTENDED_DEL || {}; window.SB_INTENDED_DEL['quickPays|' + id] = 1;
+  DB.quickPays = qpAll().filter(function (x) { return x.id !== id; }); saveDB(); updatePayBadge(); qpClose(); qpRefresh(); showToast('삭제했어요');
+}
+function qpRefresh() {
+  var act = function (id) { var e = document.getElementById(id); return e && e.classList.contains('active'); };
+  try { if (act('page-payments')) renderPaymentsPage(); } catch (e) {}
+  try { if (act('page-quick')) renderQuickPage(); } catch (e) {}
+  try { if (act('page-payplan')) renderPayPlanPage(); } catch (e) {}
+  try { if (typeof rnRenderInbox === 'function' && document.getElementById('rn-inbox')) rnRenderInbox(); } catch (e) {}
+}
+
+/* ── 퀵 정산 화면: 월별 퀵 페이먼트 ── */
+function qpMonthCard() {
+  var E = qtEsc, t = new Date(), rows = [];
+  for (var i = 0; i < 6; i++) {
+    var d = new Date(t.getFullYear(), t.getMonth() - i, 1), ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    var ex = qpExpenses(ym); if (!ex.length && i > 1) continue;
+    var tot = ex.reduce(function (s, x) { return s + (+x.e.amount || 0); }, 0), inQ = ex.filter(function (x) { return x.e.qpId; }), left = ex.filter(function (x) { return !x.e.qpId; });
+    var qs = qpAll().filter(function (q) { return q.ym === ym; });
+    rows.push('<tr><td><b>' + qpYmLabel(ym) + '</b></td><td class="num">' + ex.length + '건</td><td class="num">' + fmt(tot) + '</td><td class="num">' + new Set(ex.map(function (x) { return x.p.id; })).size + '개</td>' +
+      '<td>' + (qs.length ? qs.map(function (q) { var s = qpStatus(q); return '<button class="qp-chip" onclick="qpOpen(\'' + q.id + '\')"><span class="badge ' + s.c + '">' + s.t + '</span> ' + E(q.vendor || q.company || '') + ' ' + fmt(q.received || 0) + '</button>'; }).join(' ') : '<span class="qp-mute">아직 없음</span>') + '</td>' +
+      '<td style="text-align:right">' + (left.length ? '<button class="btn btn-primary btn-sm" onclick="qpNew(\'' + ym + '\')">⚡ 퀵 페이먼트 만들기 <small>' + left.length + '건 ' + fmt(left.reduce(function (s, x) { return s + (+x.e.amount || 0); }, 0)) + '</small></button>' : ex.length ? '<span class="qp-mute">모두 포함됨</span>' : '') + '</td></tr>');
+  }
+  return '<div class="card qp-card"><div class="card-header"><span class="card-title">⚡ 월별 퀵 페이먼트</span><span class="qk-muted">프로젝트별로 나뉜 퀵 비용을 월 1건으로 묶어 결재 · 지급해요</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="qpNew()">＋ 퀵 페이먼트</button></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>월</th><th style="text-align:right">퀵 건수</th><th style="text-align:right">합계</th><th style="text-align:right">프로젝트</th><th>퀵 페이먼트</th><th></th></tr></thead><tbody>' + (rows.join('') || '<tr><td colspan="6" class="qp-mute">퀵 비용이 아직 없어요</td></tr>') + '</tbody></table></div></div>';
+}
+var _qpQuickPage = renderQuickPage;
+renderQuickPage = function () { var r = _qpQuickPage.apply(this, arguments); try { var root = document.getElementById('quick-root'); if (root && !document.getElementById('qp-mc')) { var d = document.createElement('div'); d.id = 'qp-mc'; d.innerHTML = qpMonthCard(); root.insertBefore(d, root.firstChild); } } catch (e) { console.warn('qp', e); } return r; };
+
+/* ── 결재함 · 페이먼트 결재 목록에 함께 ── */
+function qpPayRows() {
+  var f = (document.getElementById('pay-filter-status') || {}).value || '';
+  return qpAll().filter(function (q) { if (!q.submitted || q.draft) return false; if (!qpCanSee(q)) return false; var s = qpStatus(q); var key = s.k === 'paid' ? 'done' : s.k; return !f || payFilterOk(f, key, q); });
+}
+function qpRowHTML(q) {
+  var E = qtEsc, ap = q.approval || {}, s = qpStatus(q), st = getApprovalStep(ap);
+  var sig = function (r) { var a = ap[r]; if (a && a.status === 'approved') { if (a.jeongyeol) return '<span style="color:var(--orange);font-size:13px;font-weight:700">⚡전결</span>'; var img = a.imgData || usSigByName(a.by, r); return img ? '<img src="' + img + '" style="height:32px;object-fit:contain" title="' + E(a.by + ' ' + a.at) + '">' : '<span style="color:var(--green);font-size:16px">✓</span>'; } if (a && a.status === 'rejected') return '<span style="color:var(--red);font-size:11px;font-weight:700">✗</span>'; return st === r && !isRejected(ap) ? '<span style="color:var(--orange);font-size:11px">대기</span>' : '<span style="color:var(--border2);font-size:11px">—</span>'; };
+  var act = qpCanAct(q);
+  return '<tr class="qp-tr" style="cursor:default"><td style="font-weight:600">⚡ 퀵 정산 ' + E(qpYmLabel(q.ym)) + '</td><td style="color:var(--text2)">' + (q.count || 0) + '건 · ' + ((q.projects || []).length) + '개 프로젝트</td><td>' + E(q.company || '') + '</td>' +
+    '<td><div class="num" style="font-weight:600">' + fmt(q.received || 0) + '</div><span class="badge ' + (q.taxMode === 'vat' ? 'badge-blue' : 'badge-gray') + '" style="font-size:9px;padding:1px 6px">' + (q.taxMode === 'vat' ? 'VAT 10%' : '세금없음') + '</span></td>' +
+    '<td style="font-size:12px;color:var(--text3)">' + E(q.date || '') + '</td><td style="font-size:12px;font-weight:500">' + E(q.createdBy || '') + '</td>' +
+    APPROVAL_ORDER.map(function (r) { return '<td style="text-align:center">' + sig(r) + '</td>'; }).join('') +
+    '<td><span class="badge ' + s.c + '">' + s.t + '</span></td><td>' + ((q.attachments || []).length ? '<span style="font-size:11px">📎 ' + q.attachments.length + '건</span>' : '<span style="color:var(--text3);font-size:11px">없음</span>') + '</td>' +
+    '<td>' + (q.depositConfirmed ? '<span class="badge badge-green" style="font-size:11px">✅ 입금완료</span>' : st === 'done' ? '<span class="badge badge-blue" style="font-size:11px">승인완료·입금대기</span>' : '<span class="badge badge-gray" style="font-size:11px">미확인</span>') + '</td>' +
+    '<td>' + (typeof asCell === 'function' ? asCell(q) : '') + '</td>' +
+    '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' + (act ? '<button class="btn btn-primary btn-xs" onclick="qpApprove(\'' + q.id + '\')">승인</button><button class="btn btn-danger btn-xs" onclick="qpReject(\'' + q.id + '\')">반려</button>' : '') + '<button class="btn btn-secondary btn-xs" onclick="qpOpen(\'' + q.id + '\')">상세</button></div></td></tr>';
+}
+var _qpRPP = renderPaymentsPage;
+renderPaymentsPage = function () {
+  var r = _qpRPP.apply(this, arguments);
+  try {
+    var bar = document.querySelector('#page-payments .filter-bar'); if (bar && !document.getElementById('qp-new-btn')) bar.insertAdjacentHTML('beforeend', '<button class="btn btn-secondary btn-sm" id="qp-new-btn" style="margin-left:auto" onclick="qpNew()">⚡ 퀵 페이먼트 작성</button>');
+    var rows = qpPayRows(); if (!rows.length) return r;
+    var c = document.getElementById('payments-list-content'), tb = c && c.querySelector('tbody');
+    var html = rows.map(qpRowHTML).join('');
+    if (tb) tb.insertAdjacentHTML('afterbegin', html);
+    else if (c) c.innerHTML = '<div class="table-wrap"><table><thead><tr><th>프로젝트</th><th>견적 항목</th><th>입금업체</th><th>입금금액</th><th>입금일</th><th>담당자</th><th style="text-align:center">팀장/실장</th><th style="text-align:center">본부장</th><th style="text-align:center">대표이사</th><th>결재상태</th><th>첨부</th><th>입금상태</th><th>첨부상태</th><th class="no-print">액션</th></tr></thead><tbody>' + html + '</tbody></table></div>';
+  } catch (e) { console.warn('qp rows', e); }
+  return r;
+};
+var _qpBadge = updatePayBadge;
+updatePayBadge = function () {
+  var r = _qpBadge.apply(this, arguments);
+  try { var b = document.getElementById('pay-badge'); if (!b || !currentUser || !currentUser.approvalRole) return r; var n = qpAll().filter(qpCanAct).length; if (!n) return r; var cur = b.style.display === 'none' ? 0 : (+b.textContent || 0); b.textContent = cur + n; b.style.display = 'inline-block'; b.style.background = 'var(--red)'; } catch (e) {}
+  return r;
+};
+// 내 결재 대기
+if (typeof rnRenderInbox === 'function') {
+  var _qpInbox = rnRenderInbox;
+  rnRenderInbox = function () {
+    var r = _qpInbox.apply(this, arguments);
+    try {
+      var box = document.getElementById('rn-inbox'); if (!box) return r; var E = qtEsc, me = currentUser || {};
+      var todo = qpAll().filter(qpCanAct), mine = qpAll().filter(function (q) { return q.createdBy === me.name && q.submitted && !q.draft && !q.depositConfirmed && getApprovalStep(q.approval || {}) !== 'done'; });
+      var row = function (q, m) { return '<div class="rn-row' + (m ? ' mine' : '') + '"><span class="rn-tag tp">⚡ 퀵</span><div class="rn-t"><b class="rn-link" onclick="qpOpen(\'' + q.id + '\')">' + E(qpTitle(q)) + '</b><div>' + E(q.company || '') + ' · ' + (q.count || 0) + '건 · ' + E(q.createdBy || '') + '</div></div>' + (typeof rnSteps === 'function' ? rnSteps(q.approval) : '') + '<div class="rn-amt">' + fmt(q.received || 0) + '</div><button class="btn btn-secondary btn-sm" onclick="qpOpen(\'' + q.id + '\')">열기</button>' + (m ? '' : '<button class="btn btn-secondary btn-sm" onclick="qpReject(\'' + q.id + '\')">반려</button><button class="btn btn-primary btn-sm" onclick="qpApprove(\'' + q.id + '\')">승인</button>') + '</div>'; };
+      var g = box.querySelectorAll('.rn-grp');
+      if (todo.length && g[0]) { var em = g[0].nextElementSibling; if (em && em.classList.contains('rn-empty')) em.remove(); g[0].insertAdjacentHTML('afterend', todo.map(function (q) { return row(q, false); }).join('')); g[0].textContent = g[0].textContent.replace(/(\d+)건/, function (m, n) { return (+n + todo.length) + '건'; }); }
+      if (mine.length && g[1]) { var em2 = g[1].nextElementSibling; if (em2 && em2.classList.contains('rn-empty')) em2.remove(); g[1].insertAdjacentHTML('afterend', mine.map(function (q) { return row(q, true); }).join('')); g[1].textContent = g[1].textContent.replace(/(\d+)건/, function (m, n) { return (+n + mine.length) + '건'; }); }
+    } catch (e) { console.warn('qp inbox', e); }
+    return r;
+  };
+}
+/* ── 지급 일정 ── */
+var _qpRows = ppRows;
+ppRows = function () {
+  var out = _qpRows.apply(this, arguments);
+  qpAll().forEach(function (q) {
+    if (!q.submitted || q.draft) return;
+    var ap = q.approval || {}, st = q.depositConfirmed ? 'paid' : getApprovalStep(ap) === 'done' ? 'ready' : isRejected(ap) ? 'rej' : 'ing';
+    var paidOn = q.depositConfirmedAt && mrDate(q.depositConfirmedAt) ? ppISO(mrDate(q.depositConfirmedAt)) : '';
+    out.push({ p: { id: QP_PID, name: '⚡ 퀵 정산 ' + qpYmLabel(q.ym), code: 'QUICK', team: '', manager: q.createdBy, client: '' }, pay: q, itemId: q.id, gpId: '', items: (q.count || 0) + '건 · ' + (q.projects || []).length + '개 프로젝트', st: st, date: String(q.date || '').slice(0, 10), paidOn: paidOn });
+  });
+  return out;
+};
+var _qpFind = ppFind;
+ppFind = function (pid, itemId, gpId) { if (pid === QP_PID) return qpById(itemId) || null; return _qpFind.apply(this, arguments); };
+var _qpOPM = openPaymentModal;
+openPaymentModal = function (pid, itemId) { if (pid === QP_PID) { qpOpen(itemId); return; } return _qpOPM.apply(this, arguments); };
+var _qpOPD = openProjectDetail;
+openProjectDetail = function (pid) { if (pid === QP_PID) return; return _qpOPD.apply(this, arguments); };
+var _qpCN = clickNotif;
+clickNotif = function (id) { var n = (DB.notifications || []).find(function (x) { return x.id === id; }); if (n && n.type === 'pay_qp' && n.qpId) { n.read = true; updateNotifBadge(); closeNotifications(); qpOpen(n.qpId); return; } return _qpCN.apply(this, arguments); };
+// 첨부 보완 요청 · 상태 기능도 같이 쓰도록 (결재함 첨부상태 칸)
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && QPE) qpClose(); });
+(function () { var st = document.createElement('style'); st.id = 's90-style'; st.textContent = [
+  '.qp-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:3000;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}.qp-ov.open{display:flex}',
+  '.qp-mo{background:#fff;border-radius:16px;width:100%;max-width:880px;box-shadow:0 30px 80px rgba(0,0,0,.25);display:flex;flex-direction:column}',
+  '.qp-hd{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 24px 12px;border-bottom:1px solid var(--border)}.qp-hd h3{margin:0 0 6px;font-size:19px}.qp-by{font-size:12px;color:var(--text3);margin-left:8px}.qp-x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--text3)}',
+  '.qp-body{padding:8px 24px;max-height:calc(100vh - 220px);overflow:auto}.qp-ft{display:flex;gap:8px;align-items:center;padding:14px 24px;border-top:1px solid var(--border)}',
+  '.qp-sec{padding:14px 0;border-bottom:1px dashed var(--border)}.qp-sec:last-child{border-bottom:0}.qp-st{font-weight:700;font-size:14px;margin-bottom:10px}.qp-st small{font-weight:400;color:var(--text3);margin-left:6px;font-size:12px}',
+  '.qp-row3{display:grid;grid-template-columns:160px 200px 1fr;gap:12px;align-items:end;margin-bottom:10px}.qp-row3 label,.qp-grid label,.qp-memo{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text2)}.qp-grid small{font-weight:400;color:var(--text3)}',
+  '.qp-tot{text-align:right}.qp-tot small{display:block;font-size:12px;color:var(--text3)}.qp-tot b{font-size:22px;color:var(--marple,#009BDF)}',
+  '.qp-list{border:1px solid var(--border);border-radius:12px;max-height:300px;overflow:auto}.qp-pg{border-bottom:1px solid var(--border)}.qp-pg:last-child{border-bottom:0}',
+  '.qp-ph{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f8fafc;font-size:13px;position:sticky;top:0}.qp-ph span{margin-left:auto;font-weight:700}',
+  '.qp-it{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 32px;font-size:12.5px;cursor:pointer}.qp-it:hover{background:#f6fbfe}.qp-it.off{opacity:.5;cursor:default}.qp-it .d{width:44px;color:var(--text3)}.qp-it .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qp-it .t em{font-style:normal;color:var(--orange);font-size:11px}.qp-it .a{font-weight:600}',
+  '.qp-empty,.qp-mute{color:var(--text3);font-size:12.5px;padding:8px 0}',
+  '.qp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.qp-grid .w2{grid-column:span 2}',
+  '.qp-tax{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.qp-tax button{border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:8px;cursor:pointer;font-family:inherit;text-align:center}.qp-tax button.on{border-color:var(--marple,#009BDF);background:#eef8fd}.qp-tax b{display:block;font-size:13px}.qp-tax small{font-size:11px;color:var(--text3)}',
+  '.qp-calc{display:flex;gap:18px;justify-content:flex-end;font-size:13px;color:var(--text2);padding:6px 2px}.qp-calc .fin b{font-size:18px;color:var(--marple,#009BDF)}',
+  '.qp-memo{margin-top:8px}.qp-att{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}.qp-att i{font-style:normal;color:var(--red);margin-left:4px;cursor:pointer}',
+  '.qp-sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.qp-sig{border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center;min-height:96px;display:flex;flex-direction:column;align-items:center;gap:4px}.qp-sig b{font-size:12px;color:var(--text2)}.qp-sig img{height:40px;object-fit:contain}.qp-sig small{font-size:11px;color:var(--text3)}',
+  '.qp-ok{color:var(--green);font-size:22px}.qp-jg{color:var(--orange);font-weight:700}.qp-rj{color:var(--red);font-weight:700}.qp-wait{color:var(--text3);font-size:12px;margin-top:14px}',
+  '.qp-paid{margin-top:10px;padding:10px 12px;border-radius:10px;background:#ecfdf3;color:#15803d;font-weight:700;font-size:13px}',
+  '.qp-card{margin-bottom:16px}.qp-chip{border:1px solid var(--border);background:#fff;border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;font-family:inherit;margin:2px 0}',
+  'tr.qp-tr td:first-child{color:#0077b6}'
+].join('\n'); document.head.appendChild(st); })();
+
+</script>
 </body>
 </html>
