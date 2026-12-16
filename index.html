@@ -23173,5 +23173,165 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && QP
 ].join('\n'); document.head.appendChild(st); })();
 
 </script>
+<script>
+// ════ 83차 — MARPLE HR 연동 ════
+//  · 같은 계정: 이 브라우저에서 WORKS·HR 중 한 곳에 로그인하면 다른 쪽도 로그인된 상태로 열림 (로그인 유지 키 공유)
+//  · 캘린더: HR 휴가는 '휴가'로, HR 평가 마감·입사·원온원은 'HR 일정'으로 마플캘린더에 함께 표시 (보기 전용)
+//  · 바로가기: HR은 같은 주소 아래 /hr 에서 따로 열림
+var HRL = { KEY: 'marple_m_login_v1', CACHE: 'marple_hr_cal_v1', URL: 'hr/', GAS: 'https://script.google.com/macros/s/AKfycbyhDFTScw_9KfjSaDhp8PS2xqMSVU7pRrdNQn7by5mG0AaIY4HIgeIqThsf1sk0QSd82g/exec' };
+var HRC = { at: 0, items: [], busy: false, err: '' };
+function hrlHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length; }
+function hrlTok() { try { return JSON.parse(localStorage.getItem(HRL.KEY) || 'null'); } catch (e) { return null; } }
+function hrlSave(u) { try { if (u && u.id && u.pw != null) localStorage.setItem(HRL.KEY, JSON.stringify({ id: u.id, h: hrlHash(u.pw) })); } catch (e) {} }
+function hrlUsers() { try { return (DB && DB.users) || []; } catch (e) { return []; } }
+/* MARPLE HR 일정 → 캘린더 항목 (MARPLE WORKS PC·모바일, MARPLE HR이 같이 씁니다)
+   data: HR 시트 데이터(getAll 결과), users: MARPLE WORKS 계정 목록 */
+function hrcItems(data, users) {
+  data = data || {}; users = users || [];
+  var U = {}, P = {}, out = [];
+  users.forEach(function (u) { if (u && u.id != null) U[u.id] = u; });
+  (data.people || []).forEach(function (p) { if (p && p.id != null) P[p.id] = p; });
+  function who(pid) {
+    var p = P[pid], wid = (p && p.wid) || (String(pid || '').indexOf('w_') === 0 ? String(pid).slice(2) : ''), u = wid ? U[wid] : null;
+    if (!u && p && p.email) { var e = String(p.email).trim().toLowerCase(); u = users.find(function (x) { return String(x.email || '').trim().toLowerCase() === e; }) || null; }
+    return { wid: u ? u.id : wid, name: u ? u.name : ((p && p.name) || ''), team: u ? (u.team || '') : '' };
+  }
+  (data.leaves || []).forEach(function (l) {
+    if (!l || !l.start || l.status === '반려') return;
+    var w = who(l.personId), d = +l.days || 0;
+    out.push({ id: 'lv_' + l.id, kind: 'leave', start: l.start, end: l.end || l.start, title: (w.name || '?') + ' ' + (l.type || '휴가'),
+      sub: (l.status === '승인' ? '승인' : '결재 대기') + (d ? ' · ' + d + '일' : '') + (w.team ? ' · ' + w.team : ''), pending: l.status !== '승인', wid: w.wid, path: 'leave' });
+  });
+  var SL = { self: '셀프 평가', peer: '동료 평가', up: '상향 평가', down: '하향 평가', ceo: '대표 평가' };
+  (data.cycles || []).forEach(function (c) {
+    if (!c || c.status === '마감') return;
+    var st = c.stages || {};
+    Object.keys(st).forEach(function (k) {
+      var s = st[k]; if (!s || !s.on || !s.due || s.state === 'end') return;
+      out.push({ id: 'cy_' + c.id + '_' + k, kind: 'hr', start: s.due, end: s.due, title: (SL[k] || '평가') + ' 마감', sub: c.name || '평가', path: 'eval' });
+    });
+  });
+  (data.onboard || []).forEach(function (o) {
+    if (!o || !o.start) return;
+    out.push({ id: 'ob_' + o.id, kind: 'hr', start: o.start, end: o.start, title: (o.name || '') + ' 입사', sub: '온보딩', path: 'onboard' });
+  });
+  (data.meetings || []).forEach(function (m) {
+    if (!m || !m.date) return;
+    var a = who(m.memberId), b = who(m.leadId);
+    out.push({ id: 'mt_' + m.id, kind: 'hr', start: m.date, end: m.date, title: '원온원 · ' + (a.name || '') + (b.name ? ' · ' + b.name : ''),
+      sub: m.status === '예정' ? '예정' : '완료', who: [a.wid, b.wid].filter(Boolean), pending: m.status === '예정', path: 'meet' });
+  });
+  return out;
+}
+
+(function () { try { var c = JSON.parse(localStorage.getItem(HRL.CACHE) || 'null'); if (c && Array.isArray(c.items)) { HRC.items = c.items; HRC.at = c.at || 0; } } catch (e) {} })();
+function hrcPull(force) {
+  var me = HRL.who(); if (!me || HRC.busy || !HRL.GAS) return;
+  if (!force && Date.now() - HRC.at < 180000) return;
+  HRC.busy = true;
+  fetch(HRL.GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAll', user: me.email || '', src: 'works' }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || 'HR 응답 오류');
+      HRC.items = hrcItems(j.data, hrlUsers()); HRC.at = Date.now(); HRC.err = '';
+      try { localStorage.setItem(HRL.CACHE, JSON.stringify({ at: HRC.at, items: HRC.items })); } catch (e) {}
+      try { if (CAL.host) CAL.host.render(); } catch (e) {}
+    })
+    .catch(function (e) { HRC.err = (e && e.message) || String(e); HRC.at = Date.now() - 120000; console.warn('MARPLE HR 일정', HRC.err); })
+    .then(function () { HRC.busy = false; });
+}
+// HR 화면이 다른 탭에서 새로 받아 오면 바로 반영
+window.addEventListener('storage', function (e) {
+  if (e.key !== HRL.CACHE) return;
+  try { var c = JSON.parse(e.newValue || 'null'); if (c && Array.isArray(c.items)) { HRC.items = c.items; HRC.at = c.at || Date.now(); if (CAL.host) CAL.host.render(); } } catch (x) {}
+});
+// 마플캘린더에 HR 항목 더하기
+(function () {
+  if (typeof calItems !== 'function' || typeof CAL_KINDS === 'undefined') return;
+  if (!CAL_KINDS.some(function (k) { return k[0] === 'hr'; })) CAL_KINDS.push(['hr', 'HR 일정', '#0f766e']);
+  if (CAL.show.hr == null) CAL.show.hr = 1;
+  var _ci = calItems;
+  calItems = function (from, to) {
+    var out = _ci(from, to);
+    try {
+      var me = CAL.host && CAL.host.me(); if (!me) return out;
+      hrcPull(false);
+      HRC.items.forEach(function (it) {
+        var s = it.start, e = it.end && it.end >= s ? it.end : s;
+        if (!s || e < from || s > to) return;
+        if (it.kind === 'leave' ? !CAL.show.leave : !CAL.show.hr) return;
+        if (it.who && it.who.length && it.who.indexOf(me.id) < 0) return;   // 원온원은 당사자만
+        out.push({ id: 'r:' + it.id, kind: it.kind, start: s, end: e, title: it.title, color: calColor(it.kind), pending: !!it.pending,
+          sub: 'HR' + (it.sub ? ' · ' + it.sub : ''), ref: it, mine: it.wid === me.id || (it.who || []).indexOf(me.id) >= 0 });
+      });
+    } catch (err) { console.warn('MARPLE HR 일정', err); }
+    return out;
+  };
+  var _co = calOpenItem;
+  calOpenItem = function (id) {
+    if (String(id).indexOf('r:') === 0) { var it = HRC.items.find(function (x) { return 'r:' + x.id === id; }); hrlOpen(it ? it.path : ''); return; }
+    return _co.apply(this, arguments);
+  };
+})();
+
+HRL.who = function () { return typeof currentUser !== 'undefined' ? currentUser : null; };
+function hrlOpen(path) {
+  var url = HRL.URL + (path ? '#' + path : ''), w = null;
+  try { w = window.open(url, 'marple_hr'); } catch (e) {}
+  if (!w) location.href = url; else try { w.focus(); } catch (e) {}
+}
+(function () {
+  try { if (!window.name) window.name = 'marple_works'; } catch (e) {}
+  var tv = function (u) { return typeof tvOnlyUser === 'function' && tvOnlyUser(u); };
+  // 로그인·로그아웃·비밀번호 변경 때 로그인 유지 키를 맞춰 둠 (HR·모바일과 공유)
+  var _dl = doLogin;
+  doLogin = function () {
+    var r = _dl.apply(this, arguments);
+    try { if (currentUser && !tv(currentUser)) { hrlSave(currentUser); hrcPull(true); } } catch (e) {}
+    return r;
+  };
+  var _lo = doLogout;
+  doLogout = function () { try { localStorage.removeItem(HRL.KEY); } catch (e) {} return _lo.apply(this, arguments); };
+  if (typeof lgSaveNew === 'function') {
+    var _sn = lgSaveNew;
+    lgSaveNew = function () { var r = _sn.apply(this, arguments); try { if (currentUser) hrlSave(currentUser); } catch (e) {} return r; };
+  }
+  // 저장된 로그인으로 바로 들어가기 (서버 데이터를 받은 뒤)
+  var t0 = Date.now();
+  function auto() {
+    if (currentUser) return true;
+    var s = hrlTok(); if (!s || !s.id) return true;
+    var loading = typeof SB !== 'undefined' && SB && (SB.state === 'boot' || SB.state === 'loading');
+    if (loading && Date.now() - t0 < 9000) return false;
+    var u = hrlUsers().find(function (x) { return x.id === s.id && x.status === 'active'; });
+    if (!u) return Date.now() - t0 > 12000;
+    if (hrlHash(u.pw) !== s.h || tv(u)) return true;
+    var a = document.getElementById('login-id'), b = document.getElementById('login-pw'); if (!a || !b) return true;
+    var keep = a.value; a.value = u.id; b.value = u.pw;
+    try { doLogin(); } catch (e) { console.warn('자동 로그인', e); }
+    b.value = ''; a.value = currentUser ? '' : keep;
+    return true;
+  }
+  function watch() { t0 = Date.now(); var iv = setInterval(function () { if (auto()) clearInterval(iv); }, 300); }
+  watch();
+  // 다른 탭(HR 등)에서 로그인·로그아웃하면 따라감
+  window.addEventListener('storage', function (e) {
+    if (e.key !== HRL.KEY) return;
+    if (!e.newValue) { if (currentUser && !tv(currentUser)) { try { doLogout(); } catch (x) {} } return; }
+    if (!currentUser) watch();
+  });
+  // 사이드바 아래쪽에 MARPLE HR 바로가기
+  function nav() {
+    var bot = document.querySelector('.sidebar .rn-bottom'); if (!bot) return false;
+    if (document.getElementById('rn-nav-hr')) return true;
+    bot.insertAdjacentHTML('afterbegin', '<div class="nav-item rn-item" id="rn-nav-hr" onclick="hrlOpen()" title="MARPLE HR을 새 탭에서 엽니다">' +
+      '<svg class="nav-icon rn-ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c.6-2.6 2.3-4 4.5-4s3.9 1.4 4.5 4"/><path d="M10.5 3.2a2.4 2.4 0 010 4.6M12 10.3c1.4.5 2.2 1.8 2.5 3.7"/></svg>' +
+      '<span class="rn-lb">MARPLE HR</span><small>인사</small><em class="rn-b"></em></div>');
+    return true;
+  }
+  setInterval(nav, 1000); nav();   // 사이드바를 다시 그려도 다시 붙임
+})();
+
+</script>
 </body>
 </html>
