@@ -127,6 +127,7 @@ summary{cursor:pointer;font-weight:700}
 details ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 details li span{color:var(--muted);font-size:12px;font-weight:700;margin-right:6px}
 
+.chk.locked{cursor:default;opacity:.75}.chk.locked input{cursor:default}
 .ob-head{display:flex;justify-content:space-between;gap:10px 16px;align-items:center;flex-wrap:wrap}
 .prog{display:flex;align-items:center;gap:8px;min-width:160px}
 .phase{margin-top:14px}
@@ -2206,17 +2207,49 @@ function candForm(c){ const vals={...(c||{positionId:ui.posId||S.positions[0]?.i
 /* ───────── 화면: 온보딩 ───────── */
 const obProg = o=>OB_KEYS.filter(k=>o.done?.[k]).length/OB_KEYS.length;
 function obLate(o){ if(!o.start) return 0; const t=today(); let n=0; for(const p of OB){ if(addDays(o.start,p[1])<t) n+=p[2].filter(i=>!o.done?.[i[0]]).length; } return n; }
+function obMe(){ if(!ME) return null; return S.people.find(p=>p.wid===ME.id)||null; }
+const obPerson = o=>o.personId?by(S.people,o.personId):null;
+const obBuddy  = o=>o.buddyId?by(S.people,o.buddyId):null;
+const obName   = o=>obPerson(o)?.name||o.name||'';
+const obBuddyName = o=>obBuddy(o)?.name||o.buddy||'';
+function obMine(o){ const m=obMe(); if(!m) return ''; return o.personId===m.id?'self':o.buddyId===m.id?'buddy':''; }
+const obCan = o=>!ro||!!obMine(o);
 function vOnboard(){
-  let h=head('온보딩','입사자마다 입사 전부터 90일까지의 체크리스트를 관리합니다. 기한은 입사일 기준으로 자동 계산됩니다.','<button class="btn primary" data-act="obNew">입사자 추가</button>')+statusStrip();
-  if(!S.onboard.length) return h+empty('진행 중인 온보딩이 없습니다','입사자를 추가하면 '+OB_KEYS.length+'개 항목의 체크리스트가 만들어집니다.','<button class="btn primary" data-act="obNew">입사자 추가</button>');
-  const t=today();
-  return h+[...S.onboard].sort((a,b)=>String(b.start||'').localeCompare(String(a.start||''))).map(o=>{const pg=obProg(o), late=obLate(o);
-    return `<section class="panel"><div class="ob-head"><div><h2>${esc(o.name)}${exTag(o)}</h2><small class="dim">${esc(o.role||'')} · ${esc(o.start||'입사일 미정')} 입사${o.buddy?' · 버디 '+esc(o.buddy):''}</small></div><div class="va"><div class="prog"><span class="bar"><i style="width:${(pg*100).toFixed(0)}%"></i></span><b class="n">${Math.round(pg*100)}%</b></div>${late?`<span class="pill bad">지연 ${late}건</span>`:pg>=1?'<span class="pill good">완료</span>':''}<button class="btn sm" data-act="obEdit" data-id="${o.id}">수정</button></div></div>
+  let h=head('온보딩','입사자마다 입사 전부터 90일까지의 체크리스트를 관리합니다. 기한은 입사일 기준으로 자동 계산됩니다. 당사자와 버디는 자기 온보딩의 항목을 직접 체크하고 해제할 수 있습니다.',ro?'':'<button class="btn primary" data-act="obNew">입사자 추가</button>')+statusStrip();
+  if(!S.onboard.length) return h+empty('진행 중인 온보딩이 없습니다','입사자를 추가하면 '+OB_KEYS.length+'개 항목의 체크리스트가 만들어집니다.',ro?'':'<button class="btn primary" data-act="obNew">입사자 추가</button>');
+  const t=today(), rank=o=>obMine(o)?0:1;
+  return h+[...S.onboard].sort((a,b)=>rank(a)-rank(b)||String(b.start||'').localeCompare(String(a.start||''))).map(o=>{const pg=obProg(o), late=obLate(o), mine=obMine(o), can=obCan(o), p=obPerson(o), bn=obBuddyName(o);
+    const sub=[p?orgName(p.orgId):'',o.role||p?.title||'',(o.start||'입사일 미정')+' 입사',bn?'버디 '+bn:'버디 미정'].filter(Boolean).join(' · ');
+    return `<section class="panel"><div class="ob-head"><div><h2>${esc(obName(o))}${exTag(o)}${mine?` <span class="pill acc">${mine==='self'?'내 온보딩':'내가 버디'}</span>`:''}${!o.personId&&useWorks()?' <span class="pill warn" title="수정에서 구성원을 고르면 당사자가 직접 체크할 수 있습니다">구성원 미연결</span>':''}</h2><small class="dim">${esc(sub)}</small></div><div class="va"><div class="prog"><span class="bar"><i style="width:${(pg*100).toFixed(0)}%"></i></span><b class="n">${Math.round(pg*100)}%</b></div>${late?`<span class="pill bad">지연 ${late}건</span>`:pg>=1?'<span class="pill good">완료</span>':''}${ro?'':`<button class="btn sm" data-act="obEdit" data-id="${o.id}">수정</button>`}</div></div>
     ${OB.map(p=>{const due=o.start?addDays(o.start,p[1]):'';const left=p[2].filter(i=>!o.done?.[i[0]]).length;
-      return `<div class="phase"><h3><span>${p[0]}</span><span>${due?`기한 ${md(due)}`:''} ${left&&due&&due<t?'<span class="pill bad">지남</span>':left?`<span class="n">${p[2].length-left}/${p[2].length}</span>`:'<span class="pill good">완료</span>'}</span></h3>${p[2].map(i=>`<label class="chk${o.done?.[i[0]]?' on':''}"><input type="checkbox" id="ob_${o.id}_${i[0]}" data-chg="obTick" data-id="${o.id}" data-k="${i[0]}"${o.done?.[i[0]]?' checked':''}><span>${i[1]}</span></label>`).join('')}</div>`;}).join('')}</section>`;}).join('');
+      return `<div class="phase"><h3><span>${p[0]}</span><span>${due?`기한 ${md(due)}`:''} ${left&&due&&due<t?'<span class="pill bad">지남</span>':left?`<span class="n">${p[2].length-left}/${p[2].length}</span>`:'<span class="pill good">완료</span>'}</span></h3>${p[2].map(i=>`<label class="chk${o.done?.[i[0]]?' on':''}${can?'':' locked'}"><input type="checkbox" id="ob_${o.id}_${i[0]}" data-chg="obTick" data-id="${o.id}" data-k="${i[0]}"${o.done?.[i[0]]?' checked':''}${can?'':' disabled'}><span>${i[1]}</span></label>`).join('')}</div>`;}).join('')}</section>`;}).join('');
 }
-function obForm(o){ formModal({title:o?'온보딩 수정':'입사자 추가',values:o||{start:today()},fields:[{k:'name',label:'이름',required:1,half:1},{k:'role',label:'직무',half:1,hint:'예: 행사 기획·운영'},{k:'start',label:'입사일',type:'date',half:1},{k:'buddy',label:'버디',half:1}],
-  onSave:v=>put('onboard',o?.id||('o'+uid()),{...strip(o||{done:{}}),...v}),onDelete:o?()=>del('onboard',o.id):null}); }
+function obForm(o){
+  const ppl=S.people.filter(p=>p.status!=='퇴사').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+  const opt=p=>[p.id,p.name+(p.orgId?' · '+orgName(p.orgId):'')+(p.title?' · '+p.title:'')];
+  const byName=n=>{ const m=ppl.filter(p=>p.name===String(n||'').trim()); return m.length===1?m[0].id:''; };
+  const vals=o?{...o,personId:o.personId||byName(o.name),buddyId:o.buddyId||byName(o.buddy)}:{start:today()};
+  formModal({title:o?'온보딩 수정':'입사자 추가',sub:useWorks()?'입사자와 버디는 MARPLE WORKS 구성원에서 고릅니다. 고른 두 사람은 자기 체크리스트를 직접 체크할 수 있습니다.':'',values:vals,fields:[
+    {k:'personId',label:'입사자 (당사자)',type:'select',options:[['','구성원에 없음 — 아래에 이름 직접 입력'],...ppl.map(opt)],half:1,hint:'WORKS 계정을 먼저 만들면 목록에 나옵니다'},
+    {k:'name',label:'이름 (구성원에 없을 때만)',half:1},
+    {k:'buddyId',label:'버디',type:'select',options:[['','미정'],...ppl.map(opt)],half:1},
+    {k:'role',label:'직무',half:1,hint:'비우면 WORKS 직책'},
+    {k:'start',label:'입사일',type:'date',half:1,hint:'비우면 구성원의 입사일'}],
+  onSave:v=>{ const p=v.personId?by(S.people,v.personId):null, b=v.buddyId?by(S.people,v.buddyId):null;
+    if(!p&&!v.name){ toast('입사자를 고르거나 이름을 입력하세요',1); return Promise.reject(new Error('name')); }
+    if(p&&b&&p.id===b.id){ toast('입사자와 버디는 다른 사람이어야 합니다',1); return Promise.reject(new Error('same')); }
+    const it={...strip(o||{done:{}}),...v,name:p?p.name:v.name,buddy:b?b.name:'',start:v.start||p?.joined||''};
+    if(p?.wid) it.wid=p.wid; else delete it.wid; if(b?.wid) it.buddyWid=b.wid; else delete it.buddyWid;
+    return put('onboard',o?.id||('o'+uid()),it); },
+  onDelete:o?()=>del('onboard',o.id):null}); }
+/* 당사자 · 버디의 체크: 관리자 키가 없으므로 시트에 MARPLE WORKS 로그인 정보로 저장합니다 */
+async function obTickSelf(el){
+  const o=by(S.onboard,el.dataset.id), k=el.dataset.k, v=el.checked; if(!o) return;
+  const tok=wkTok(); if(!tok){ el.checked=!v; toast('다시 로그인해 주세요',1); return; }
+  const prev=!!o.done?.[k]; o.done={...(o.done||{}),[k]:v}; el.closest('.chk')?.classList.toggle('on',v); commit();
+  try{ await remote({action:'obTick',id:o.id,k,v,works:{id:tok.id,h:tok.h}}); }
+  catch(e){ o.done={...o.done,[k]:prev}; commit(); render(); toast(/알 수 없는 요청/.test(e.message)?'HR 시트(Apps Script)에 당사자 체크 기능이 아직 설치되지 않았습니다. 관리자에게 알려 주세요.':failMsg(e),1); }
+}
 
 /* ───────── 화면: 규정 ───────── */
 function vPolicy(){
@@ -3768,7 +3801,7 @@ const C={
   tdTick:el=>{ if(ro){ el.checked=!el.checked; return; } patch('todos',el.dataset.id,{done:el.checked,doneAt:el.checked?today():''}); },
   wkPerson:el=>{ui.wkPerson=el.value;render();},
   viewAs:el=>{ui.viewAs=el.value;render();},
-  obTick:el=>{ if(ro){ el.checked=!el.checked; return; } el.closest('.chk')?.classList.toggle('on',el.checked); patch('onboard',el.dataset.id,{done:{[el.dataset.k]:el.checked}}); },
+  obTick:el=>{ const o=by(S.onboard,el.dataset.id); if(!ro){ el.closest('.chk')?.classList.toggle('on',el.checked); patch('onboard',el.dataset.id,{done:{[el.dataset.k]:el.checked}}); return; } if(o&&obMine(o)){ obTickSelf(el); return; } el.checked=!el.checked; },
 };
 document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); if(!el) return; const f=A[el.dataset.act]; if(f){ if(el.tagName==='BUTTON') e.preventDefault(); f(el.dataset,el); } });
 document.addEventListener('change',e=>{ const f=C[e.target.dataset?.chg]; if(f) f(e.target); });
