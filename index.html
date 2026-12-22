@@ -23174,163 +23174,169 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && QP
 
 </script>
 <script>
-// ════ 83차 — MARPLE HR 연동 ════
-//  · 같은 계정: 이 브라우저에서 WORKS·HR 중 한 곳에 로그인하면 다른 쪽도 로그인된 상태로 열림 (로그인 유지 키 공유)
-//  · 캘린더: HR 휴가는 '휴가'로, HR 평가 마감·입사·원온원은 'HR 일정'으로 마플캘린더에 함께 표시 (보기 전용)
-//  · 바로가기: HR은 같은 주소 아래 /hr 에서 따로 열림
-var HRL = { KEY: 'marple_m_login_v1', CACHE: 'marple_hr_cal_v1', URL: 'hr/', GAS: 'https://script.google.com/macros/s/AKfycbyhDFTScw_9KfjSaDhp8PS2xqMSVU7pRrdNQn7by5mG0AaIY4HIgeIqThsf1sk0QSd82g/exec' };
-var HRC = { at: 0, items: [], busy: false, err: '' };
-function hrlHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length; }
-function hrlTok() { try { return JSON.parse(localStorage.getItem(HRL.KEY) || 'null'); } catch (e) { return null; } }
-function hrlSave(u) { try { if (u && u.id && u.pw != null) localStorage.setItem(HRL.KEY, JSON.stringify({ id: u.id, h: hrlHash(u.pw) })); } catch (e) {} }
-function hrlUsers() { try { return (DB && DB.users) || []; } catch (e) { return []; } }
-/* MARPLE HR 일정 → 캘린더 항목 (MARPLE WORKS PC·모바일, MARPLE HR이 같이 씁니다)
-   data: HR 시트 데이터(getAll 결과), users: MARPLE WORKS 계정 목록 */
-function hrcItems(data, users) {
-  data = data || {}; users = users || [];
-  var U = {}, P = {}, out = [];
-  users.forEach(function (u) { if (u && u.id != null) U[u.id] = u; });
-  (data.people || []).forEach(function (p) { if (p && p.id != null) P[p.id] = p; });
-  function who(pid) {
-    var p = P[pid], wid = (p && p.wid) || (String(pid || '').indexOf('w_') === 0 ? String(pid).slice(2) : ''), u = wid ? U[wid] : null;
-    if (!u && p && p.email) { var e = String(p.email).trim().toLowerCase(); u = users.find(function (x) { return String(x.email || '').trim().toLowerCase() === e; }) || null; }
-    return { wid: u ? u.id : wid, name: u ? u.name : ((p && p.name) || ''), team: u ? (u.team || '') : '' };
+// ════ 91차 — 견적서 엑셀: 어떤 양식이든 머리글을 찾아 읽기 (기획1팀 양식 포함) ════
+var QIA_ROLE = [
+  ['note', /^(비고|remarks?|notes?|메모|참고)$/],
+  ['desc', /^(내용|세부내용|상세내용|상세|description|desc|spec|specs?|사양|규격|세부사항|내역상세)$/],
+  ['amt', /^(금액|견적금액|공급가액|합계금액|소계금액|총금액|금액\(원\)|금액\(vat별도\)|amount|amount\(krw\)|totalamount|total|가격|합계)$/],
+  ['price', /^(단가|단가\(원\)|unitprice|unitcost|unit\s*price|price|cost|기준단가)$/],
+  ['qty', /^(수량|수량\(a\)|수량\(b\)|수량a|수량b|qty|q'ty|quantity|개수|인원|ea)$/],
+  ['days', /^(일수|days?|횟수|회차|회수|기간|set|sets|식수|일|회|차수)$/],
+  ['unitTxt', /^(단위|unit|단위\(a\)|단위\(b\))$/],
+  ['label', /^(구분|항목|품목|내역|item|items|category|대분류|중분류|소분류|세부항목|항목명|품명|명칭|구성|분류)$/]
+];
+function qiaNorm(c) { return qiOne(c).replace(/\s+/g, '').toLowerCase(); }
+function qiaRole(c) { var t = qiaNorm(c); if (!t || t.length > 14) return ''; for (var i = 0; i < QIA_ROLE.length; i++) if (QIA_ROLE[i][1].test(t)) return QIA_ROLE[i][0]; return ''; }
+function qiaFindHeader(rows) {
+  var best = -1, bestS = 0, bestCols = null;
+  for (var i = 0; i < Math.min(rows.length, 60); i++) {
+    var r = rows[i] || [], cols = {}, n = 0;
+    r.forEach(function (c, ci) { var ro = qiaRole(c); if (!ro) return; n++; (cols[ro] = cols[ro] || []).push(ci); });
+    var ok = (cols.amt || cols.price) && (cols.qty || cols.label);
+    if (ok && n >= 3 && n > bestS) { best = i; bestS = n; bestCols = cols; }
   }
-  (data.leaves || []).forEach(function (l) {
-    if (!l || !l.start || l.status === '반려') return;
-    var w = who(l.personId), d = +l.days || 0;
-    out.push({ id: 'lv_' + l.id, kind: 'leave', start: l.start, end: l.end || l.start, title: (w.name || '?') + ' ' + (l.type || '휴가'),
-      sub: (l.status === '승인' ? '승인' : '결재 대기') + (d ? ' · ' + d + '일' : '') + (w.team ? ' · ' + w.team : ''), pending: l.status !== '승인', wid: w.wid, path: 'leave' });
-  });
-  var SL = { self: '셀프 평가', peer: '동료 평가', up: '상향 평가', down: '하향 평가', ceo: '대표 평가' };
-  (data.cycles || []).forEach(function (c) {
-    if (!c || c.status === '마감') return;
-    var st = c.stages || {};
-    Object.keys(st).forEach(function (k) {
-      var s = st[k]; if (!s || !s.on || !s.due || s.state === 'end') return;
-      out.push({ id: 'cy_' + c.id + '_' + k, kind: 'hr', start: s.due, end: s.due, title: (SL[k] || '평가') + ' 마감', sub: c.name || '평가', path: 'eval' });
+  return best < 0 ? null : { H: best, cols: bestCols };
+}
+var QIA_SUB = /^(소\s*계|sub-?\s*total)/i;
+var QIA_TOT = /^(합\s*계|total|총\s*계|grand|최종|견적\s*금액|공급\s*가|부가|vat|대행|일반\s*관리|관리비|기획비|기획\s*및\s*관리|plan|management|agency|커미션|commission|할인|절사|단수|d\.?c|네고|discount)/i;
+function qiParseAny(rows, fileName) {
+  var hd = qiaFindHeader(rows); if (!hd) throw new Error('견적서 머리글(항목 · 수량 · 단가 · 금액)을 찾지 못했어요.');
+  var H = hd.H, C = hd.cols, hrow = rows[H] || [];
+  var qtyCols = C.qty || [], numCols = [].concat(qtyCols, C.price || [], C.amt || [], C.days || []);
+  var firstNum = Math.min.apply(null, numCols.length ? numCols : [hrow.length]);
+  var amtCol = C.amt ? C.amt[C.amt.length - 1] : -1, priceCol = C.price ? C.price[0] : -1;
+  var qtyCol = qtyCols.length ? qtyCols[0] : -1, daysCol = C.days ? C.days[0] : (qtyCols.length > 1 ? qtyCols[1] : -1);
+  var descCols = (C.desc || []).filter(function (x) { return x < firstNum; }), noteCols = (C.note || []).concat((C.desc || []).filter(function (x) { return x > firstNum; }));
+  var start = C.label ? Math.min.apply(null, C.label) : -1;
+  if (start < 0) { for (var x = 0; x < firstNum; x++) if (qiOne(hrow[x])) { start = x; break; } }
+  if (start < 0) start = 0;
+  var zone = []; for (var z = start; z < firstNum; z++) if (descCols.indexOf(z) < 0 && noteCols.indexOf(z) < 0) zone.push(z);
+  var descAsName = zone.length === 1 && descCols.length > 0 && /^(구분|category|categories|분류|대분류|중분류|section)$/.test(qiaNorm(hrow[zone[0]]));
+  var secCol = zone.length >= 2 || descAsName ? zone[0] : -1, rest = descAsName ? [] : secCol >= 0 ? zone.slice(1) : zone;
+  // 머리 정보
+  var meta = { fileName: fileName, title: '', recipient: '', contact: '', date: '', payLabel: '', usdRate: null, type: 'ko', anyFormat: true };
+  var head = rows.slice(0, H), allHead = head.map(function (r) { return (r || []).map(qiOne).join(' '); }).join(' ');
+  if (!/[가-힣]/.test(allHead + hrow.map(qiOne).join(''))) meta.type = 'en';
+  var setKV = function (k, v) {
+    k = k.replace(/\s+/g, ''); v = String(v || '').trim(); if (!v) return;
+    if (/^(client|고객사?|클라이언트|발주처|수신처?|to|customer|귀사)$/i.test(k)) meta.recipient = meta.recipient || v.replace(/\s*(귀하|귀중)$/, '');
+    else if (/^(담당자?|attn|attention|contact)$/i.test(k)) meta.contact = meta.contact || v;
+    else if (/^(행사명|프로젝트명?|건명|과제명|title|event|project|사업명)$/i.test(k)) meta.title = v;
+    else if (/^(작성일|견적일|견적일자|date|일자|작성일자|quotationdate)$/i.test(k)) meta.date = meta.date || qiDate(v);
+  };
+  head.forEach(function (r, ri) {
+    (r || []).forEach(function (c, ci) {
+      var t = qiOne(c); if (!t) return;
+      var m = t.match(/^([^:：]{1,14})\s*[:：]\s*(.*)$/);
+      if (m) { if (m[2].trim()) setKV(m[1], m[2]); else { for (var x = ci + 1; x < r.length; x++) { var v = qiOne(r[x]); if (v) { setKV(m[1], v); break; } } } return; }
+      if (/귀\s*(하|중)$/.test(t) && !meta.recipient) meta.recipient = t.replace(/\s*귀\s*(하|중)$/, '');
+      if (qiaRole(c) === '' && /^(client|고객사|클라이언트|담당자|행사명|프로젝트명|건명|작성일|견적일|date|title)$/i.test(t.replace(/\s/g, ''))) { for (var y = ci + 1; y < r.length; y++) { var vv = qiOne(r[y]); if (vv) { setKV(t, vv); break; } } }
+      if (ri <= 1 && !meta.title && /견적서|quotation/i.test(t) && t.replace(/견\s*적\s*서|quotation/ig, '').replace(/[_\-:\s]/g, '')) meta.titleRaw = t.replace(/^.*?(견\s*적\s*서|quotation)\s*[_\-:]*\s*/i, '');
     });
   });
-  (data.onboard || []).forEach(function (o) {
-    if (!o || !o.start) return;
-    out.push({ id: 'ob_' + o.id, kind: 'hr', start: o.start, end: o.start, title: (o.name || '') + ' 입사', sub: '온보딩', path: 'onboard' });
-  });
-  (data.meetings || []).forEach(function (m) {
-    if (!m || !m.date) return;
-    var a = who(m.memberId), b = who(m.leadId);
-    out.push({ id: 'mt_' + m.id, kind: 'hr', start: m.date, end: m.date, title: '원온원 · ' + (a.name || '') + (b.name ? ' · ' + b.name : ''),
-      sub: m.status === '예정' ? '예정' : '완료', who: [a.wid, b.wid].filter(Boolean), pending: m.status === '예정', path: 'meet' });
-  });
-  return out;
+  if (!meta.title) meta.title = meta.titleRaw || '';
+  // 항목 · 합계
+  var sections = [], sec = null, sub = '', nRows = 0, inTot = false;
+  var tot = { total: null, fee: null, feeNote: '', commRate: null, comm: null, disc: 0, discLabel: '', grand: null, grandNote: '' }, sums = [], subs = [], postVat = [], vat = null, fin = null;
+  var numOf = function (row, col) { return col >= 0 ? qiNum(row[col]) : null; };
+  var lastNum = function (row) { for (var k = row.length - 1; k >= 0; k--) { var n = typeof row[k] === 'number' ? row[k] : null; if (n !== null) return n; } return null; };
+  for (var j = H + 1; j < rows.length; j++) {
+    var row = rows[j] || [];
+    var zv = zone.map(function (c) { return qiOne(row[c]); }), first = zv.filter(Boolean)[0] || '';
+    var dv = descCols.map(function (c) { return qiOne(row[c]); }).filter(Boolean).join(' '), nv = noteCols.map(function (c) { return qiOne(row[c]); }).filter(Boolean).join(' ');
+    var lab = (first || dv).replace(/\s+/g, ' ');
+    if (!lab && !row.some(function (c) { return qiTxt(c) !== ''; })) continue;
+    if (/^(memo|메모|특이\s*사항|유의\s*사항|입금\s*계좌|계좌|※)/i.test(lab) && (inTot || nRows)) break;
+    var amt = numOf(row, amtCol); if (amt === null && (QIA_SUB.test(lab) || QIA_TOT.test(lab))) amt = lastNum(row);
+    if (QIA_SUB.test(lab)) { if (sec && amt !== null) subs.push({ sec: sec, amt: amt }); sub = ''; continue; }
+    if (QIA_TOT.test(lab) && (inTot || !(numOf(row, priceCol) !== null && numOf(row, qtyCol) !== null))) {
+      inTot = true; var L = lab.replace(/\s/g, '');
+      if (/^(부가|vat)/i.test(L)) vat = amt;
+      else if (/(커미션|commission)/i.test(L)) { tot.comm = amt; var cm0 = lab.match(/([\d.]+)\s*%/); if (cm0) tot.commRate = +cm0[1] / 100; }
+      else if (/^(대행|일반관리|관리비|기획비|기획및관리|plan|management|agency)/i.test(L)) { tot.fee = (tot.fee || 0) + (amt || 0); tot.feeNote = tot.feeNote || dv || nv; }
+      else if (/^(커미션|commission)/i.test(L)) { tot.comm = amt; var cm = lab.match(/([\d.]+)\s*%/); if (cm) tot.commRate = +cm[1] / 100; }
+      else if (/^(할인|절사|단수|d\.?c|네고|discount)/i.test(L) || (amt !== null && amt < 0)) { tot.disc += Math.abs(amt || 0); tot.discLabel = lab; }
+      else if (/^(총계|grand|최종|견적금액)/i.test(L)) fin = amt;
+      else if (/^(합계|total|공급가)/i.test(L)) { if (vat !== null && !/^공급가/.test(L)) postVat.push(amt); else sums.push(amt); }
+      continue;
+    }
+    if (inTot) continue;
+    // 구분(대분류) → 섹션
+    if (secCol >= 0) { var sv = qiOne(row[secCol]).replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' '); if (sv && !/^[ㄱ-ㅎ]$/.test(sv)) { sec = { id: qtUid(), name: sv, rows: [] }; sections.push(sec); sub = ''; } }
+    var rv = rest.map(function (c) { return qiOne(row[c]); }), name = '', rowSub = sub;
+    if (rest.length >= 2) {
+      if (rv[0]) sub = rowSub = rv[0];
+      for (var q = rv.length - 1; q >= 1; q--) if (rv[q]) { name = rv[q]; break; }
+      if (!name && rv[0]) { name = rv[0]; rowSub = ''; sub = rv[0]; }
+    } else name = rv[0] || '';
+    if (descAsName) name = dv;
+    if (!name && dv) name = dv;
+    var unit = numOf(row, priceCol), qty = numOf(row, qtyCol), days = daysCol >= 0 ? numOf(row, daysCol) : null;
+    if (!name || (amt === null && unit === null)) continue;
+    if (!sec) { sec = { id: qtUid(), name: meta.type === 'ko' ? '견적 항목' : 'ITEMS', rows: [] }; sections.push(sec); }
+    var note = [descAsName || name === dv ? '' : dv, nv].filter(Boolean).join(' / ');
+    var r = { id: qtUid(), sub: rest.length >= 2 && rowSub !== name ? rowSub : '', name: name, qty: qty === null ? 1 : qty, unit: unit === null ? (amt !== null ? amt / ((qty || 1) * (days || 1)) : '') : unit, days: days === null ? 1 : days, mode: 'auto', amount: 0, note: note, pays: [] };
+    var at = qiTxt(row[amtCol]).toUpperCase().replace(/\s/g, '');
+    if (/^F\.?O\.?C\.?$|^FREE$|^무상$|^서비스$/.test(at)) r.mode = 'foc';
+    else if (amt !== null) { var calc = (+r.qty || 0) * (+r.unit || 0) * (+r.days || 0); if (Math.abs(calc - amt) > 0.5) { r.mode = 'manual'; r.amount = amt; } }
+    sec.rows.push(r); nRows++;
+  }
+  sections = sections.filter(function (s) { return s.rows.length; });
+  if (!nRows) throw new Error('견적 항목을 하나도 읽지 못했어요.');
+  var warn = [];
+  subs.forEach(function (x) { var t = x.sec.rows.reduce(function (a, r) { return a + (r.mode === 'manual' ? +r.amount || 0 : r.mode === 'foc' ? 0 : (+r.qty || 0) * (+r.unit || 0) * (+r.days || 0)); }, 0); if (Math.abs(t - x.amt) > 1) warn.push('‘' + x.sec.name + '’ 엑셀 소계 ' + Number(x.amt).toLocaleString('ko-KR') + '원 ↔ 항목 합 ' + Math.round(t).toLocaleString('ko-KR') + '원 — 엑셀 소계 수식에서 빠진 항목이 있는지 확인해 주세요'); });
+  if (fin === null && postVat.length) fin = postVat[postVat.length - 1];
+  tot.total = sums.length ? sums[0] : null;
+  var supply = sums.length ? sums[sums.length - 1] : null;
+  if (fin !== null && vat !== null && supply !== null && fin >= supply * 1.05) {
+    // 총계가 부가세 포함 금액 → 공급가액으로 환산 (절사 차이는 할인으로)
+    var sup = Math.round(fin / 1.1); tot.grand = sup;
+    if (Math.abs(sup - supply) >= 1) meta.cutLabel = '단수 절사 (VAT 포함 ' + Number(fin).toLocaleString('ko-KR') + '원 기준)';
+    tot.grandNote = 'VAT 포함 ' + Number(fin).toLocaleString('ko-KR') + '원';
+  } else tot.grand = fin !== null ? fin : supply;
+  return { meta: meta, sections: sections, tot: tot, rows: nRows, warn: warn };
 }
+var _qiaParse = qiParse;
+qiParse = function (rows, fileName) {
+  try { return _qiaParse.apply(this, arguments); }
+  catch (e) { try { return qiParseAny(rows, fileName); } catch (e2) { throw new Error('견적서를 읽지 못했어요 — ' + e2.message + ' (머리글에 항목/구분 · 수량 · 단가 · 금액 칸이 있어야 해요)'); } }
+};
+var _qiaIs = qiIsQuoteSheet;
+qiIsQuoteSheet = function (rows) { return _qiaIs.apply(this, arguments) || !!qiaFindHeader(rows || []); };
+var _qiaBuild = qiBuildQuote;
+qiBuildQuote = function (p, parsed) {
+  var res = _qiaBuild.apply(this, arguments);
+  try {
+    if (parsed && parsed.meta && parsed.meta.cutLabel && res.q.discount && res.q.discount.amount > 0) { res.q.discount.label = parsed.meta.cutLabel; res.c = qtCalc(res.q, qtSettings()); res.match = parsed.tot.grand === null ? null : Math.abs(res.c.grand - parsed.tot.grand) < 1; }
+  } catch (e) {}
+  return res;
+};
+// 예전 '엑셀 재업로드' 버튼도 같은 방식으로
+var _qiaPMQ = parseMarpleQuote;
+parseMarpleQuote = function (rows) {
+  var r = _qiaPMQ.apply(this, arguments);
+  if (r && r.items && r.items.length) return r;
+  try {
+    var pr = qiParseAny(rows || [], ''), items = [];
+    pr.sections.forEach(function (s) { s.rows.forEach(function (x) {
+      var tot = x.mode === 'manual' ? x.amount : (+x.qty || 0) * (+x.unit || 0) * (+x.days || 0); if (x.mode === 'foc') tot = 0;
+      items.push({ id: genId(), category: s.name, name: (x.sub ? x.sub + ' · ' : '') + x.name, qty: +x.qty || 1, unitPrice: +x.unit || 0, days: +x.days || 1, total: Math.round(tot), note: x.note || '' });
+    }); });
+    if (pr.tot.fee) items.push({ id: genId(), category: 'PLAN & MANAGEMENT', name: '대행수수료 및 일반관리비', qty: 1, unitPrice: pr.tot.fee, days: 1, total: pr.tot.fee, note: pr.tot.feeNote || '', isSpecial: true });
+    return { items: items, meta: { projectName: pr.meta.title, clientName: pr.meta.recipient } };
+  } catch (e) { return r; }
+};
 
-(function () { try { var c = JSON.parse(localStorage.getItem(HRL.CACHE) || 'null'); if (c && Array.isArray(c.items)) { HRC.items = c.items; HRC.at = c.at || 0; } } catch (e) {} })();
-function hrcPull(force) {
-  var me = HRL.who(); if (!me || HRC.busy || !HRL.GAS) return;
-  if (!force && Date.now() - HRC.at < 180000) return;
-  HRC.busy = true;
-  fetch(HRL.GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAll', user: me.email || '', src: 'works' }) })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      if (!j || !j.ok) throw new Error((j && j.error) || 'HR 응답 오류');
-      HRC.items = hrcItems(j.data, hrlUsers()); HRC.at = Date.now(); HRC.err = '';
-      try { localStorage.setItem(HRL.CACHE, JSON.stringify({ at: HRC.at, items: HRC.items })); } catch (e) {}
-      try { if (CAL.host) CAL.host.render(); } catch (e) {}
-    })
-    .catch(function (e) { HRC.err = (e && e.message) || String(e); HRC.at = Date.now() - 120000; console.warn('MARPLE HR 일정', HRC.err); })
-    .then(function () { HRC.busy = false; });
-}
-// HR 화면이 다른 탭에서 새로 받아 오면 바로 반영
-window.addEventListener('storage', function (e) {
-  if (e.key !== HRL.CACHE) return;
-  try { var c = JSON.parse(e.newValue || 'null'); if (c && Array.isArray(c.items)) { HRC.items = c.items; HRC.at = c.at || Date.now(); if (CAL.host) CAL.host.render(); } } catch (x) {}
-});
-// 마플캘린더에 HR 항목 더하기
-(function () {
-  if (typeof calItems !== 'function' || typeof CAL_KINDS === 'undefined') return;
-  if (!CAL_KINDS.some(function (k) { return k[0] === 'hr'; })) CAL_KINDS.push(['hr', 'HR 일정', '#0f766e']);
-  if (CAL.show.hr == null) CAL.show.hr = 1;
-  var _ci = calItems;
-  calItems = function (from, to) {
-    var out = _ci(from, to);
-    try {
-      var me = CAL.host && CAL.host.me(); if (!me) return out;
-      hrcPull(false);
-      HRC.items.forEach(function (it) {
-        var s = it.start, e = it.end && it.end >= s ? it.end : s;
-        if (!s || e < from || s > to) return;
-        if (it.kind === 'leave' ? !CAL.show.leave : !CAL.show.hr) return;
-        if (it.who && it.who.length && it.who.indexOf(me.id) < 0) return;   // 원온원은 당사자만
-        out.push({ id: 'r:' + it.id, kind: it.kind, start: s, end: e, title: it.title, color: calColor(it.kind), pending: !!it.pending,
-          sub: 'HR' + (it.sub ? ' · ' + it.sub : ''), ref: it, mine: it.wid === me.id || (it.who || []).indexOf(me.id) >= 0 });
-      });
-    } catch (err) { console.warn('MARPLE HR 일정', err); }
-    return out;
-  };
-  var _co = calOpenItem;
-  calOpenItem = function (id) {
-    if (String(id).indexOf('r:') === 0) { var it = HRC.items.find(function (x) { return 'r:' + x.id === id; }); hrlOpen(it ? it.path : ''); return; }
-    return _co.apply(this, arguments);
-  };
-})();
-
-HRL.who = function () { return typeof currentUser !== 'undefined' ? currentUser : null; };
-function hrlOpen(path) {
-  var url = HRL.URL + (path ? '#' + path : ''), w = null;
-  try { w = window.open(url, 'marple_hr'); } catch (e) {}
-  if (!w) location.href = url; else try { w.focus(); } catch (e) {}
-}
-(function () {
-  try { if (!window.name) window.name = 'marple_works'; } catch (e) {}
-  var tv = function (u) { return typeof tvOnlyUser === 'function' && tvOnlyUser(u); };
-  // 로그인·로그아웃·비밀번호 변경 때 로그인 유지 키를 맞춰 둠 (HR·모바일과 공유)
-  var _dl = doLogin;
-  doLogin = function () {
-    var r = _dl.apply(this, arguments);
-    try { if (currentUser && !tv(currentUser)) { hrlSave(currentUser); hrcPull(true); } } catch (e) {}
-    return r;
-  };
-  var _lo = doLogout;
-  doLogout = function () { try { localStorage.removeItem(HRL.KEY); } catch (e) {} return _lo.apply(this, arguments); };
-  if (typeof lgSaveNew === 'function') {
-    var _sn = lgSaveNew;
-    lgSaveNew = function () { var r = _sn.apply(this, arguments); try { if (currentUser) hrlSave(currentUser); } catch (e) {} return r; };
-  }
-  // 저장된 로그인으로 바로 들어가기 (서버 데이터를 받은 뒤)
-  var t0 = Date.now();
-  function auto() {
-    if (currentUser) return true;
-    var s = hrlTok(); if (!s || !s.id) return true;
-    var loading = typeof SB !== 'undefined' && SB && (SB.state === 'boot' || SB.state === 'loading');
-    if (loading && Date.now() - t0 < 9000) return false;
-    var u = hrlUsers().find(function (x) { return x.id === s.id && x.status === 'active'; });
-    if (!u) return Date.now() - t0 > 12000;
-    if (hrlHash(u.pw) !== s.h || tv(u)) return true;
-    var a = document.getElementById('login-id'), b = document.getElementById('login-pw'); if (!a || !b) return true;
-    var keep = a.value; a.value = u.id; b.value = u.pw;
-    try { doLogin(); } catch (e) { console.warn('자동 로그인', e); }
-    b.value = ''; a.value = currentUser ? '' : keep;
-    return true;
-  }
-  function watch() { t0 = Date.now(); var iv = setInterval(function () { if (auto()) clearInterval(iv); }, 300); }
-  watch();
-  // 다른 탭(HR 등)에서 로그인·로그아웃하면 따라감
-  window.addEventListener('storage', function (e) {
-    if (e.key !== HRL.KEY) return;
-    if (!e.newValue) { if (currentUser && !tv(currentUser)) { try { doLogout(); } catch (x) {} } return; }
-    if (!currentUser) watch();
-  });
-  // 사이드바 아래쪽에 MARPLE HR 바로가기
-  function nav() {
-    var bot = document.querySelector('.sidebar .rn-bottom'); if (!bot) return false;
-    if (document.getElementById('rn-nav-hr')) return true;
-    bot.insertAdjacentHTML('afterbegin', '<div class="nav-item rn-item" id="rn-nav-hr" onclick="hrlOpen()" title="MARPLE HR을 새 탭에서 엽니다">' +
-      '<svg class="nav-icon rn-ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c.6-2.6 2.3-4 4.5-4s3.9 1.4 4.5 4"/><path d="M10.5 3.2a2.4 2.4 0 010 4.6M12 10.3c1.4.5 2.2 1.8 2.5 3.7"/></svg>' +
-      '<span class="rn-lb">MARPLE HR</span><small>인사</small><em class="rn-b"></em></div>');
-    return true;
-  }
-  setInterval(nav, 1000); nav();   // 사이드바를 다시 그려도 다시 붙임
-})();
+var _qiaRender = qiRender;
+qiRender = function () {
+  var r = _qiaRender.apply(this, arguments);
+  try {
+    var P = qiState && qiState.parsed, sum = document.querySelector('#qi-modal .qi-sum'); if (!P || !sum) return r;
+    if (P.meta.anyFormat) { var f = sum.querySelector('div b'); if (f) f.textContent = f.textContent + ' · 자동 인식'; }
+    if (P.warn && P.warn.length) sum.insertAdjacentHTML('afterend', '<div class="qi-warn">⚠ ' + P.warn.map(qtEsc).join('<br>⚠ ') + '</div>');
+  } catch (e) {}
+  return r;
+};
 
 </script>
 </body>
