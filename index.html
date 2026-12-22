@@ -23499,5 +23499,48 @@ qiRender = function () {
 };
 
 </script>
+<script>
+// ════ 92차: 기안자 본인 결재 단계 자동 통과 ════
+//  · 결재 차례인 단계의 결재권자가 기안자 본인 한 명뿐이면 그 단계는 "본인 기안"으로 승인 처리하고 다음 결재자에게 바로 요청
+//  · 예) IS본부: 심상철(IS팀 팀장 지정) 기안 → 팀장 단계 자동 통과 → 황보훈 이사(본부장) → 정운창 대표이사
+function apSelfPass(pay, p, stampFn) {
+  var cu = (DB.users || []).find(function (u) { return u.name === pay.createdBy; }); if (!cu) return 0;
+  pay.approval = pay.approval || {};
+  if (isRejected(pay.approval)) return 0;
+  // 기안자가 결재권자로 지정된 가장 높은 단계(대표 제외)까지는 본인 기안으로 통과 — 본인보다 아래 단계로 결재가 내려가지 않게
+  var top = -1;
+  APPROVAL_ORDER.forEach(function (r, i) { if (r === 'ceo') return; var us = aprUsers(r, pay, p); if (us.length === 1 && us[0].id === cu.id) top = i; });
+  var n = 0;
+  for (var i = 0; i <= top; i++) { var r = APPROVAL_ORDER[i], a = pay.approval[r]; if (a && a.status === 'approved') continue; pay.approval[r] = { status: 'approved', by: cu.name, at: stampFn(), self: true, note: '본인 기안' }; n++; }
+  return n;
+}
+(function () {
+  var _ask = prAskNext;
+  prAskNext = function (c) {
+    try { if (c && c.pay && apSelfPass(c.pay, c.p, plNow)) saveDB(); } catch (e) {}
+    return _ask.apply(this, arguments);
+  };
+  // 이미 결재 요청됐는데 기안자 본인 차례에 멈춰 있는 페이먼트 → 기안자가 접속하면 한 번 넘겨 줌
+  var done = {};
+  function sweep() {
+    if (!currentUser || !DB || !(DB.projects || []).length) return;
+    DB.projects.forEach(function (p) {
+      (p.payments || []).concat(p.groupPayments || []).forEach(function (pay) {
+        if (!pay || pay.draft || !pay.submitted || pay.createdBy !== currentUser.name) return;
+        var key = p.id + ':' + (pay.id || pay.itemId); if (done[key]) return;
+        var ap = pay.approval || {}, step = getApprovalStep(ap);
+        if (step === 'done' || step === 'ceo' || isRejected(ap)) return;
+        var probe = JSON.parse(JSON.stringify(ap)); if (!apSelfPass({ createdBy: pay.createdBy, approval: probe, itemId: pay.itemId, itemIds: pay.itemIds }, p, plNow)) return;
+        done[key] = 1;
+        var c = { p: p, pay: pay, pid: p.id, itemId: pay.itemId || (pay.itemIds || [])[0], gpId: pay.itemIds ? pay.id : '' };
+        prAskNext(c).then(function (r) { if (r && r.users && r.users.length) showToast('결재 대기 중이던 "' + p.name + '" 페이먼트를 ' + r.users.map(function (u) { return u.name; }).join(', ') + '님(' + APPROVAL_LABELS[r.step] + ')께 요청했어요.'); });
+        try { updatePayBadge(); } catch (e) {}
+      });
+    });
+  }
+  setTimeout(function () { setInterval(sweep, 6000); }, 8000);
+})();
+
+</script>
 </body>
 </html>

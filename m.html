@@ -6459,5 +6459,24 @@ ocrParse = function (text) {
 };
 
 </script>
+<script>
+// ════ 92차: 기안자 본인 결재 단계 자동 통과 (모바일) ════
+(function () {
+  var _ask = mpAskNext;
+  mpAskNext = function (x) {
+    try {
+      var pay = x && x.pay, cu = pay && (DB.users || []).find(function (u) { return u.name === pay.createdBy; });
+      if (cu) {
+        pay.approval = pay.approval || {}; var n = 0, top = -1;
+        if (!mpRej(pay.approval)) APPROVAL_ORDER.forEach(function (r, i) { if (r === 'ceo') return; var us = aprUsers(r, pay, x.p); if (us.length === 1 && us[0].id === cu.id) top = i; });
+        for (var i = 0; i <= top; i++) { var r = APPROVAL_ORDER[i], a = pay.approval[r]; if (a && a.status === 'approved') continue; pay.approval[r] = { status: 'approved', by: cu.name, at: krStamp(), self: true, note: '본인 기안' }; n++; }
+        if (n) mpSave(x);
+      }
+    } catch (e) {}
+    return _ask.apply(this, arguments);
+  };
+})();
+
+</script>
 </body>
 </html>
