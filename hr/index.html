@@ -3622,14 +3622,25 @@ function hrcItems(data, users) {
   var U = {}, P = {}, out = [];
   users.forEach(function (u) { if (u && u.id != null) U[u.id] = u; });
   (data.people || []).forEach(function (p) { if (p && p.id != null) P[p.id] = p; });
-  function who(pid) {
-    var p = P[pid], wid = (p && p.wid) || (String(pid || '').indexOf('w_') === 0 ? String(pid).slice(2) : ''), u = wid ? U[wid] : null;
-    if (!u && p && p.email) { var e = String(p.email).trim().toLowerCase(); u = users.find(function (x) { return String(x.email || '').trim().toLowerCase() === e; }) || null; }
-    return { wid: u ? u.id : wid, name: u ? u.name : ((p && p.name) || ''), team: u ? (u.team || '') : '' };
+  function low(x) { return String(x || '').trim().toLowerCase(); }
+  var act = users.filter(function (u) { return u && u.status !== 'inactive' && u.status !== 'deleted'; });
+  function byName(n) { n = String(n || '').trim(); if (!n) return null; var s = act.filter(function (u) { return String(u.name || '').trim() === n; }); return s.length === 1 ? s[0] : null; }
+  function byEmail(e) { e = low(e); if (!e) return null; return act.find(function (u) { return low(u.email) === e; }) || act.find(function (u) { var lid = low(u.loginId || u.id); return lid && (e === lid || e.split('@')[0] === lid); }) || null; }
+  // HR 구성원 → WORKS 계정: wid → w_아이디 → 신청자(ownerWid) → 이메일 → 같은 이름(한 명일 때)  ※ HR 화면과 같은 순서
+  function who(pid, x) {
+    x = x || {};
+    var p = P[pid], u = null, wid = (p && p.wid) || (String(pid || '').indexOf('w_') === 0 ? String(pid).slice(2) : '');
+    if (wid) u = U[wid] || null;
+    if (!u && U[pid]) u = U[pid];
+    if (!u && (x.ownerWid || x.wid)) u = U[x.ownerWid || x.wid] || null;
+    if (!u && p && p.email) u = byEmail(p.email);
+    if (!u && (x.email || x.personEmail)) u = byEmail(x.email || x.personEmail);
+    if (!u) u = byName(p && p.name) || byName(x.personName || x.name || x.author);
+    return { wid: u ? u.id : wid, name: u ? u.name : ((p && p.name) || x.personName || x.name || ''), team: u ? (u.team || '') : '' };
   }
   (data.leaves || []).forEach(function (l) {
-    if (!l || !l.start || l.status === '반려') return;
-    var w = who(l.personId), d = +l.days || 0;
+    if (!l || !l.start || l.status === '반려' || l.status === '취소' || l.cancelled) return;
+    var w = who(l.personId, l), d = +l.days || 0;
     out.push({ id: 'lv_' + l.id, kind: 'leave', start: l.start, end: l.end || l.start, title: (w.name || '?') + ' ' + (l.type || '휴가'),
       sub: (l.status === '승인' ? '승인' : '결재 대기') + (d ? ' · ' + d + '일' : '') + (w.team ? ' · ' + w.team : ''), pending: l.status !== '승인', wid: w.wid, path: 'leave' });
   });

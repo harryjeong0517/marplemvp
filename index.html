@@ -23191,14 +23191,25 @@ function hrcItems(data, users) {
   var U = {}, P = {}, out = [];
   users.forEach(function (u) { if (u && u.id != null) U[u.id] = u; });
   (data.people || []).forEach(function (p) { if (p && p.id != null) P[p.id] = p; });
-  function who(pid) {
-    var p = P[pid], wid = (p && p.wid) || (String(pid || '').indexOf('w_') === 0 ? String(pid).slice(2) : ''), u = wid ? U[wid] : null;
-    if (!u && p && p.email) { var e = String(p.email).trim().toLowerCase(); u = users.find(function (x) { return String(x.email || '').trim().toLowerCase() === e; }) || null; }
-    return { wid: u ? u.id : wid, name: u ? u.name : ((p && p.name) || ''), team: u ? (u.team || '') : '' };
+  function low(x) { return String(x || '').trim().toLowerCase(); }
+  var act = users.filter(function (u) { return u && u.status !== 'inactive' && u.status !== 'deleted'; });
+  function byName(n) { n = String(n || '').trim(); if (!n) return null; var s = act.filter(function (u) { return String(u.name || '').trim() === n; }); return s.length === 1 ? s[0] : null; }
+  function byEmail(e) { e = low(e); if (!e) return null; return act.find(function (u) { return low(u.email) === e; }) || act.find(function (u) { var lid = low(u.loginId || u.id); return lid && (e === lid || e.split('@')[0] === lid); }) || null; }
+  // HR 구성원 → WORKS 계정: wid → w_아이디 → 신청자(ownerWid) → 이메일 → 같은 이름(한 명일 때)  ※ HR 화면과 같은 순서
+  function who(pid, x) {
+    x = x || {};
+    var p = P[pid], u = null, wid = (p && p.wid) || (String(pid || '').indexOf('w_') === 0 ? String(pid).slice(2) : '');
+    if (wid) u = U[wid] || null;
+    if (!u && U[pid]) u = U[pid];
+    if (!u && (x.ownerWid || x.wid)) u = U[x.ownerWid || x.wid] || null;
+    if (!u && p && p.email) u = byEmail(p.email);
+    if (!u && (x.email || x.personEmail)) u = byEmail(x.email || x.personEmail);
+    if (!u) u = byName(p && p.name) || byName(x.personName || x.name || x.author);
+    return { wid: u ? u.id : wid, name: u ? u.name : ((p && p.name) || x.personName || x.name || ''), team: u ? (u.team || '') : '' };
   }
   (data.leaves || []).forEach(function (l) {
-    if (!l || !l.start || l.status === '반려') return;
-    var w = who(l.personId), d = +l.days || 0;
+    if (!l || !l.start || l.status === '반려' || l.status === '취소' || l.cancelled) return;
+    var w = who(l.personId, l), d = +l.days || 0;
     out.push({ id: 'lv_' + l.id, kind: 'leave', start: l.start, end: l.end || l.start, title: (w.name || '?') + ' ' + (l.type || '휴가'),
       sub: (l.status === '승인' ? '승인' : '결재 대기') + (d ? ' · ' + d + '일' : '') + (w.team ? ' · ' + w.team : ''), pending: l.status !== '승인', wid: w.wid, path: 'leave' });
   });
@@ -23539,6 +23550,421 @@ function apSelfPass(pay, p, stampFn) {
     });
   }
   setTimeout(function () { setInterval(sweep, 6000); }, 8000);
+})();
+
+</script>
+<script>
+// ════ 93차: 현장 운영 시트 — 엑셀 · PDF · PPT 파일에서 자동으로 읽어 넣기 (AI 없이 규칙으로) ════
+//  · 파일 안의 표마다 머리글·시간 칸을 보고 아젠다 / 스태프 / 제작물 / 반입 중 어디에 들어갈지 정함
+//  · 아젠다는 트랙이 옆으로 나란한 표(1층·2층 / Track 1~7)도 세션 한 줄씩으로 풀어 줌
+var FSI = { res: null, mode: 'add' };
+var FSI_SYN = {
+  agenda: { time: /^(시작|시간|time|start|일시|시각)/i, end: /^(종료|끝|end)/i, title: /(세션|제목|내용|프로그램|순서|session|title|agenda|program|topic|주제)/i, place: /(장소|룸|room|홀|hall|venue|위치|트랙|track)/i, owner: /(연사|발표|담당|speaker|presenter|모더레이터|moderator|사회|진행)/i, note: /(비고|note|remark|메모|참고)/i },
+  staff: { name: /^(이름|성명|name|스태프|인원)$/i, role: /(역할|업무|직무|role|파트|담당업무)/i, zone: /(배치|구역|zone|area|포지션|position|위치)/i, time: /(근무|시간|time|shift)/i, phone: /(연락처|전화|휴대폰|핸드폰|phone|mobile|tel|hp)/i, note: /(비고|note|remark|메모)/i },
+  prod: { name: /(제작물|품목|항목|item|아이템|명칭|name)/i, place: /(설치|위치|장소|location|place)/i, qty: /(수량|qty|ea|개수)/i, size: /(규격|사이즈|크기|size|spec)/i, vendor: /(업체|제작사|vendor|협력사)/i, note: /(비고|note|remark|메모)/i },
+  loadin: { time: /(반입\s*시간|시간|time|도착)/i, vendor: /(업체|vendor|회사|협력사)/i, items: /(물품|반입물|품목|items|장비|내역)/i, contact: /(연락처|담당|contact|phone|전화)/i, vehicle: /(차량|출입|게이트|gate|vehicle|dock|도크)/i, note: /(비고|note|remark|메모)/i }
+};
+var FSI_HINT = { agenda: /(아젠다|agenda|프로그램|program|타임\s*테이블|timetable|세션|일정표|진행표|큐시트|cue)/i, staff: /(스태프|staff|인력|배치표|근무)/i, prod: /(제작물|사인|signage|배너|현수막|제작)/i, loadin: /(반입|load\s*-?in|셋업|setup|철수)/i };
+var FSI_TIME = /^\s*(\d{1,2})\s*[:：.시]\s*(\d{2})\s*분?/;
+var FSI_RANGE = /(\d{1,2})\s*[:：.]\s*(\d{2})\s*(?:~|-|–|—|부터|to)\s*(?:(\d{1,2})\s*[:：.]\s*(\d{2}))?/i;
+function fsiHM(h, m) { h = +h; m = +m; if (isNaN(h) || isNaN(m) || h > 29 || m > 59) return ''; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+function fsiTimeOf(s) {
+  s = String(s || '').trim(); if (!s) return null;
+  var r = s.match(FSI_RANGE);
+  if (r && s.indexOf(r[0]) < 4) return { time: fsiHM(r[1], r[2]), end: r[3] ? fsiHM(r[3], r[4]) : '', rest: s.slice(s.indexOf(r[0]) + r[0].length).trim() };
+  var t = s.match(FSI_TIME); if (t) return { time: fsiHM(t[1], t[2]), end: '', rest: s.slice(t[0].length).trim() };
+  var n = +s; if (s && !isNaN(n) && n > 0 && n < 1) { var mm = Math.round(n * 1440); return { time: fsiHM(Math.floor(mm / 60), mm % 60), end: '', rest: '' }; }
+  return null;
+}
+function fsiClean(s) { return String(s == null ? '' : s).replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').trim(); }
+function fsiNewId() { return 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+// ── 파일 → 표 목록 [{name, grid:[[text]], merge:[[{r0,c0,r1,c1}|null]]}] ──
+function fsiFromXlsx(buf) {
+  var wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: false });
+  return wb.SheetNames.map(function (n) {
+    var ws = wb.Sheets[n]; if (!ws || !ws['!ref']) return null;
+    var R = XLSX.utils.decode_range(ws['!ref']), grid = [], merge = [];
+    for (var r = R.s.r; r <= R.e.r; r++) {
+      var row = [], mr = [];
+      for (var c = R.s.c; c <= R.e.c; c++) { var cell = ws[XLSX.utils.encode_cell({ r: r, c: c })]; row.push(fsiClean(cell ? (cell.w != null ? cell.w : cell.v) : '')); mr.push(null); }
+      grid.push(row); merge.push(mr);
+    }
+    (ws['!merges'] || []).forEach(function (m) {
+      var g = { r0: m.s.r - R.s.r, c0: m.s.c - R.s.c, r1: m.e.r - R.s.r, c1: m.e.c - R.s.c };
+      for (var r = g.r0; r <= g.r1; r++) for (var c = g.c0; c <= g.c1; c++) if (merge[r] && c < merge[r].length) merge[r][c] = g;
+    });
+    return { name: n, grid: grid, merge: merge };
+  }).filter(Boolean);
+}
+function fsiFromPptx(buf) {
+  var zip = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' }), out = [], dec = new TextDecoder('utf-8');
+  var slides = zip.FullPaths.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return /ppt\/slides\/slide\d+\.xml$/i.test(x.p); })
+    .sort(function (a, b) { return +a.p.match(/slide(\d+)\.xml/i)[1] - +b.p.match(/slide(\d+)\.xml/i)[1]; });
+  var txt = function (el) { return Array.prototype.map.call(el.getElementsByTagName('a:p'), function (p) { return Array.prototype.map.call(p.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join(''); }).join('\n'); };
+  slides.forEach(function (s, si) {
+    var f = zip.FileIndex[s.i]; if (!f || !f.content) return;
+    var doc = new DOMParser().parseFromString(dec.decode(f.content), 'application/xml'), tbls = doc.getElementsByTagName('a:tbl');
+    Array.prototype.forEach.call(tbls, function (tb, ti) {
+      var trs = tb.getElementsByTagName('a:tr'), grid = [], merge = [], ncol = tb.getElementsByTagName('a:gridCol').length || 1;
+      for (var r = 0; r < trs.length; r++) { grid.push(new Array(ncol).fill('')); merge.push(new Array(ncol).fill(null)); }
+      Array.prototype.forEach.call(trs, function (tr, r) {
+        var c = 0;
+        Array.prototype.forEach.call(tr.children, function (tc) {
+          if (tc.tagName !== 'a:tc') return;
+          var gs = +(tc.getAttribute('gridSpan') || 1), rs = +(tc.getAttribute('rowSpan') || 1);
+          if (!tc.getAttribute('hMerge') && !tc.getAttribute('vMerge')) {
+            if (c < ncol) grid[r][c] = fsiClean(txt(tc));
+            if (gs > 1 || rs > 1) { var g = { r0: r, c0: c, r1: Math.min(trs.length - 1, r + rs - 1), c1: Math.min(ncol - 1, c + gs - 1) }; for (var a = g.r0; a <= g.r1; a++) for (var b = g.c0; b <= g.c1; b++) merge[a][b] = g; }
+          }
+          c += 1;
+        });
+      });
+      out.push({ name: '슬라이드 ' + (si + 1) + (tbls.length > 1 ? ' 표 ' + (ti + 1) : ''), grid: grid, merge: merge });
+    });
+    if (!tbls.length) {
+      var lines = []; Array.prototype.forEach.call(doc.getElementsByTagName('p:sp'), function (sp) { fsiClean(txt(sp)).split('\n').forEach(function (l) { if (l.trim()) lines.push([l.trim()]); }); });
+      if (lines.length) out.push({ name: '슬라이드 ' + (si + 1), grid: lines, merge: lines.map(function () { return [null]; }), lines: true });
+    }
+  });
+  return out;
+}
+function fsiFromPdf(buf) {
+  return ppPdfjs().then(function (lib) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; }).then(function (pdf) {
+    var pages = []; for (var i = 1; i <= pdf.numPages; i++) pages.push(i);
+    return Promise.all(pages.map(function (n) { return pdf.getPage(n).then(function (pg) { return pg.getTextContent(); }); })).then(function (tcs) {
+      var out = [];
+      tcs.forEach(function (tc, pi) { fsiPdfPage(tc, (tcs.length > 1 ? (pi + 1) + '쪽' : 'PDF')).forEach(function (t) { out.push(t); }); });
+      return out;
+    });
+  });
+}
+// PDF 한 쪽 → 표들. 시간 칸의 줄 높이로 행을, 머리글(트랙) 위치로 열을 잡음 — 여러 줄로 감긴 칸도 한 칸으로 모임
+function fsiPdfPage(tc, name) {
+  var it = tc.items.filter(function (x) { return x.str && x.str.trim(); }).map(function (x) { return { s: x.str, x: x.transform[4], y: x.transform[5], w: x.width || 0, h: Math.abs(x.transform[3]) || 8 }; });
+  if (!it.length) return [];
+  it.sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+  var lines = [];
+  it.forEach(function (x) { var L = lines.length && Math.abs(lines[lines.length - 1].y - x.y) <= Math.max(1.5, x.h * 0.3) ? lines[lines.length - 1] : null; if (!L) { L = { y: x.y, segs: [] }; lines.push(L); } L.segs.push(x); });
+  var segs = [];
+  lines.forEach(function (L) { L.segs.sort(function (a, b) { return a.x - b.x; }); var m = []; L.segs.forEach(function (s) { var p = m[m.length - 1]; if (p && s.x - (p.x + p.w) < Math.max(3, s.h * 0.6)) { p.s += (s.x - (p.x + p.w) > s.h * 0.15 ? ' ' : '') + s.s; p.w = s.x + s.w - p.x; } else m.push({ s: s.s, x: s.x, w: s.w, h: s.h, y: L.y }); }); L.segs = m; m.forEach(function (s) { s.s = s.s.trim(); s.cx = s.x + s.w / 2; segs.push(s); }); });
+  // 시간 칸 찾기
+  var tsegs = segs.filter(function (s) { return s.s.length <= 16 && fsiTimeOf(s.s); });
+  if (tsegs.length < 2) { var g = lines.map(function (L) { return [L.segs.map(function (s) { return s.s; }).join(' ')]; }); return [{ name: name, grid: g, merge: g.map(function () { return [null]; }), lines: true }]; }
+  var bx = {}; tsegs.forEach(function (s) { var k = Math.round(s.x / 6); bx[k] = (bx[k] || 0) + 1; });
+  var kx = +Object.keys(bx).sort(function (a, b) { return bx[b] - bx[a]; })[0] * 6;
+  var tcol = tsegs.filter(function (s) { return Math.abs(s.x - kx) <= 10; }).sort(function (a, b) { return b.y - a.y; });
+  // "10:05 -" 다음 줄 "10:20" 은 한 칸
+  var trows = [];
+  tcol.forEach(function (s) { var p = trows[trows.length - 1]; if (p && /[-~–]\s*$/.test(p.s) && p.y - s.y < s.h * 1.8) { p.s += ' ' + s.s; p.yb = s.y; } else trows.push({ s: s.s, y: s.y, yb: s.y, h: s.h }); });
+  trows.forEach(function (r) { r.cy = (r.y + r.yb) / 2; });
+  var tx0 = Math.min.apply(null, tcol.map(function (s) { return s.x; })), tx1 = Math.max.apply(null, tcol.map(function (s) { return s.x + s.w; }));
+  // 표 나누기: 'Time/시간' 머리글이 여러 번 나오면 그 위치에서 자름
+  var heads = segs.filter(function (s) { return /^(time|시간|시각)$/i.test(s.s); }).sort(function (a, b) { return b.y - a.y; });
+  var cuts = heads.map(function (h) { return h.y; });
+  if (!cuts.length || cuts[0] < trows[0].cy) cuts.unshift(Infinity);
+  var tables = [];
+  cuts.forEach(function (top, i) {
+    var bottom = cuts[i + 1] != null ? cuts[i + 1] : -Infinity;
+    var rows = trows.filter(function (r) { return r.cy < top + 1 && r.cy > bottom + 1; }); if (!rows.length) return;
+    var prev = tables.length ? tables[tables.length - 1] : null;
+    var hTop = top === Infinity ? Infinity : top + 60;          // 표 제목 1~2줄까지
+    var hdrSegs = segs.filter(function (s) { return s.y > rows[0].y + rows[0].h * 0.8 && s.y < hTop && (!prev || s.y < prev.lowY - 2); });
+    // 제목 줄([CCC 조찬] 등): 머리글 위쪽 한 줄
+    tables.push({ rows: rows, hdr: hdrSegs, lowY: rows[rows.length - 1].yb - rows[rows.length - 1].h * 2, bottom: bottom });
+  });
+  return tables.map(function (T, ti) {
+    var rows = T.rows, top = rows[0].y + rows[0].h * 0.8, bot = Math.max(T.bottom, T.lowY - 40);
+    // 행 경계: 이웃 시간 줄의 가운데
+    var bnd = rows.map(function (r, i) { return { hi: i ? (rows[i - 1].cy + r.cy) / 2 : top + 2, lo: i < rows.length - 1 ? (r.cy + rows[i + 1].cy) / 2 : -Infinity }; });
+    // 열: 시간 칸 오른쪽 머리글 중 조각이 가장 많은 줄이 기준
+    var hl = {}; T.hdr.forEach(function (s) { var k = Math.round(s.y); (hl[k] = hl[k] || []).push(s); });
+    var hlines = Object.keys(hl).map(function (k) { return { y: +k, segs: hl[k].sort(function (a, b) { return a.x - b.x; }) }; }).sort(function (a, b) { return b.y - a.y; });
+    var right = function (s) { return s.x > tx1 + 2; };
+    var base = hlines.slice().sort(function (a, b) { return b.segs.filter(right).length - a.segs.filter(right).length; })[0];
+    var anchors = base ? base.segs.filter(right).map(function (s) { return s.cx; }) : [];
+    if (anchors.length < 1) { // 머리글이 없으면 본문 조각 위치로
+      var xs = segs.filter(function (s) { return right(s) && s.y < top && s.y > bot; }).map(function (s) { return s.x; }).sort(function (a, b) { return a - b; }), cl = [];
+      xs.forEach(function (x) { var c = cl[cl.length - 1]; if (c && x - c.max <= 14) { c.max = x; c.n++; } else cl.push({ min: x, max: x, n: 1 }); });
+      anchors = cl.filter(function (c) { return c.n >= 2; }).map(function (c) { return (c.min + c.max) / 2 + 20; });
+    }
+    var leftSegs = segs.filter(function (s) { return s.x + s.w < tx0 - 2 && s.y < top && s.y > bot; });
+    var lx = []; leftSegs.forEach(function (s) { if (!lx.some(function (v) { return Math.abs(v - s.x) < 8; })) lx.push(s.x); }); lx.sort(function (a, b) { return a - b; });
+    var nL = lx.length, tcI = nL, W = nL + 1 + anchors.length, spacing = anchors.length > 1 ? (anchors[anchors.length - 1] - anchors[0]) / (anchors.length - 1) : 200;
+    var nearestA = function (cx) { var k = 0, d = Infinity; anchors.forEach(function (a, i) { if (Math.abs(a - cx) < d) { d = Math.abs(a - cx); k = i; } }); return k; };
+    var grid = [], merge = [], hdrN = hlines.length + 1;
+    for (var r = 0; r < hdrN + rows.length; r++) { grid.push(new Array(W).fill('')); merge.push(new Array(W).fill(null)); }
+    // 머리글: 조각이 적은 줄은 각 열에 가장 가까운 조각을 나눠 줌 (1층 세미나 → Track 1~3)
+    grid[hdrN - 1][tcI] = 'Time';
+    var title = '';
+    hlines.forEach(function (L, i) {
+      var rs = L.segs.filter(right);
+      if (!rs.length) { var lt = L.segs.map(function (s) { return s.s; }).join(' '); if (!/^(time|시간|구분|#)/i.test(lt) && !title) title = lt; return; }
+      if (rs.length >= anchors.length) rs.forEach(function (s) { grid[i][nearestA(s.cx) + nL + 1] = s.s; });
+      else { anchors.forEach(function (a, k) { var best = rs.slice().sort(function (p, q) { return Math.abs(p.cx - a) - Math.abs(q.cx - a); })[0]; grid[i][k + nL + 1] = best.s; }); }
+    });
+    if (title) { grid.unshift(new Array(W).fill('')); merge.unshift(new Array(W).fill(null)); grid[0][0] = title; hdrN++; }
+    // 본문
+    var cellSegs = {};
+    segs.forEach(function (s) {
+      if (s.y >= top || s.y <= bot) return;
+      var ri = bnd.findIndex(function (b) { return s.y <= b.hi && s.y > b.lo; }); if (ri < 0) return;
+      if (s.x >= tx0 - 2 && s.x <= tx1 + 2) { if (fsiTimeOf(s.s) || /^\d{1,2}[:.]\d{2}$/.test(s.s)) return; }
+      var col, c1 = null;
+      if (s.x + s.w < tx0 - 2) { col = 0; lx.forEach(function (v, i) { if (s.x >= v - 4) col = i; }); }
+      else if (s.x > tx1 + 2 && anchors.length) {
+        col = nearestA(s.cx) + nL + 1;
+        if (s.w > spacing * 1.4) { var ks = anchors.map(function (a, i) { return i; }).filter(function (i) { return anchors[i] >= s.x - spacing * 0.2 && anchors[i] <= s.x + s.w + spacing * 0.2; }); if (ks.length > 1) { col = ks[0] + nL + 1; c1 = ks[ks.length - 1] + nL + 1; } }
+      } else return;
+      var key = ri + ':' + col; (cellSegs[key] = cellSegs[key] || { segs: [], c1: c1 }).segs.push(s); if (c1 != null) cellSegs[key].c1 = Math.max(cellSegs[key].c1 || 0, c1);
+    });
+    // 여러 열에 걸친 칸(키노트 등) 안쪽에 떨어진 조각은 그 칸으로 모음
+    Object.keys(cellSegs).forEach(function (k) { var o = cellSegs[k]; if (!o || o.c1 == null) return; var p = k.split(':'); for (var c = +p[1] + 1; c <= o.c1; c++) { var k2 = p[0] + ':' + c; if (cellSegs[k2] && k2 !== k) { o.segs = o.segs.concat(cellSegs[k2].segs); if (cellSegs[k2].c1 != null) o.c1 = Math.max(o.c1, cellSegs[k2].c1); delete cellSegs[k2]; } } });
+    Object.keys(cellSegs).forEach(function (k) { var o = cellSegs[k]; if (!o) return; o.segs = o.segs.filter(function (s) { return !/^※/.test(s.s); }); if (!o.segs.length) delete cellSegs[k]; });
+    rows.forEach(function (r, i) { grid[hdrN + i][tcI] = r.s; });
+    Object.keys(cellSegs).forEach(function (k) {
+      var p = k.split(':'), ri = +p[0] + hdrN, ci = +p[1], o = cellSegs[k];
+      o.segs.sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+      var txt = [], ly = null; o.segs.forEach(function (s) { if (ly != null && Math.abs(ly - s.y) < s.h * 0.4) txt[txt.length - 1] += ' ' + s.s; else txt.push(s.s); ly = s.y; });
+      grid[ri][ci] = fsiClean(txt.join('\n'));
+      if (o.c1 != null && o.c1 > ci) { var g = { r0: ri, c0: ci, r1: ri, c1: o.c1 }; for (var c = ci; c <= o.c1; c++) merge[ri][c] = g; }
+    });
+    return { name: name + (tables.length > 1 ? ' 표 ' + (ti + 1) : ''), grid: grid, merge: merge };
+  });
+}
+function fsiRead(file) {
+  var nm = file.name || '', ext = (nm.split('.').pop() || '').toLowerCase();
+  return file.arrayBuffer().then(function (buf) {
+    if (/^(xlsx|xlsm|xls|csv|ods)$/.test(ext)) return fsiFromXlsx(buf);
+    if (/^pptx$/.test(ext)) return fsiFromPptx(buf);
+    if (ext === 'pdf') return fsiFromPdf(buf);
+    if (ext === 'ppt') throw new Error('예전 PPT(.ppt) 형식은 못 읽어요. PowerPoint에서 .pptx로 저장해서 넣어 주세요.');
+    throw new Error('엑셀(xlsx·csv), PDF, PPT(pptx) 파일만 넣을 수 있어요.');
+  });
+}
+
+// ── 표 → 현장 운영 시트 행 ──
+function fsiNonEmpty(row) { return row.reduce(function (n, v) { return n + (String(v || '').trim() ? 1 : 0); }, 0); }
+function fsiTimeCol(grid) {
+  var w = grid.reduce(function (m, r) { return Math.max(m, r.length); }, 0), best = -1, bn = 0;
+  for (var c = 0; c < w; c++) { var n = 0; grid.forEach(function (r) { var v = r[c]; if (v && v.length <= 24 && fsiTimeOf(v) && !/\d{4}[.\-/]/.test(v)) n++; }); if (n > bn) { bn = n; best = c; } }
+  return bn >= 2 ? best : -1;
+}
+// 칸 글 → 세션 · 연사 · 비고
+function fsiSession(text) {
+  var lines = String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean), tags = [], owner = '';
+  lines = lines.map(function (l) { return l.replace(/\[(섭외[^\]]*|확정|미정|가안|tbd|tbc|confirmed|pending)\]/ig, function (_, t) { tags.push(t); return ''; }).replace(/\*\s*[^*]*$/, function (m) { if (m.length > 2) tags.push(m.replace(/^\*\s*/, '').trim()); return ''; }).trim(); }).filter(Boolean);
+  var sp = []; lines = lines.map(function (l) { return l.replace(/\(\s*(?:연사|발표|speaker)\s*[:：]\s*([^)]+)\)/ig, function (_, n) { sp.push(n.trim()); return ''; }).trim(); }).filter(Boolean);
+  if (lines.length >= 2 && lines[0].length <= 34 && !/^\[/.test(lines[0]) && !/[.?!:]$/.test(lines[0])) owner = lines.shift();
+  if (sp.length) owner = owner ? owner + ' · ' + sp.join(', ') : sp.join(', ');
+  return { title: lines.join(' ').replace(/\s+/g, ' ').trim() || owner, owner: lines.length ? owner : '', note: tags.join(' · ') };
+}
+function fsiScore(t, sheetName) {
+  var sc = {}, grid = t.grid, tc = fsiTimeCol(grid), head = grid.slice(0, 8).reduce(function (a, r) { return a.concat(r); }, []).filter(Boolean);
+  Object.keys(FSI_SYN).forEach(function (k) {
+    var syn = FSI_SYN[k], n = 0; Object.keys(syn).forEach(function (f) { if (head.some(function (h) { return h.length <= 20 && syn[f].test(h); })) n++; });
+    sc[k] = n + (FSI_HINT[k].test(sheetName || '') ? 3 : 0) + (head.some(function (h) { return FSI_HINT[k].test(h); }) ? 1 : 0);
+  });
+  if (tc >= 0) { sc.agenda += 2; if (!head.some(function (h) { return FSI_SYN.loadin.vehicle.test(h) || FSI_SYN.loadin.items.test(h); })) sc.agenda += 2; }
+  if (t.lines) sc.agenda += 1;
+  var best = Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; })[0];
+  return { k: sc[best] >= 2 ? best : (tc >= 0 ? 'agenda' : null), tc: tc, sc: sc };
+}
+// 머리글 줄 → 열별 이름 (병합된 머리글은 걸친 열 모두에)
+function fsiHeads(t, rows, w) {
+  var hs = []; for (var c = 0; c < w; c++) hs.push([]);
+  rows.forEach(function (r) { for (var c = 0; c < w; c++) { var v = t.grid[r][c], g = t.merge[r] && t.merge[r][c]; if (!v && g) v = t.grid[g.r0][g.c0]; v = String(v || '').replace(/\n/g, ' ').trim(); if (v && hs[c].indexOf(v) < 0) hs[c].push(v); } });
+  return hs;
+}
+function fsiListRows(k, t, hdrRow, startRow) {
+  var syn = FSI_SYN[k], d = FS_DEF.find(function (x) { return x.k === k; }), w = t.grid[hdrRow].length, map = {};
+  var hs = fsiHeads(t, [hdrRow], w).map(function (a) { return a.join(' '); });
+  d.cols.forEach(function (col) { var f = col[0], re = syn[f]; if (!re) return; for (var c = 0; c < w; c++) if (!(c in map) && hs[c] && hs[c].length <= 24 && (hs[c] === col[1] || re.test(hs[c]))) { map[c] = f; break; } });
+  if (Object.keys(map).length < 2) return [];
+  var out = [];
+  for (var r = startRow; r < t.grid.length; r++) {
+    var row = t.grid[r]; if (!fsiNonEmpty(row)) continue;
+    var o = { id: fsiNewId() }; Object.keys(map).forEach(function (c) { o[map[c]] = String(row[c] || '').replace(/\n/g, ' ').trim(); });
+    if (k === 'agenda' || k === 'loadin') { var tt = fsiTimeOf(o.time); if (tt) { o.time = tt.time; if (tt.end && !o.end && k === 'agenda') o.end = tt.end; } }
+    if (k === 'agenda' && o.title && /\n/.test(row[Object.keys(map).find(function (c) { return map[c] === 'title'; })] || '') && !o.owner) { var s = fsiSession(row[Object.keys(map).find(function (c) { return map[c] === 'title'; })]); o.title = s.title; o.owner = s.owner; if (s.note) o.note = [o.note, s.note].filter(Boolean).join(' · '); }
+    if (d.cols.some(function (col) { return o[col[0]]; })) out.push(o);
+  }
+  return out;
+}
+// 아젠다 — 시간 칸이 있는 표 (한 줄 목록 · 트랙 그리드 · 표가 여러 개인 시트 모두)
+function fsiAgenda(t, tc) {
+  var G = t.grid, M = t.merge, H = G.length, out = [], w = G.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+  var isTimeRow = function (r) { var v = G[r][tc]; return !!(v && v.length <= 24 && fsiTimeOf(v)); };
+  // 표 나누기: 시간 줄 묶음마다 그 위의 머리글 줄
+  var blocks = [], cur = null, r;
+  for (r = 0; r < H; r++) {
+    var ne = fsiNonEmpty(G[r]);
+    if (isTimeRow(r)) { if (!cur) { cur = { hdr: [], body: [], title: '' }; blocks.push(cur); } cur.inBody = true; cur.body.push(r); continue; }
+    if (!ne) continue;
+    var only = G[r].filter(Boolean), single = only.length === 1 ? only[0] : '';
+    if (cur && cur.inBody) {
+      if (/^[※*]/.test(single || only[0] || '')) continue;                         // 주석
+      var nextTime = false; for (var q = r + 1; q < Math.min(H, r + 4); q++) if (isTimeRow(q)) { nextTime = true; break; }
+      var isHead = G[r].some(function (v) { return /^(time|시간|시각)$/i.test(String(v).trim()); });
+      if (isHead || (single && !nextTime) || (single && /\[|세미나|seminar|day|일차|\d+\s*[./월]\s*\d+/i.test(single))) { cur = { hdr: [], body: [], title: '' }; blocks.push(cur); }
+      else if (t.pdf) { cur.body.push(-r - 1); continue; }                     // PDF: 줄바꿈된 칸 → 윗줄에 이어 붙임
+      else continue;
+    }
+    if (!cur) { cur = { hdr: [], body: [], title: '' }; blocks.push(cur); }
+    if (single && !G[r].some(function (v) { return /^(time|시간|시각)$/i.test(String(v).trim()); }) && cur.hdr.length === 0 && !cur.title) cur.title = single.replace(/\n/g, ' ');
+    else cur.hdr.push(r);
+  }
+  blocks.forEach(function (b) {
+    if (!b.body.length) return;
+    var hs = fsiHeads(t, b.hdr, w);
+    // 목록형인지 (세션 · 장소 · 연사 같은 머리글)
+    var lastHdr = b.hdr[b.hdr.length - 1];
+    if (lastHdr != null) {
+      var hl = fsiHeads(t, [lastHdr], w).map(function (a) { return a.join(' '); }), roles = 0;
+      ['title', 'place', 'owner', 'note', 'end'].forEach(function (f) { if (hl.some(function (h, c) { return c !== tc && h.length <= 20 && FSI_SYN.agenda[f].test(h) && !/^track\s*\d/i.test(h); })) roles++; });
+      if (roles >= 2) { var lr = fsiListRows('agenda', t, lastHdr, b.body[0]).filter(function (o) { return o.time || o.title; }); if (b.title) lr.forEach(function (o) { o.note = [b.title, o.note].filter(Boolean).join(' · '); }); out = out.concat(lr); return; }
+    }
+    // 그리드형: 시간 칸 오른쪽은 트랙, 왼쪽은 구분
+    var track = []; for (var c = tc + 1; c < w; c++) { var any = b.body.some(function (rr) { return rr >= 0 && G[rr][c]; }) || hs[c].length; if (any) track.push(c); }
+    var endCol = track.find(function (c) { return hs[c].some(function (h) { return FSI_SYN.agenda.end.test(h); }); });
+    if (endCol != null) track = track.filter(function (c) { return c !== endCol; });
+    var noteCols = track.filter(function (c) { return hs[c].length && hs[c].every(function (h) { return FSI_SYN.agenda.note.test(h); }); });
+    track = track.filter(function (c) { return noteCols.indexOf(c) < 0; });
+    var placeOf = function (c0, c1) {
+      var cs = track.filter(function (c) { return c >= c0 && c <= c1; });
+      if (cs.length > 1 && cs.length === track.length) { var com = hs[cs[0]].filter(function (h) { return cs.every(function (c) { return hs[c].indexOf(h) >= 0; }); }); return com.length ? com.join(' · ') : (track.length > 1 ? '전체' : ''); }
+      if (cs.length > 1) { var cm = hs[cs[0]].filter(function (h) { return cs.every(function (c) { return hs[c].indexOf(h) >= 0; }); }); return cm.join(' · ') || cs.map(function (c) { return hs[c].join(' '); }).join(' / '); }
+      return (hs[cs[0] != null ? cs[0] : c0] || []).join(' · ');
+    };
+    var group = '', last = [];
+    b.body.forEach(function (rr) {
+      if (rr < 0) { rr = -rr - 1; last.forEach(function (o) { var v = G[rr][o._c]; if (v) o._raw += '\n' + v; }); return; }
+      var row = G[rr], tt = fsiTimeOf(row[tc]) || { time: '', end: '' };
+      for (var c = 0; c < tc; c++) { var v = row[c] || (M[rr][c] && G[M[rr][c].r0][M[rr][c].c0]) || ''; if (/^[-–—]+$/.test(v)) { group = ''; break; } if (v && !/^[#\d\s.\-]+$/.test(v) && !FSI_SYN.agenda.time.test(v)) { group = v.replace(/\n/g, ' '); break; } }
+      if (tc > 0 && !row.slice(0, tc).some(Boolean) && !(M[rr][0])) { /* 구분 칸이 비면 위 구분 유지 */ }
+      last = [];
+      var seen = {};
+      track.forEach(function (c) {
+        var g = M[rr][c], v = row[c];
+        if (g && (g.r0 !== rr || g.c0 !== c)) { if (g.r0 === rr) return; if (!v) return; }
+        if (!v || /^[-–—]+$/.test(v)) return;
+        var c1 = g && g.r0 === rr ? Math.min(g.c1, w - 1) : c;
+        var key = c + ':' + c1; if (seen[key]) return; seen[key] = 1;
+        var o = { id: fsiNewId(), time: tt.time, end: tt.end || (endCol != null ? ((fsiTimeOf(row[endCol]) || {}).time || '') : ''), place: placeOf(c, c1), _raw: v, _c: c, _g: group };
+        noteCols.forEach(function (nc) { if (row[nc]) o._xn = (o._xn ? o._xn + ' · ' : '') + row[nc].replace(/\n/g, ' '); });
+        out.push(o); last.push(o);
+      });
+    });
+    out.forEach(function (o) {
+      if (o._raw == null) return;
+      var s = fsiSession(o._raw); o.title = s.title; o.owner = s.owner;
+      o.note = [b.title, o._g && o._g !== '-' ? o._g : '', s.note, o._xn].filter(Boolean).join(' · ');
+      if (!o.place && b.title && track.length <= 1) { var hp = hs[track[0]] ? hs[track[0]].join(' · ') : ''; o.place = hp; }
+      delete o._raw; delete o._c; delete o._g; delete o._xn;
+    });
+  });
+  // 종료 시간이 비면 같은 장소의 다음 세션 시작으로
+  var sorted = out.slice().sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+  out.forEach(function (o) { if (o.end || !o.time) return; var nx = sorted.find(function (x) { return x.time > o.time && (x.place === o.place || x.place === '전체'); }); if (nx) o.end = nx.time; });
+  return out.filter(function (o) { return o.title; });
+}
+// 줄 글 (PPT 글상자 · 표 없는 PDF): "10:00 - 10:20 세션명" 형태
+function fsiLines(t) {
+  var out = [], cur = null;
+  t.grid.forEach(function (row) {
+    var s = row.filter(Boolean).join(' ').trim(), tt = fsiTimeOf(s);
+    if (tt && (tt.rest || tt.end)) { cur = { id: fsiNewId(), time: tt.time, end: tt.end, _raw: tt.rest }; out.push(cur); }
+    else if (cur && s && !/^[※*]/.test(s)) cur._raw += '\n' + s;
+  });
+  out.forEach(function (o) { var L = String(o._raw || '').split('\n'), x = fsiSession(L[0]), y = L.length > 1 ? fsiSession(L.slice(1).join(' ')) : null; o.title = x.title; o.owner = [x.owner, y ? y.title : ''].filter(Boolean).join(' · '); o.note = [x.note, y && y.note].filter(Boolean).join(' · '); delete o._raw; });
+  return out.filter(function (o) { return o.title; });
+}
+function fsiParse(tables) {
+  var res = { agenda: [], staff: [], prod: [], loadin: [] }, log = [];
+  tables.forEach(function (t) {
+    if (!t.grid.length) return;
+    var s = fsiScore(t, t.name), rows = [];
+    if (!s.k) { log.push(t.name + ': 어느 시트인지 알 수 없어 건너뜀'); return; }
+    if (s.k === 'agenda') rows = s.tc >= 0 ? fsiAgenda(t, s.tc) : (t.lines || t.pdf ? fsiLines(t) : []);
+    if (!rows.length) { // 머리글 줄 찾기 (목록형)
+      for (var r = 0; r < Math.min(12, t.grid.length) && !rows.length; r++) rows = fsiListRows(s.k, t, r, r + 1);
+      if (!rows.length && s.k === 'agenda') rows = fsiLines(t);
+    }
+    if (rows.length) { res[s.k] = res[s.k].concat(rows); log.push(t.name + ' → ' + FS_DEF.find(function (d) { return d.k === s.k; }).t + ' ' + rows.length + '줄'); }
+    else log.push(t.name + ': 읽을 내용이 없음');
+  });
+  return { res: res, log: log };
+}
+
+// ── 화면 ──
+function fsiPick() { var i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx,.xlsm,.xls,.csv,.pdf,.pptx,.ppt'; i.multiple = true; i.onchange = function () { fsiFiles(i.files); }; i.click(); }
+function fsiFiles(files) {
+  files = Array.prototype.slice.call(files || []); if (!files.length) return;
+  showToast('파일을 읽는 중…');
+  Promise.all(files.map(function (f) { return fsiRead(f).then(function (ts) { ts.forEach(function (t) { t.name = (files.length > 1 ? f.name + ' · ' : '') + t.name; }); return ts; }); }))
+    .then(function (all) { var p = fsiParse([].concat.apply([], all)); FSI.res = p.res; FSI.log = p.log; FSI.mode = 'add'; fsiShow(); })
+    .catch(function (e) { showToast((e && e.message) || '파일을 읽지 못했어요', 'error'); });
+}
+function fsiShow() {
+  var box = document.getElementById('fsi-box'); if (!box || !FSI.res) return;
+  var tot = 0, tabs = FS_DEF.filter(function (d) { return FSI.res[d.k].length; });
+  tabs.forEach(function (d) { tot += FSI.res[d.k].length; });
+  if (!tot) { box.innerHTML = '<div class="fsi-card"><b>읽은 내용이 없어요.</b><div class="fsi-log">' + (FSI.log || []).map(qtEsc).join('<br>') + '</div><div class="fsi-log">시간 · 세션 · 장소 같은 머리글이 있는 표면 대부분 읽혀요. 안 되는 파일은 보내 주시면 맞춰 드릴게요.</div><button class="btn btn-secondary btn-sm" onclick="FSI.res=null;fsiShow();document.getElementById(\'fsi-box\').innerHTML=\'\'">닫기</button></div>'; return; }
+  box.innerHTML = '<div class="fsi-card"><div class="fsi-h">📂 파일에서 읽은 내용 · ' + tabs.map(function (d) { return d.ic + ' ' + d.t + ' <b>' + FSI.res[d.k].length + '</b>줄'; }).join(' · ') + '</div>' +
+    tabs.map(function (d) {
+      var L = FSI.res[d.k];
+      return '<div class="fsi-sec"><div class="fsi-st">' + d.ic + ' ' + d.t + '</div><div class="fsi-tw"><table class="fsi-t"><thead><tr>' + d.cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        L.slice(0, 60).map(function (r) { return '<tr>' + d.cols.map(function (c) { return '<td>' + qtEsc(r[c[0]] || '') + '</td>'; }).join('') + '</tr>'; }).join('') + (L.length > 60 ? '<tr><td colspan="' + d.cols.length + '" style="color:var(--text3)">… ' + (L.length - 60) + '줄 더</td></tr>' : '') + '</tbody></table></div></div>';
+    }).join('') +
+    '<div class="fsi-log">' + (FSI.log || []).map(qtEsc).join(' · ') + '</div>' +
+    '<div class="fsi-act"><label><input type="radio" name="fsi-m" ' + (FSI.mode === 'add' ? 'checked' : '') + ' onchange="FSI.mode=\'add\'"> 기존 내용 아래에 추가</label><label><input type="radio" name="fsi-m" ' + (FSI.mode === 'replace' ? 'checked' : '') + ' onchange="FSI.mode=\'replace\'"> 읽은 탭은 새 내용으로 바꾸기</label>' +
+    '<span style="flex:1"></span><button class="btn btn-secondary btn-sm" onclick="FSI.res=null;document.getElementById(\'fsi-box\').innerHTML=\'\'">취소</button><button class="btn btn-primary btn-sm" onclick="fsiApply()">시트에 넣기</button></div></div>';
+}
+function fsiApply() {
+  if (!FSI.res) return; var first = null, n = 0;
+  FS_DEF.forEach(function (d) { var L = FSI.res[d.k]; if (!L.length) return; if (!first) first = d.k; n += L.length; FSE.rows[d.k] = FSI.mode === 'replace' ? L.slice() : FSE.rows[d.k].concat(L); });
+  FSI.res = null; if (first) FSE.k = first; fseRender(); showToast(n + '줄을 넣었어요 · 확인하고 [저장]을 눌러 주세요');
+}
+(function () {
+  var _r = fseRender;
+  fseRender = function () {
+    var keep = FSI.res; var r = _r.apply(this, arguments);
+    var m = document.getElementById('fse-modal'); if (!m) return r;
+    var bar = m.querySelector('.fse-wrap'); if (!bar) return r;
+    var btnRow = bar.nextElementSibling;
+    if (btnRow && !m.querySelector('#fsi-pick')) btnRow.insertAdjacentHTML('afterbegin', '<button id="fsi-pick" class="btn btn-primary btn-sm" onclick="fsiPick()">📂 파일에서 읽기 (엑셀 · PDF · PPT)</button>');
+    if (!m.querySelector('#fsi-box')) bar.insertAdjacentHTML('beforebegin', '<div id="fsi-drop" class="fsi-drop">엑셀 · PDF · PPT 파일을 여기로 끌어다 놓으면 아젠다 · 스태프 · 제작물 · 반입을 알아서 나눠 넣어요</div><div id="fsi-box"></div>');
+    var md = m.querySelector('.modal');
+    if (md && !md._fsi) { md._fsi = 1;
+      md.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); var d = document.getElementById('fsi-drop'); if (d) d.classList.add('on'); } });
+      md.addEventListener('dragleave', function (e) { if (e.target === md) { var d = document.getElementById('fsi-drop'); if (d) d.classList.remove('on'); } });
+      md.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); var d = document.getElementById('fsi-drop'); if (d) d.classList.remove('on'); fsiFiles(e.dataTransfer.files); });
+    }
+    if (keep) { FSI.res = keep; fsiShow(); }
+    return r;
+  };
+  var st = document.createElement('style'); st.textContent = [
+    '.fsi-drop{border:1.5px dashed #b8c4d6;border-radius:10px;padding:10px 14px;margin:10px 0 8px;font-size:12.5px;color:var(--text3);text-align:center;background:#f8fafc}',
+    '.fsi-drop.on{border-color:#007db8;background:#eaf6fc;color:#007db8;font-weight:700}',
+    '.fsi-card{border:1px solid #cfe3f1;background:#f5fbff;border-radius:12px;padding:12px 14px;margin-bottom:10px}',
+    '.fsi-h{font-size:13.5px;font-weight:700;margin-bottom:8px}.fsi-st{font-size:12.5px;font-weight:700;margin:8px 0 4px;color:#0b5b86}',
+    '.fsi-tw{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff}',
+    '.fsi-t{width:100%;border-collapse:collapse;font-size:12px}.fsi-t th{position:sticky;top:0;background:#f1f4f8;text-align:left;padding:5px 8px;font-weight:700;white-space:nowrap}.fsi-t td{padding:5px 8px;border-top:1px solid #eef0f4;vertical-align:top}',
+    '.fsi-log{font-size:11.5px;color:var(--text3);margin-top:8px;line-height:1.5}',
+    '.fsi-act{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12.5px}.fsi-act label{display:flex;gap:5px;align-items:center;cursor:pointer}.fsi-act input{width:auto}'
+  ].join('\n'); document.head.appendChild(st);
+})();
+
+// HR 휴가를 못 불러오면 캘린더에서 알려 주기
+(function () {
+  var shown = '';
+  setInterval(function () {
+    try {
+      if (typeof HRC === 'undefined' || !HRC.err || HRC.err === shown) return;
+      var pg = document.querySelector('.page.active'); if (!pg || !/cal/i.test(pg.id)) return;
+      shown = HRC.err; showToast('MARPLE HR 휴가를 불러오지 못했어요: ' + HRC.err, 'error');
+    } catch (e) {}
+  }, 3000);
 })();
 
 </script>
