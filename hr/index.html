@@ -136,6 +136,9 @@ details li span{color:var(--muted);font-size:12px;font-weight:700;margin-right:6
 .gtabs a[aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .gtabs em{font-style:normal;background:#e2445c;color:#fff;border-radius:9px;font-size:10.5px;padding:0 6px;margin-left:2px}
 body.ro.nadm #main [data-act$="New"],body.ro.nadm #main [data-act$="Edit"],body.ro.nadm #main [data-act$="Del"],body.ro.nadm #main [data-act="purge"],body.ro.nadm #main [data-act="exLoad"]{display:none!important}
+.panel.self h2{margin:0}.panel.self .todo{margin-top:6px}.selfh{font-size:13px;color:var(--muted);margin:14px 0 2px;font-weight:600}
+a.kpi{text-decoration:none;color:inherit}a.kpi:hover{border-color:var(--ink)}
+.strip.bad{background:var(--bad-soft,#fdecee);color:var(--bad)}
 .chk.locked{cursor:default;opacity:.75}.chk.locked input{cursor:default}
 .ob-head{display:flex;justify-content:space-between;gap:10px 16px;align-items:center;flex-wrap:wrap}
 .prog{display:flex;align-items:center;gap:8px;min-width:160px}
@@ -216,6 +219,7 @@ dialog::backdrop{background:rgba(8,16,26,.55)}
 .calnav{display:flex;align-items:center;gap:8px}
 .calnav b{font-family:var(--num);font-size:15px;min-width:86px;text-align:center}
 .ro [data-act="stageSet"],.ro [data-act="cycleSet"],.ro [data-act="compSeed"],.ro [data-act="leaveSet"],.ro [data-act$="New"],.ro [data-act$="Edit"]:not([data-act="candEdit"]),.ro [data-act="candMove"],.ro [data-act="purge"],.ro [data-save],.ro #fsave,.ro #fdel{display:none!important}
+.ro .selfform #fsave{display:inline-flex!important}
 .ro .chk{cursor:default}.ro .chk input{pointer-events:none}
 
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
@@ -658,7 +662,7 @@ const LTYPES = [['연차',1],['오전 반차',1],['오후 반차',1],['경조 �
 const NAV = [['',[['home','홈'],['cal','캘린더'],['notice','공지']]],['인사',[['org','구성원'],['onboard','온보딩'],['contract','계약'],['docs','문서·증명서'],['policy','규정']]],['성과',[['goal','목표'],['meet','원온원'],['eval','평가 관리'],['metrics','성과 지표']]],['근태',[['work','근무'],['leave','휴가'],['shift','근무표']]],['결재·비용',[['flow','워크플로우'],['expense','비용'],['pay','급여']]],['채용',[['hire','채용']]],['분석',[['insight','인사이트']]]];
 
 /* ───────── 상태 ───────── */
-const S = {orgs:[],people:[],metrics:[],cycles:[],evals:[],positions:[],candidates:[],onboard:[],policies:[],leaves:[],competencies:[],reviews:[],goals:[],meetings:[],notices:[],todos:[],praises:[],appointments:[],worklogs:[],shifts:[],approvals:[],contracts:[],docs:[],payrolls:[],freelancers:[],receipts:[],expenses:[],designReqs:[],projects:[]};
+const S = {config:[],orgs:[],people:[],metrics:[],cycles:[],evals:[],positions:[],candidates:[],onboard:[],policies:[],leaves:[],competencies:[],reviews:[],goals:[],meetings:[],notices:[],todos:[],praises:[],appointments:[],worklogs:[],shifts:[],approvals:[],contracts:[],docs:[],payrolls:[],freelancers:[],receipts:[],expenses:[],designReqs:[],projects:[]};
 const COLS = Object.keys(S);
 const ui = {view:'home',cycleId:null,evalTab:'person',orgId:'',posId:'',lvPerson:'',lvMonth:'',orgTab:'list',pStatus:'',compTab:'',goalTab:'',evOpen:false,evTab:'home',homeTab:'',tdTab:'',tdPerson:'',wkTab:'',wkWeek:'',wkPerson:'',shMonth:'',flTab:'',dcTab:'',pyTab:'',exTab:'',rcTab:'',drTab:'',viewAs:''};
 let loadState='local', ro=false, syncErr='', pending=0;
@@ -1064,7 +1068,7 @@ const IC={
 const NAVI={cal:'cal',home:'home',notice:'mail',org:'me',onboard:'ok',contract:'doc',docs:'lib',policy:'rule',goal:'goal',meet:'chat',comp:'star',eval:'bars',metrics:'tune',work:'clock',leave:'cal',shift:'grid',flow:'flow',expense:'won',pay:'card',hire:'biz',insight:'trend',design:'pen'};
 const icon=k=>`<svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||''}</svg>`;
 const catShut={};
-function navBadges(){ const cyc=curCycle(); return {
+function navBadges(){ if(hrRole()!=='a'){ const n=c=>S[c].filter(aprCanAct).length, ms=meetStat(); return {leave:n('leaves'),flow:n('approvals'),expense:n('expenses'),meet:ms&&ms.warn?ms.miss.length:0}; } const cyc=curCycle(), ms=meetStat(); return { docs:S.docs.filter(d=>d.kind==='cert'&&(d.status||'요청')==='요청').length, meet:ms&&ms.warn?ms.miss.length:0,
   eval:cyc&&cyc.status!=='마감'&&cyc.usePerf!==false?personRows(cyc).filter(r=>r.ev?.status!=='done').length:0,
   leave:S.leaves.filter(l=>l.status==='신청').length,
   flow:S.approvals.filter(a=>(a.state||'진행 중')==='진행 중').length,
@@ -1125,7 +1129,7 @@ function cfgOpenFull(){
 const dlg=$('#dlg');
 function openDlg(html,wide){ dlg.oninput=null; dlg.onclick=null; dlg.onchange=null; dlg.innerHTML=html; dlg.classList.toggle('wide',!!wide); if(!dlg.open) dlg.showModal(); }
 function closeDlg(){ if(dlg.open) dlg.close(); dlg.innerHTML=''; dlg.oninput=null; dlg.onclick=null; }
-function formModal({title,sub,fields,values={},onSave,onDelete}){
+function formModal({title,sub,fields,values={},onSave,onDelete,self}){
   const f=fields.map(x=>{
     const v=values[x.k]??x.def??''; let c;
     if(x.type==='select') c=`<select id="f_${x.k}">${x.options.map(([ov,ol])=>`<option value="${esc(ov)}"${String(ov)===String(v)?' selected':''}>${esc(ol)}</option>`).join('')}</select>`;
@@ -1133,13 +1137,13 @@ function formModal({title,sub,fields,values={},onSave,onDelete}){
     else c=`<input id="f_${x.k}" type="${x.type||'text'}" value="${esc(v)}"${x.required?' required':''}${x.type==='number'?' step="any" inputmode="decimal"':''}>`;
     return `<label class="fld${x.half?' half':''}"><span>${esc(x.label)}</span>${c}${x.hint?`<small>${esc(x.hint)}</small>`:''}</label>`;
   }).join('');
-  openDlg(`<form class="form" id="fm"><header><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div><button type="button" class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><div class="fgrid">${f}</div></div><footer>${onDelete?'<button type="button" class="btn danger" id="fdel">삭제</button>':''}<span class="sp"></span><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn primary" id="fsave">저장</button></footer></form>`);
+  openDlg(`<form class="form${self?' selfform':''}" id="fm"><header><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div><button type="button" class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><div class="fgrid">${f}</div></div><footer>${onDelete?'<button type="button" class="btn danger" id="fdel">삭제</button>':''}<span class="sp"></span><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn primary" id="fsave">저장</button></footer></form>`);
   $('#fm').addEventListener('submit',async e=>{ e.preventDefault(); const out={}; for(const x of fields){ let v=$('#f_'+x.k).value; out[x.k]=x.type==='number'?(v===''?'':+v):v.trim(); } $('#fsave').disabled=true; try{ await onSave(out); closeDlg(); }catch(_){ const b=$('#fsave'); if(b) b.disabled=false; } });
   if(onDelete){ const b=$('#fdel'); let armed=false; b.onclick=async()=>{ if(!armed){armed=true;b.textContent='한 번 더 누르면 삭제됩니다';return;} try{ await onDelete(); closeDlg(); }catch(_){} }; }
 }
 
 /* ───────── 공통 조각 ───────── */
-const head = (t,sub,act='')=>`<div class="vh"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="va">${act}</div></div>`;
+const head = (t,sub,act='')=>{ const x=HEAD_X; HEAD_X=''; return `<div class="vh"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="va">${act}</div></div>`+x; };
 function statusStrip(){
   if(CFG.test) return '<div class="strip info"><span><b>테스트용 파일</b> · 구글 시트와 연결되지 않습니다. 개편 내용을 예시 데이터(실제 직원 13명)로 보여 주고, 입력한 내용은 이 브라우저에만 저장됩니다.</span><span class="sp"></span><button class="btn sm" data-act="testReset">예시 다시 넣기</button></div>';
   if(!gasUrl()) return '';
@@ -2630,7 +2634,7 @@ function vShift(){
 /* ───────── 화면: 워크플로우 ───────── */
 const FORMS=['품의서','구매 요청서','출장 신청서','외부 인력 사용 품의','휴일 근무 신청서','기타'];
 const flPill = a=>`<span class="pill${a.state==='완료'?' good':a.state==='반려'?' bad':' acc'}">${esc(a.state||'진행 중')}</span>`;
-const flLine = a=>(a.line||[]).map((id,i)=>{ const k=+a.step||0, st=a.state==='완료'||i<k?'good':i===k?(a.state==='반려'?'bad':'acc'):''; return `<span class="pill${st?' '+st:''}">${pn(id)}${st==='good'?' 승인':st==='bad'?' 반려':st==='acc'?' 차례':''}</span>`; }).join('<span class="dim"> → </span>');
+const flLine = a=>a.apr?aprChain(a):(a.line||[]).map((id,i)=>{ const k=+a.step||0, st=a.state==='완료'||i<k?'good':i===k?(a.state==='반려'?'bad':'acc'):''; return `<span class="pill${st?' '+st:''}">${pn(id)}${st==='good'?' 승인':st==='bad'?' 반려':st==='acc'?' 차례':''}</span>`; }).join('<span class="dim"> → </span>');
 function vFlow(){
   const cnt=s=>S.approvals.filter(a=>(a.state||'진행 중')===s).length, map={'':'진행 중',done:'완료',rej:'반려'};
   let h=head('워크플로우','품의, 구매, 출장처럼 결재가 필요한 문서를 올리고 결재선에 따라 승인합니다.','<button class="btn primary" data-act="flNew">문서 작성하기</button>')+statusStrip();
@@ -2707,7 +2711,7 @@ function certForm(c){ formModal({title:c?'발급 요청 수정':'발급 요청 �
   onDelete:c?()=>del('docs',c.id):null}); }
 function certText(c){ const p=by(S.people,c.personId)||{}, cur=c.type==='재직증명서', end=cur?'현재':(p.left||'현재');
   return [cur?'재 직 증 명 서':'경 력 증 명 서','',c.no?'발급 번호: 제 '+c.no+' 호':null,'성    명: '+(p.name||''),'소    속: '+orgName(p.orgId),'직위·직책: '+([p.rank,p.title].filter(Boolean).join(' · ')||'–'),'입 사 일: '+kdate(p.joined),'재직 기간: '+kdate(p.joined)+' ~ '+(end==='현재'?'현재':kdate(end))+(cur&&p.joined?' ('+tenure(p.joined)+')':''),p.jobGroup?'담당 업무: '+p.jobGroup:null,c.purpose?'용    도: '+c.purpose:null,c.to?'제 출 처: '+c.to:null,'',cur?'위 사람은 위와 같이 당사에 재직하고 있음을 증명합니다.':'위 사람은 위와 같이 당사에 재직하였음을 증명합니다.','',kdate(today()),'',CO.name+'  대표이사 '+CO.ceo+' (인)','사업자등록번호 '+CO.biz,CO.addr+' · '+CO.tel].filter(x=>x!==null).join('\n'); }
-function certView(c){ openDlg(`<div class="form"><header><div><h2>${esc(c.type)} 문구</h2><p>회사 양식에 붙여 넣은 뒤 직인을 찍어 발급하세요</p></div><button class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><pre class="cert" id="certTx" tabindex="0">${esc(certText(c))}</pre></div><footer><span class="sp"></span><button class="btn ghost" data-act="close">닫기</button><button class="btn primary" data-act="certCopy">문구 복사</button></footer></div>`); }
+function certView(c){ openDlg(`<div class="form"><header><div><h2>${esc(c.type)} 문구</h2><p>회사 양식에 붙여 넣은 뒤 직인을 찍어 발급하세요</p></div><button class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><pre class="cert" id="certTx" tabindex="0">${esc(certText(c))}</pre></div><footer>${hrRole()==='a'&&(c.status||'요청')==='요청'?`<button class="btn" data-act="certDone" data-id="${c.id}">발급 완료로 표시</button>`:''}<span class="sp"></span><button class="btn ghost" data-act="close">닫기</button><button class="btn" data-act="certCopy">문구 복사</button><button class="btn primary" data-act="certPrint" data-id="${c.id}">양식으로 출력</button></footer></div>`); }
 
 /* ───────── 화면: 급여 ───────── */
 /* 사업소득 원천징수: 소득세 3%, 지방소득세는 소득세의 10%. 각각 10원 미만은 버립니다. */
@@ -3561,6 +3565,8 @@ function derive(){
   orph.filter(p=>p.status==='퇴사').forEach(p=>people.push({...p,orphan:1}));   /* WORKS에서 지운 퇴사자는 기록 보존용으로 남김 */
   WK_ORPH=orph.filter(p=>p.status!=='퇴사');
   S.people=people; S.orgs=orgs; GM=new Map();
+  const w2p={}; people.forEach(p=>{ if(p.wid&&p.id!=='w_'+p.wid) w2p['w_'+p.wid]=p.id; });
+  if(Object.keys(w2p).length) for(const c of COLS) if(!(c in RAW)) for(const x of S[c]||[]) for(const f of ['personId','authorId','memberId','leadId','toId','fromId','buddyId','targetId','reviewerId']) if(typeof x[f]==='string'&&w2p[x[f]]) x[f]=w2p[x[f]];
 }
 /* 저장할 때: WORKS가 정하는 값은 HR 시트에 쓰지 않습니다 */
 function wkClean(col,item){ if(!useWorks()) return item; const o={...item};
@@ -3766,11 +3772,11 @@ function menuBar(){ const g=menuOf(ui.view); if(!g) return ''; const tabs=menuTa
 /* 보이는 데이터: 관리자는 전체, 그 외는 본인 것(평가는 본부장 · 팀장이면 자기 조직까지) */
 function hrScope(view){
   if(hrRole()==='a') return null;
-  const m=hrMe(), id=m?.id||'\u0000', mine=x=>x&&x.personId===id, o={};
+  const m=hrMe(), id=m?.id||'\u0000', mine=x=>x&&(x.personId===id||x.ownerWid===ME.id), inApr=x=>!!x.apr&&x.apr.line.some(s=>s.ids.includes(ME.id)), o={};
   o.leaves=S.leaves.filter(mine); o.worklogs=S.worklogs.filter(mine); o.shifts=S.shifts.filter(mine);
-  o.approvals=S.approvals.filter(a=>a.authorId===id||(a.line||[]).includes(id));
-  o.expenses=S.expenses.filter(mine); o.receipts=(S.receipts||[]).filter(mine);
-  o.docs=S.docs.filter(d=>d.kind!=='cert'||d.personId===id);
+  o.approvals=S.approvals.filter(a=>a.authorId===id||a.ownerWid===ME.id||(a.line||[]).includes(id)||inApr(a));
+  o.expenses=S.expenses.filter(x=>mine(x)||inApr(x)); o.receipts=(S.receipts||[]).filter(mine);
+  o.docs=S.docs.filter(d=>d.kind!=='cert'||mine(d));
   o.todos=S.todos.filter(t=>t.toId===id||t.fromId===id);
   o.contracts=S.contracts.filter(mine); o.appointments=S.appointments.filter(mine);
   o.payrolls=[]; o.freelancers=[]; o.candidates=[]; o.positions=[];
@@ -3789,19 +3795,153 @@ function vHomeMe(){
   let h=head('홈',`${esc(ME.name)}님${ME.team?' · '+esc(ME.team):''}`)+menuTabsHome();
   if(!m) return h+`<div class="strip"><span>MARPLE WORKS 계정과 연결된 HR 구성원 정보가 아직 없습니다. 관리자에게 알려 주세요.</span></div>`;
   const s=leaveStat(m), nx=S.leaves.filter(l=>l.end>=t&&l.status!=='반려').sort((a,b)=>a.start.localeCompare(b.start))[0];
-  const tds=S.todos.filter(x=>!x.done&&x.toId===m.id), fl=S.approvals.filter(a=>(a.state||'진행 중')==='진행 중'&&(a.line||[])[a.step||0]===m.id);
+  const tds=S.todos.filter(x=>!x.done&&x.toId===m.id), flc=[['leaves','leave'],['approvals','flow'],['expenses','expense']].map(([c,v])=>[v,S[c].filter(aprCanAct)]), fl=flc.flatMap(x=>x[1]), flGo=(flc.find(x=>x[1].length)||['flow'])[0], ms=meetStat();
   const obs=S.onboard.filter(o=>obProg(o)<1&&obMine(o)), mts=S.meetings.filter(x=>x.status==='예정'&&(x.memberId===m.id||x.leadId===m.id)&&x.date>=t);
   h+=`<div class="kpis">
     <div class="kpi"><span>남은 연차</span><b>${s&&s.left!=null?dnum(s.left):'–'}<i>일</i></b><small>${nx?'다음 휴가 '+md(nx.start):'예정된 휴가 없음'}</small></div>
     <div class="kpi"><span>내 할 일</span><b>${tds.length}<i>건</i></b><small>${tds[0]?esc(tds[0].title):'남은 일 없음'}</small></div>
-    <div class="kpi"><span>내가 결재할 문서</span><b>${fl.length}<i>건</i></b><small>${fl[0]?esc(fl[0].title):'대기 없음'}</small></div>
+    <a class="kpi" href="#${flGo}"><span>내가 결재할 것</span><b>${fl.length}<i>건</i></b><small>${fl.length?flc.filter(x=>x[1].length).map(x=>({leave:'휴가',flow:'문서',expense:'지출결의'})[x[0]]+' '+x[1].length).join(' · '):'대기 없음'}</small></a>
     <div class="kpi"><span>예정된 원온원</span><b>${mts.length}<i>건</i></b><small>${mts[0]?md(mts[0].date):'없음'}</small></div></div>`;
+  if(ms&&ms.miss.length&&hrRole()!=='e') h+=`<div class="strip${ms.warn?' bad':''}"><span>원온원 목표(${ms.cfg.every==='quarter'?'분기':'월'} ${ms.cfg.count}회) 미달 ${ms.miss.length}명 · ${ms.miss.slice(0,4).map(r=>esc(r.p.name)).join(', ')}${ms.miss.length>4?' 외':''}${ms.warn?` · ${ms.left}일 남음`:''}</span><span class="sp"></span><a class="btn sm" href="#meet">원온원 보기</a></div>`;
   if(obs.length) h+=`<section class="panel"><h2>내 온보딩</h2>${obs.map(o=>`<p><a href="#onboard"><b>${esc(obName(o))}</b></a> · ${obMine(o)==='self'?'내 온보딩':'내가 버디'} · ${Math.round(obProg(o)*100)}% 완료${obLate(o)?` · <span class="pill bad">지연 ${obLate(o)}건</span>`:''}</p>`).join('')}</section>`;
   const ns=[...S.notices].sort((a,b)=>(b.pin==='on')-(a.pin==='on')||String(b.date||'').localeCompare(String(a.date||''))).slice(0,3);
   if(ns.length) h+=`<section class="panel"><h2>공지 <small><a href="#notice">전체 보기</a></small></h2>${ns.map(n=>`<p><b>${esc(n.title)}</b> <small class="dim">${esc(n.date||'')}</small></p>`).join('')}</section>`;
   return h;
 }
 const menuTabsHome = ()=>ptabs('homeTab',[['','요약'],['todo','할 일'],['praise','인정']],ui.homeTab);
+
+
+/* ───────── 직원 신청 · 결재 (MARPLE WORKS 결재선) ─────────
+   휴가 · 워크플로우 · 비용: 본인이 신청 → 팀장 → 본부장 → 대표 (전결 가능, 본인 단계는 생략)
+   증명서: 본인이 요청 → 발급 번호 자동 → 관리자에게 메일 → 양식으로 출력 · 날인 → 발급 완료
+   저장은 HR 시트(Apps Script)가 MARPLE WORKS 로그인을 확인한 뒤에 합니다. */
+let HEAD_X='';
+const APR_ORDER=['teamLead','deptHead','ceo'], APR_LBL={teamLead:'팀장',deptHead:'본부장',ceo:'대표'};
+const APR_AUTH={ceo:['teamLead','deptHead','ceo'],deptHead:['teamLead','deptHead'],teamLead:['teamLead']};
+const SELFC={leaves:{own:'personId',name:'휴가',state:'status'},approvals:{own:'authorId',name:'문서',state:'state'},expenses:{own:'personId',name:'지출결의서',state:'status'}};
+const wkU = id=>WD.users.find(u=>u.id===id&&u.status==='active')||null;
+const wkTeam = n=>WD.teams.find(t=>t.name===n)||null;
+function wkDeptOf(n){ n=String(n||''); if(n.startsWith('@dept:')) return WD.depts.find(d=>d.id===n.slice(6))||null; const t=wkTeam(n); if(t) return WD.depts.find(d=>d.id===t.deptId)||null; return n?WD.depts.find(d=>d.name===n)||null:null; }
+const wkUDept = u=>wkDeptOf(u.team)||(u.deptId?WD.depts.find(d=>d.id===u.deptId)||null:null);
+function wkUsersFor(role,team){ const act=WD.users.filter(u=>u.status==='active'&&!wkTv(u)&&u.approvalRole===role);
+  if(role==='teamLead'){ const t=wkTeam(team), m=t&&wkU(t.leadId||t.leaderId); if(m) return [m]; const mine=act.filter(u=>u.team===team); return mine.length?mine:act; }
+  if(role==='deptHead'){ const d=wkDeptOf(team), h=d&&wkU(d.headId); if(h) return [h]; if(d){ const s=act.filter(u=>wkUDept(u)?.id===d.id); if(s.length) return s; } return act; }
+  return act; }
+function aprCur(a){ if(!a) return null; if(a.line.some(s=>a.st[s.role]?.s==='no')) return {rej:true}; return a.line.find(s=>!['ok','skip'].includes(a.st[s.role]?.s))||null; }
+function aprCanAct(rec){ const a=rec?.apr; if(!a||!ME) return false; const c=aprCur(a); if(!c||c.rej) return false;
+  if(!(APR_AUTH[ME.approvalRole]||[]).includes(c.role)) return false;
+  return ME.approvalRole==='ceo'||wkUsersFor(ME.approvalRole,a.team).some(u=>u.id===ME.id); }
+const aprTouched = a=>!!a&&Object.values(a.st||{}).some(s=>s.s==='ok'||s.s==='no');
+function aprChain(rec){ const a=rec.apr, c=aprCur(a), on=a.line.filter(s=>a.st[s.role]?.s!=='skip');
+  if(!on.length) return '<span class="pill good">결재 없음 · 바로 처리</span>';
+  return on.map(s=>{ const x=a.st[s.role], cls=x?.s==='ok'?' good':x?.s==='no'?' bad':c&&c.role===s.role?' acc':'';
+    const who=x?.name||(s.names.length===1?s.names[0]:s.names.length?s.names.join('·'):'');
+    return `<span class="pill${cls}" title="${esc(x?.note||'')}">${s.label}${who?' '+esc(who):''}${x?.s==='ok'?' 승인':x?.s==='no'?' 반려':c&&c.role===s.role?' 차례':''}</span>`; }).join('<span class="dim"> → </span>'); }
+const isMine = (col,x)=>{ const m=hrMe(); return !!x&&(x.ownerWid===ME?.id||(!!m&&x[SELFC[col]?.own||'personId']===m.id)); };
+async function selfCall(action,body,okMsg){
+  if(!gasUrl()){ toast('HR 시트가 연결되지 않아 저장할 수 없습니다',1); throw new Error('nogas'); }
+  const t=wkTok(); if(!t){ toast('다시 로그인해 주세요',1); throw new Error('notok'); }
+  try{ const j=await remote({action,...body,works:{id:t.id,h:t.h}}); if(okMsg) toast(okMsg); await syncAll(true); render(); return j; }
+  catch(e){ toast(/알 수 없는 요청/.test(e.message||'')?'HR 시트(Apps Script)를 새 버전으로 다시 배포해야 이 기능을 쓸 수 있습니다. 관리자에게 알려 주세요.':(e.message||'처리하지 못했습니다'),1); throw e; } }
+
+/* 신청 양식 */
+function lvReq(){ formModal({self:1,title:'휴가 신청',sub:'신청하면 MARPLE WORKS 결재선(팀장 → 본부장 → 대표)으로 올라가고, 결재할 사람에게 메일이 갑니다.',values:{type:'연차',start:today(),end:today()},fields:[
+  {k:'type',label:'종류',type:'select',options:LTYPES.map(x=>[x[0],x[0]]),half:1},{k:'days',label:'일수',type:'number',half:1,hint:'비워 두면 주말을 빼고 자동 계산'},
+  {k:'start',label:'시작일',type:'date',required:1,half:1},{k:'end',label:'종료일',type:'date',half:1,hint:'반차는 시작일 하루만'},{k:'reason',label:'사유'}],
+  onSave:async v=>{ if(!v.end||v.end<v.start) v.end=v.start; if(v.type.includes('반차')){ v.end=v.start; v.days=0.5; } else if(v.days===''||!(v.days>0)) v.days=bizDays(v.start,v.end);
+    if(!(v.days>0)){ toast('주말만 선택됐습니다. 날짜를 확인하세요',1); throw 0; }
+    await selfCall('selfAdd',{sheet:'leaves',item:v},'휴가를 신청했습니다'); }}); }
+function flReq(){ formModal({self:1,title:'문서 올리기',sub:'결재선은 MARPLE WORKS 기준(팀장 → 본부장 → 대표)으로 자동으로 정해집니다.',values:{form:FORMS[0]},fields:[
+  {k:'form',label:'양식',type:'select',options:FORMS.map(x=>[x,x]),half:1},{k:'amount',label:'금액 (원)',type:'number',half:1,hint:'없으면 비워 둡니다'},
+  {k:'title',label:'제목',required:1},{k:'body',label:'내용',type:'textarea',rows:6}],
+  onSave:v=>selfCall('selfAdd',{sheet:'approvals',item:v},'결재를 올렸습니다')}); }
+function exReq(){ formModal({self:1,title:'지출결의서 올리기',sub:'MARPLE WORKS 페이먼트와 같은 결재선으로 올라갑니다. 최종 승인되면 관리자가 금요일에 지급합니다.',values:{payDate:nextFri(today()),evidence:EVD[0]},fields:[
+  {k:'title',label:'제목',required:1,hint:'예: 12월 세미나 무대 시스템 잔금'},{k:'project',label:'행사·프로젝트',half:1},{k:'payee',label:'지급처',half:1},
+  {k:'amount',label:'금액 (원)',type:'number',half:1},{k:'payDate',label:'지급 예정일',type:'date',half:1,hint:'외부 비용 입금은 금요일에만 합니다'},
+  {k:'evidence',label:'증빙',type:'select',options:EVD.map(x=>[x,x]),half:1},{k:'note',label:'메모'}],
+  onSave:v=>{ if(!(v.amount>0)){ toast('금액을 입력하세요',1); throw 0; } return selfCall('selfAdd',{sheet:'expenses',item:v},'지출결의서를 올렸습니다'); }}); }
+function certReq(){ formModal({self:1,title:'증명서 발급 요청',sub:'발급 번호는 자동으로 붙고, 관리자에게 메일이 갑니다. 관리자가 출력 · 날인해 전달합니다.',values:{type:CERT[0]},fields:[
+  {k:'type',label:'증명서',type:'select',options:CERT.map(x=>[x,x]),half:1},{k:'purpose',label:'용도',half:1,hint:'예: 은행 제출용'},{k:'to',label:'제출처'}],
+  onSave:v=>selfCall('selfAdd',{sheet:'docs',item:v},'발급을 요청했습니다')}); }
+function aprReject(col,id){ openDlg(`<form class="form" id="rjF"><header><div><h2>반려</h2><p>반려 사유는 신청한 사람에게 메일로 전달됩니다</p></div><button type="button" class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><label class="fld"><span>사유</span><textarea id="rjN" rows="3"></textarea></label></div><footer><span class="sp"></span><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn danger">반려</button></footer></form>`);
+  $('#rjF').addEventListener('submit',async e=>{ e.preventDefault(); const n=$('#rjN').value.trim(); closeDlg(); try{ await selfCall('selfDecide',{sheet:col,id,ok:false,note:n},'반려했습니다'); }catch(_){} }); }
+
+/* 화면 위쪽: 내가 결재할 것 · 내 신청 */
+function aprRow(col,x,act){ const own=x.ownerName||by(S.people,x[SELFC[col].own])?.name||'';
+  const t=col==='leaves'?`${esc(x.type||'휴가')} ${dnum(+x.days||0)}일 · ${esc(x.start)}${x.end&&x.end!==x.start?' ~ '+esc(x.end):''}${x.reason?' · '+esc(x.reason):''}`
+    :col==='approvals'?`${x.form?'['+esc(x.form)+'] ':''}${esc(x.title||'')}${x.amount?' · '+won(x.amount):''}`:`${esc(x.title||'')} · ${won(x.amount)}${x.payee?' · '+esc(x.payee):''}${x.payDate?' · 지급 '+esc(x.payDate):''}`;
+  const st=x[SELFC[col].state], cancel=!act&&x.apr&&!aprTouched(x.apr)&&aprCur(x.apr)&&!aprCur(x.apr).rej;
+  return `<li><div class="t"><b>${act?esc(own)+' · ':''}${t}</b><small>${x.created?esc(x.created)+' · ':''}${x.apr?aprChain(x):`<span class="pill">${esc(st||'')}</span>`}</small>${col==='approvals'&&act&&x.body?`<small style="white-space:pre-wrap">${esc(x.body)}</small>`:''}</div><div class="va">${act?`<button class="btn sm" data-act="aprNo" data-c="${col}" data-id="${x.id}">반려</button><button class="btn sm primary" data-act="aprOk" data-c="${col}" data-id="${x.id}">승인</button>`:cancel?`<button class="btn sm" data-act="selfCancel" data-c="${col}" data-id="${x.id}">취소</button>`:`<span class="pill${/승인|완료/.test(st)?' good':/반려/.test(st)?' bad':' acc'}">${esc(st||'')}</span>`}</div></li>`; }
+function selfPanel(view){
+  if(!ME||CFG.test) return '';
+  const col={leave:'leaves',flow:'approvals',expense:'expenses'}[view];
+  if(col){ const act=S[col].filter(aprCanAct), mine=S[col].filter(x=>isMine(col,x)).sort((a,b)=>String(b.created||'').localeCompare(String(a.created||''))).slice(0,6);
+    const btn={leaves:['lvReq','휴가 신청'],approvals:['flReq','문서 올리기'],expenses:['exReq','지출결의서 올리기']}[col];
+    let h=`<section class="panel self"><div class="va" style="justify-content:space-between"><h2>${act.length?`결재할 ${SELFC[col].name} <small>${act.length}건</small>`:`내 ${SELFC[col].name}`}</h2>${hrMe()?`<button class="btn primary" data-act="${btn[0]}">${btn[1]}</button>`:''}</div>`;
+    if(act.length) h+=`<ul class="todo">${act.map(x=>aprRow(col,x,1)).join('')}</ul>`;
+    if(mine.length) h+=`${act.length?'<h3 class="selfh">내 신청</h3>':''}<ul class="todo">${mine.map(x=>aprRow(col,x,0)).join('')}</ul>`;
+    else if(!act.length) h+=`<p class="dim">아직 올린 ${SELFC[col].name}가 없습니다. 오른쪽 버튼으로 올리면 결재 진행 상황이 여기에 보입니다.</p>`;
+    return h+'</section>'; }
+  if(view==='docs'){ const m=hrMe(), mine=S.docs.filter(d=>d.kind==='cert'&&(d.ownerWid===ME.id||(m&&d.personId===m.id))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5);
+    const req=hrRole()==='a'?S.docs.filter(d=>d.kind==='cert'&&(d.status||'요청')==='요청'):[];
+    let h=`<section class="panel self"><div class="va" style="justify-content:space-between"><h2>${req.length?`발급 대기 <small>${req.length}건</small>`:'증명서 발급'}</h2>${m?'<button class="btn primary" data-act="certReq">증명서 발급 요청</button>':''}</div>`;
+    if(req.length) h+=`<ul class="todo">${req.map(c=>`<li><div class="t"><b>${pn(c.personId)} · ${esc(c.type)}</b><small>${esc(c.date||'')} · 발급 번호 ${esc(c.no||'미정')}${c.purpose?' · '+esc(c.purpose):''}${c.to?' · '+esc(c.to):''}</small></div><div class="va"><button class="btn sm" data-act="certView" data-id="${c.id}">문구 보기 · 출력</button><button class="btn sm primary" data-act="certDone" data-id="${c.id}">발급 완료</button></div></li>`).join('')}</ul>`;
+    if(mine.length) h+=`${req.length?'<h3 class="selfh">내 요청</h3>':''}<ul class="todo">${mine.map(c=>`<li><div class="t"><b>${esc(c.type)}</b><small>${esc(c.date||'')} · 발급 번호 ${esc(c.no||'')}${c.purpose?' · '+esc(c.purpose):''}</small></div><div class="va">${(c.status||'요청')==='요청'?`<span class="pill warn">발급 대기</span><button class="btn sm" data-act="selfCancel" data-c="docs" data-id="${c.id}">취소</button>`:`<span class="pill good">${esc(c.status)}</span>`}</div></li>`).join('')}</ul>`;
+    else if(!req.length) h+='<p class="dim">재직증명서 · 경력증명서가 필요하면 발급을 요청하세요. 관리자가 출력 · 날인해 전달합니다.</p>';
+    return h+'</section>'; }
+  if(view==='meet') return meetPanel();
+  return '';
+}
+
+/* 원온원 면담 목표 · 미달 경고 */
+const meetCfg = ()=>by(S.config||[],'meet')||null;
+function meetPeriod(cfg){ const t=today(), y=t.slice(0,4), m=+t.slice(5,7);
+  if(cfg?.every==='quarter'){ const q0=Math.floor((m-1)/3)*3+1, from=`${y}-${String(q0).padStart(2,'0')}-01`, to=addDays(addMonths(from,3),-1); return {from,to,label:`${y}년 ${Math.ceil(m/3)}분기`}; }
+  const from=t.slice(0,8)+'01'; return {from,to:addDays(addMonths(from,1),-1),label:`${+t.slice(5,7)}월`}; }
+const meetLeadOf = p=>{ const l=leadOf(p); if(l) return l; const o=by(S.orgs,p.orgId), par=o&&by(S.orgs,o.parent), pl=par&&by(S.people,par.lead); return pl&&pl.id!==p.id&&pl.status!=='퇴사'?pl:null; };
+function meetStat(){ const cfg=meetCfg(); if(!cfg||!(+cfg.count>0)) return null; const pr=meetPeriod(cfg), me=hrMe(), adm=hrRole()==='a';
+  const rows=activePeople().filter(p=>p.wapr!=='ceo').map(p=>({p,l:meetLeadOf(p),n:S.meetings.filter(m=>m.memberId===p.id&&m.status==='완료'&&m.date>=pr.from&&m.date<=pr.to).length})).filter(r=>r.l&&(adm||(me&&r.l.id===me.id)));
+  const miss=rows.filter(r=>r.n<+cfg.count), left=Math.round((new Date(pr.to)-new Date(today()))/864e5);
+  return {cfg,pr,rows,miss,left,warn:left<=10}; }
+function meetPanel(){ const s=meetStat(), adm=hrRole()==='a', cfg=meetCfg();
+  let h=`<section class="panel self"><div class="va" style="justify-content:space-between"><h2>면담 목표 ${cfg&&+cfg.count>0?`<small>${cfg.every==='quarter'?'분기':'월'} ${cfg.count}회 · ${s.pr.label} (${md(s.pr.from)} ~ ${md(s.pr.to)})</small>`:'<small>아직 정하지 않았습니다</small>'}</h2><span class="va">${adm?'<button class="btn" data-act="meetCfg">목표 설정</button>':''}${hrMe()&&hrRole()==='t'?'<button class="btn primary" data-act="mtReq">원온원 기록</button>':''}</span></div>`;
+  if(!s) return h+`<p class="dim">${adm?'목표 설정에서 조직장이 구성원과 몇 번 면담해야 하는지 정하면, 미달인 사람을 표시하고 매달 20일에 경고 메일을 보냅니다.':'관리자가 면담 목표를 정하면 여기에 진행 상황이 보입니다.'}</p></section>`;
+  if(!s.rows.length) return h+'<p class="dim">담당 구성원이 없습니다.</p></section>';
+  h+=`<p>${s.rows.length-s.miss.length}/${s.rows.length}명 달성${s.miss.length?` · <span class="pill ${s.warn?'bad':'warn'}">${s.warn?'경고 · ':''}미달 ${s.miss.length}명${s.warn?` · ${s.left}일 남음`:''}</span>`:' · <span class="pill good">모두 달성</span>'}</p>`;
+  if(s.miss.length) h+=`<div class="scroll"><table style="min-width:420px"><thead><tr><th>구성원</th><th>담당 조직장</th><th class="r">진행</th><th></th></tr></thead><tbody>${s.miss.map(r=>`<tr><td>${esc(r.p.name)}<br><small class="dim">${esc(orgName(r.p.orgId))}</small></td><td>${esc(r.l.name)}</td><td class="r n">${r.n}/${s.cfg.count}회</td><td class="r">${hrMe()&&(adm||r.l.id===hrMe().id)?`<button class="btn sm" data-act="mtReq" data-id="${r.p.id}">기록</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  return h+'</section>'; }
+function meetCfgForm(){ const c=meetCfg()||{every:'month',count:1};
+  formModal({self:1,title:'면담 목표 설정',sub:'조직장과 구성원이 기간마다 몇 번 원온원을 해야 하는지 정합니다. 미달이면 화면에 경고가 뜨고, 매달 20일에 조직장과 관리자에게 경고 메일이 갑니다.',values:c,fields:[
+    {k:'every',label:'기간',type:'select',options:[['month','매달'],['quarter','분기마다']],half:1},{k:'count',label:'횟수',type:'number',half:1,hint:'0이면 목표를 쓰지 않습니다'}],
+    onSave:v=>put('config','meet',{...v,count:+v.count||0})}); }
+function mtReq(pid,m){ const me=hrMe(), sc=hrRole()==='a'?null:mtScope(me), ppl=activePeople().filter(p=>p.id!==me?.id&&(!sc||sc.has(p.id)));
+  formModal({self:1,title:m?'원온원 수정':'원온원 기록',sub:'담당 구성원과의 1:1 면담을 기록합니다. 개선점 진행 상황은 관리자 화면에서 기록합니다.',values:m||{memberId:pid||'',date:today(),status:'완료'},fields:[
+    {k:'memberId',label:'구성원',type:'select',options:[['','선택하세요'],...ppl.map(p=>[p.id,p.name])],half:1},{k:'status',label:'상태',type:'select',options:[['완료','완료'],['예정','예정']],half:1},
+    {k:'date',label:'날짜',type:'date',required:1,half:1},{k:'note',label:'메모',type:'textarea',hint:'다룬 주제와 다음에 확인할 일'}],
+    onSave:v=>{ if(!v.memberId){ toast('구성원을 선택하세요',1); throw 0; } return selfCall('selfMeet',{item:{...v,id:m?.id}},'기록했습니다'); }}); }
+
+/* 증명서: 회사 양식으로 출력 */
+function certPrint(c){ const p=by(S.people,c.personId)||{}, cur=c.type==='재직증명서', end=cur?'':(p.left||'');
+  const logo=$('.sidebar-logo img')?.src||'', row=(k,v)=>`<tr><th>${k}</th><td>${esc(v||'')}</td></tr>`;
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(c.type)} ${esc(c.no||'')}</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css"><style>
+  @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Pretendard,'Malgun Gothic',sans-serif;color:#111}
+  .pg{width:210mm;min-height:297mm;padding:22mm 24mm 18mm;position:relative}
+  .no{font-size:10.5pt;color:#333}.lg{position:absolute;top:20mm;right:24mm;height:9mm;filter:invert(1) hue-rotate(180deg)}
+  h1{text-align:center;font-size:26pt;letter-spacing:.6em;margin:20mm 0 14mm;padding-left:.6em}
+  table{width:100%;border-collapse:collapse;font-size:12pt}th,td{border:1px solid #333;padding:4.2mm 5mm;text-align:left}th{width:34mm;background:#f2f4f7;font-weight:600;letter-spacing:.15em}
+  .st{text-align:center;font-size:13.5pt;margin:16mm 0 10mm;line-height:1.8}.dt{text-align:center;font-size:13pt;margin-bottom:14mm}
+  .co{text-align:center;font-size:15pt;font-weight:700;position:relative}.co .ceo{margin-left:4mm}.seal{display:inline-block;width:19mm;height:19mm;border:1.5px solid #c33;border-radius:50%;color:#c33;font-size:10pt;line-height:19mm;text-align:center;vertical-align:middle;margin-left:4mm;opacity:.55}
+  .ft{position:absolute;left:24mm;right:24mm;bottom:16mm;border-top:1px solid #999;padding-top:3mm;font-size:9.5pt;color:#444;text-align:center}
+  @media screen{body{background:#e5e7eb}.pg{background:#fff;margin:10mm auto;box-shadow:0 2px 12px rgba(0,0,0,.15)}}</style></head><body><div class="pg">
+  <div class="no">발급 번호: 제 ${esc(c.no||'　　　')} 호</div>${logo?`<img class="lg" src="${logo}" alt="">`:''}
+  <h1>${cur?'재직증명서':'경력증명서'}</h1>
+  <table>${row('성　　명',p.name)}${row('소　　속',orgName(p.orgId))}${row('직위·직책',[p.rank,p.title].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' · '))}${row('입 사 일',kdate(p.joined))}${row(cur?'재직 기간':'근무 기간',kdate(p.joined)+' ~ '+(cur?'현재'+(p.joined?' ('+tenure(p.joined)+')':''):kdate(end)))}${p.jobGroup?row('담당 업무',p.jobGroup):''}${row('용　　도',c.purpose)}${row('제 출 처',c.to)}</table>
+  <p class="st">위 사람은 위와 같이 당사에 ${cur?'재직하고 있음':'재직하였음'}을 증명합니다.</p>
+  <p class="dt">${kdate(today())}</p>
+  <p class="co">${esc(CO.name)}<span class="ceo">대표이사 ${esc(CO.ceo)}</span><span class="seal">(인)</span></p>
+  <div class="ft">${esc(CO.name)} · 사업자등록번호 ${esc(CO.biz)} · ${esc(CO.addr)} · ${esc(CO.tel)}</div></div>
+  <script>setTimeout(function(){window.print()},700)<\/script></body></html>`;
+  const w=window.open('','_blank'); if(!w){ toast('팝업이 막혀 있습니다. 브라우저에서 팝업을 허용해 주세요',1); return; } w.document.open(); w.document.write(html); w.document.close(); }
 
 /* ───────── 렌더와 이벤트 ───────── */
 const VIEWS={cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vComp,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
@@ -3810,17 +3950,24 @@ function render(){
   if(!canView(ui.view)) ui.view='home';
   document.body.classList.toggle('nadm',hrRole()!=='a');
   const g=menuOf(ui.view); if(g){ ui.lastTab=ui.lastTab||{}; ui.lastTab[g[1]]=ui.view; }
+  GM=new Map(); paintSide(); const bar=menuBar(), homeMe=hrRole()!=='a'&&ui.view==='home'&&!ui.homeTab?vHomeMe():null;
+  HEAD_X=selfPanel(ui.view);
   const sc=hrScope(ui.view), keep={};
   if(sc) for(const k in sc){ keep[k]=S[k]; S[k]=sc[k]; }
-  try{ GM=new Map(); paintSide();
-    const body=(hrRole()!=='a'&&ui.view==='home'&&!ui.homeTab)?vHomeMe():VIEWS[ui.view]();
-    $('#main').innerHTML=menuBar()+body; }
+  try{ GM=new Map();
+    const body=homeMe??VIEWS[ui.view](); HEAD_X='';
+    $('#main').innerHTML=bar+body; }
   finally{ for(const k in keep) S[k]=keep[k]; GM=new Map(); }
 }
 let raf=0; function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;render();}); }
 function route(){ const h=location.hash.slice(1); ui.view=VIEWS[h]&&h!=='pay'?h:'home'; const m=$('#main'); if(m) m.innerHTML=''; render(); scrollTo(0,0); }
 const A={
   close:()=>closeDlg(),
+  lvReq:()=>lvReq(), flReq:()=>flReq(), exReq:()=>exReq(), certReq:()=>certReq(), meetCfg:()=>meetCfgForm(), mtReq:d=>mtReq(d.id),
+  aprOk:async d=>{ try{ await selfCall('selfDecide',{sheet:d.c,id:d.id,ok:true},'승인했습니다'); }catch(_){} }, aprNo:d=>aprReject(d.c,d.id),
+  selfCancel:async d=>{ try{ await selfCall('selfCancel',{sheet:d.c,id:d.id},'취소했습니다'); }catch(_){} },
+  certPrint:d=>{ const c=by(S.docs,d.id); if(c) certPrint(c); },
+  certDone:async d=>{ const c=by(S.docs,d.id); if(!c) return; try{ await put('docs',c.id,{...strip(c),status:'발급 완료',issued:today()}); closeDlg(); }catch(_){} },
   wkLogout:()=>wkLogout(), wkLink:d=>wkLink(d.id), hcOpen:d=>hcOpen(d.id),
   hcSel:d=>{ ui.hcSel=d.d; if(d.d.slice(0,7)!==(ui.hcMonth||today().slice(0,7))) ui.hcMonth=d.d.slice(0,7); render(); },
   hcMon:d=>{ const cur=(ui.hcMonth||today().slice(0,7))+'-01'; ui.hcMonth=+d.d===0?'':addMonths(cur,+d.d).slice(0,7); ui.hcSel=+d.d===0?today():(ui.hcMonth+'-01'); render(); },
