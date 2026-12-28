@@ -795,7 +795,7 @@ const liveMs = ()=>Object.fromEntries(S.metrics.filter(m=>m.active!==false).map(
 const leadW = (map,id,p)=>p&&isLead(p)&&map&&map[id]!=null&&map[id]!==''?+map[id]:null;
 function cycMetrics(c,scope,t){
   const snap=c?.ms;
-  return S.metrics.filter(m=>m.scope===scope&&(snap?snap[m.id]!=null:m.active!==false)&&applies(m,t,scope)).map(m=>{ const base=snap?+snap[m.id]||0:+m.weight||0, lw=scope==='person'?leadW(c?.msLead,m.id,t):null; return {...m,weight:lw??base}; }).filter(m=>!(scope==='person'&&leadW(c?.msLead,m.id,t)===0));
+  return S.metrics.filter(m=>m.scope===scope&&(snap?snap[m.id]!=null:m.active!==false)&&applies(m,t,scope)).map(m=>{ const base=snap?+snap[m.id]||0:+m.weight||0, lw=scope==='person'?leadW(c?.msLead,m.id,t):null; return {...m,weight:lw??base,wk:scope==='person'?wkOn(m,c,t):''}; }).filter(m=>!(scope==='person'&&leadW(c?.msLead,m.id,t)===0));
 }
 /* 직급 그룹별 비중: 리드(조직장) · 과장·차장 · 사원·대리
    조직장이면 직위와 관계없이 리드. 아니면 구성원 정보의 '직위'로 그룹을 정합니다.
@@ -820,6 +820,7 @@ function projSum(q){ const ps=(q?.projects||[]).filter(x=>String(x.name||'').tri
 /* 하한·목표·도전: 평가지에 적은 값 → 연결한 목표 → 지표의 기본값 순서로 씁니다. 기본값이 '목표 대비 %'이면 목표에 곱합니다. */
 function goalLink(m,t,c){ if(!t||!c) return null; return S.goals.find(g=>g.metricId===m.id&&g.ownerId===t.id&&(!g.cycleId||g.cycleId===c.id))||null; }
 function bandOf(m,q,t,c){
+  if(m.wk&&t&&c) return wkBand(m,q,t,c);
   if(m.src==='mfRev'&&t&&c&&!isLead(t)&&num(q?.target)==null) return revMemberBand(c,t,m);
   if(m.src==='mfMgn'&&t&&c&&num(q?.target)==null) return mgnBand(c,t,m,q);   /* 수익률: 팀장 → 팀 수익률 목표, 팀원 → 승인된 분배 또는 팀 수익률 */   /* 팀원: 개인 목표 없음 → 팀 목표 × 기대 몫 */
   const k=mfScale(m,t), sc=v=>num(v)==null?null:num(v)*k;   /* 팀장의 프로젝트 수행 건수는 기본값 × 팀 인원 */
@@ -841,6 +842,7 @@ function bandScore(b,a,m){
 }
 /* 자동 집계: 디자인 협업 기록이나 연결한 목표에서 실적을 가져옵니다 */
 function autoVal(m,t,scope,c){
+  if(m.wk) return wkVal(m,t,c);
   if(m.src==='mf') return scope==='person'?mfCount(c,t):null;
   if(m.src==='mfRev'){ if(scope!=='person') return null; if(revMode(c)==='team'&&t&&!isLead(t)){ const L=revShare(c,t)?.lead; if(L) return {...revSum(c,L),shared:true,lead:L,own:revSum(c,t)}; } return revSum(c,t); }
   if(m.src==='mfMgn') return scope==='person'?mgnSum(c,t):null;
@@ -856,7 +858,7 @@ function scoreEval(ev,scope,cyc,t){
     const w=+m.weight||0;
     if(m.kind==='quant'){
       const q=ev?.quant?.[m.id]||{};
-      const pj=m.src==='proj'?projSum(q):null, au=pj==null&&(ev||m.src==='mfRev'||m.src==='mfMgn')?autoVal(m,t,scope,cyc):null, man=pj??num(q.actual);   /* 자동 값은 평가지가 있을 때만 씁니다. 단, MARPLE WORKS 매출 · 수익률은 평가지 없이도 자동 계산(달성률을 바로 봄) */
+      const pj=m.src==='proj'?projSum(q):null, au=pj==null&&(ev||m.wk||m.src==='mfRev'||m.src==='mfMgn')?autoVal(m,t,scope,cyc):null, man=pj??num(q.actual);   /* 자동 값은 평가지가 있을 때만 씁니다. 단, MARPLE WORKS 매출 · 수익률은 평가지 없이도 자동 계산(달성률을 바로 봄) */
       if(man==null&&m.src&&m.src!=='mf'&&m.src!=='mfRev'&&au&&!au.n){ items[m.id]={na:1,auto:au}; continue; }   /* 기간 안에 기록이 없으면 평가에서 뺍니다 */
       count++;
       const a=man??au?.v??null, b=bandOf(m,q,t,cyc), s=bandScore(b,a,m);
@@ -1396,7 +1398,7 @@ function pvDraft(c,st,p){ const id=revId(c,st,p.id);
   return PV[id]; }
 
 /* 목표 수립: 조직장은 팀의 행사 매출 · 행사 수익률. 매출 배분 지표를 쓰는 팀원은 개인 정량 목표를 정하지 않고 팀 목표의 기대 몫을 봅니다 */
-const revUsed = (c,ps)=>!!c&&ps.some(x=>cycMetrics(c,'person',x).some(m=>m.src==='mfRev'));
+const revUsed = (c,ps)=>!!c&&ps.some(x=>cycMetrics(c,'person',x).some(m=>m.src==='mfRev'||m.wk==='rev'));
 function revTeamGoalHTML(c,L,tm){ const y=cYear(c), o=S.orgs.find(x=>x.lead===L.id), a=o?allocOf(y,o.id):null, pj=by(S.metrics,'pj_rev')||{src:'mfRev'}, pm=by(S.metrics,'pj_mgn')||{src:'mfMgn'};
   return `<div class="sec"><h3>팀원 기준 <span>${a?.st==='승인'?'팀장 분배 · 승인':a?.st?'분배 '+esc(a.st)+' · 승인 전에는 기본안':'기본안: 팀 목표 × 기대 몫'} · 분배와 승인은 목표 메뉴 ②</span></h3><div class="scroll"><table style="min-width:720px"><thead><tr><th>팀원</th><th class="r">기준 매출</th><th class="r">현재 인정 매출</th><th class="r">진행률</th><th class="r">기준 수익률</th><th class="r">현재 수익률</th></tr></thead><tbody>${tm.map(x=>{ const b=revMemberBand(c,x,pj), mb=mgnBand(c,x,pm,{}), cur=revSum(c,x)?.v??0, mc=mgnSum(c,x)?.v;
     return `<tr><td>${esc(x.name)} <small class="dim">${esc(x.rank||'')}</small></td><td class="r n">${b.tg!=null?revTx(b.tg):'<span class="dim">팀 목표 미정</span>'}<small class="dim" style="display:block">${bandNote(b,c)}</small></td><td class="r n">${revTx(cur)}</td><td class="r n">${b.tg?Math.round(cur/b.tg*100)+'%':'–'}</td><td class="r n">${mgnTx(mb.tg)}</td><td class="r n">${mgnTx(mc)}</td></tr>`; }).join('')}</tbody></table></div><p class="fine">기본안의 기대 몫 = 직위 가중 × 재직 기간 비율을 팀 전체(조직장 포함)로 나눈 값 · 직위 가중: ${esc(String(c?.revW??REV_W_DEF).trim()||'없음')} (나머지 직위 1). 하한 · 도전 = 매출 70% · 130%, 수익률 80% · 120%.</p></div>`; }
@@ -2072,7 +2074,7 @@ function openReview(st,pid,rid){
 
 /* 성과 평가지 */
 const nfx = v=>v==null?'':String(Math.round(v*100)/100);
-const srcLabel = m=>m.src&&DR_SRC[m.src]?'자동 집계 · '+DR_SRC[m.src][0]:'';
+const srcLabel = m=>m.wk?'완료보고에서 자동':m.src&&DR_SRC[m.src]?'자동 집계 · '+DR_SRC[m.src][0]:'';
 /* 평가지 옆에 띄우는 참고 자료: 직전 평가, 이번 기간 목표, 원온원 기록, 디자인 협업 */
 function evidence(c,p){
   const a=c.start||'', b=c.end||'9999-12-31';
@@ -2101,7 +2103,7 @@ function openEval(type,tid){
   const v2row=(m,it)=>{ const b=it?.band||bandOf(m,d.quant[m.id],t,cyc), au=it?.auto, gate=m.mode==='gate';
     const tags=[m.unit,'가중치 '+(+m.weight||0),gate?'감점형 · 최고 3점':'',m.dir==='down'?'낮을수록 좋음':'',srcLabel(m)].filter(Boolean).map(esc).join(' · ');
     const lk=lock, bTx=(m.src==='mfRev'||m.src==='mfMgn')&&(b.alloc||b.team||b.mgnSrc)?` · 기준: ${bandNote(b,cyc)} = ${m.src==='mfMgn'?mgnTx(b.tg):revTx(b.tg)}${b.team?` (${esc(b.team.lead.name)} 팀)`:''}`:m.src==='mfMgn'&&b.noMgn?' · <b>팀 수익률 목표가 아직 없습니다</b> → 목표 메뉴에서 넣으면 자동으로 채워집니다':m.src==='mfRev'&&b.noTeam?' · <b>팀 매출 목표가 아직 없습니다</b> → 목표 메뉴에서 팀 목표 금액을 넣으면 하한 · 목표 · 도전이 자동으로 채워집니다':m.src==='mfRev'&&isLead(t)&&b.tg==null?' · <b>팀 매출 목표가 아직 없습니다</b> → 목표 메뉴에서 넣으면 자동으로 채워집니다':'';
-    const aTx=m.src==='mfMgn'&&au?`수익률 = (발행액 − 원가) ÷ 발행액, 배분 % 가중 · 원가가 있는 프로젝트 ${au.n}건${au.miss?` · 원가 없는 ${au.miss}건 제외`:''}${au.rows.length?' · '+au.rows.slice(0,6).map(x=>`${esc(x.r.name)} ${mgnTx(pjMgn(x.r))}`).join(', '):''}${bTx}`:m.src==='mfRev'&&au?`매출 배분 · ${au.shared?`팀 공동: ${esc(au.lead.name)} 팀 합계 ${revTx(au.v)} (본인 ${revTx(au.own?.v)})`:au.n?`프로젝트 ${au.n}건 · 인정 매출 ${revTx(au.v)}`:`<b>MARPLE WORKS에서 이 사람이 담당자인 프로젝트가 없습니다</b> (${esc(cyc.start||'')} ~ ${esc(cyc.end||'')}) → 평가 관리의 "MARPLE WORKS에서 불러오기"`}${au.shared?'':au.team?` · 팀 합산: ${au.rows.map(x=>`${esc(x.p.name)} ${revTx(x.v)}`).join(', ')}`:au.rows[0]?.list.length?' · '+au.rows[0].list.map(x=>`${esc(x.r.name)} ${x.amt!=null?wonTx(x.amt):'발행액 없음'} × ${pctTx(x.m.share)}%`).join(', '):''}${au.noAmt?` · 발행액 없는 프로젝트 ${au.noAmt}건은 0으로 셈`:''}${it?.manual?' (직접 입력한 실적이 우선합니다)':''}${bTx}`:m.src==='mf'&&au?`MARPLE WORKS 프로젝트 ${au.n}건 · 계산서 발행액 규모 환산 ${nf(au.v)}건${au.team?` · 팀 합산: ${au.rows.map(x=>`${esc(x.p.name)} ${nf(mfSum(x.list))}`).join(', ')}`:au.rows[0]?.list.length?' · '+au.rows[0].list.map(x=>`${esc(x.r.name)} ×${x.w}${x.share!==100?` · ${x.share}%`:''}`).join(', '):''}${it?.manual?' (직접 입력한 실적이 우선합니다)':''}`:it?.na?'기간 안에 기록이 없어 평가에서 뺍니다':au?(au.goal?`연결한 목표 "${esc(au.goal.title)}" 현재값 ${nf(au.v)}`:`자동 집계 ${nf(au.v)}${esc(m.unit||'')} · ${au.n}건 기준${it?.manual?' (직접 입력한 실적이 우선합니다)':''}`):'';
+    const aTx=m.wk?wkNote(m,t,cyc,it,b):m.src==='mfMgn'&&au?`수익률 = (발행액 − 원가) ÷ 발행액, 배분 % 가중 · 원가가 있는 프로젝트 ${au.n}건${au.miss?` · 원가 없는 ${au.miss}건 제외`:''}${au.rows.length?' · '+au.rows.slice(0,6).map(x=>`${esc(x.r.name)} ${mgnTx(pjMgn(x.r))}`).join(', '):''}${bTx}`:m.src==='mfRev'&&au?`매출 배분 · ${au.shared?`팀 공동: ${esc(au.lead.name)} 팀 합계 ${revTx(au.v)} (본인 ${revTx(au.own?.v)})`:au.n?`프로젝트 ${au.n}건 · 인정 매출 ${revTx(au.v)}`:`<b>MARPLE WORKS에서 이 사람이 담당자인 프로젝트가 없습니다</b> (${esc(cyc.start||'')} ~ ${esc(cyc.end||'')}) → 평가 관리의 "MARPLE WORKS에서 불러오기"`}${au.shared?'':au.team?` · 팀 합산: ${au.rows.map(x=>`${esc(x.p.name)} ${revTx(x.v)}`).join(', ')}`:au.rows[0]?.list.length?' · '+au.rows[0].list.map(x=>`${esc(x.r.name)} ${x.amt!=null?wonTx(x.amt):'발행액 없음'} × ${pctTx(x.m.share)}%`).join(', '):''}${au.noAmt?` · 발행액 없는 프로젝트 ${au.noAmt}건은 0으로 셈`:''}${it?.manual?' (직접 입력한 실적이 우선합니다)':''}${bTx}`:m.src==='mf'&&au?`MARPLE WORKS 프로젝트 ${au.n}건 · 계산서 발행액 규모 환산 ${nf(au.v)}건${au.team?` · 팀 합산: ${au.rows.map(x=>`${esc(x.p.name)} ${nf(mfSum(x.list))}`).join(', ')}`:au.rows[0]?.list.length?' · '+au.rows[0].list.map(x=>`${esc(x.r.name)} ×${x.w}${x.share!==100?` · ${x.share}%`:''}`).join(', '):''}${it?.manual?' (직접 입력한 실적이 우선합니다)':''}`:it?.na?'기간 안에 기록이 없어 평가에서 뺍니다':au?(au.goal?`연결한 목표 "${esc(au.goal.title)}" 현재값 ${nf(au.v)}`:`자동 집계 ${nf(au.v)}${esc(m.unit||'')} · ${au.n}건 기준${it?.manual?' (직접 입력한 실적이 우선합니다)':''}`):'';
     const pjc=m.src==='proj';
     return `<div class="qrow q5"><div><b>${esc(m.name)}</b><small>${tags}</small></div>${inp(m,'lo',nfx(b.lo),lk)}${inp(m,'target',nfx(b.tg),lk)}${gate?'<span class="dim" style="text-align:center">–</span>':inp(m,'hi',nfx(b.hi),lk)}${pjc?`<output id="pjs_${m.id}" style="text-align:right">${projSum(d.quant[m.id])??'–'}</output>`:inp(m,'actual',au&&au.v!=null?nfx(au.v):'')}<output id="r_${m.id}">${it?.na?'제외':it?.score==null?'–':it.score.toFixed(1)}</output>${aTx?`<small class="qa" id="qa_${m.id}">${aTx}</small>`:''}${pjc?`<div class="qa" id="pj_${m.id}">${pjHTML(m)}</div>`:''}</div>`; };
   const pjHTML=m=>{ const ps=d.quant[m.id]?.projects||[]; return `<div class="pjl">${ps.map((x,i)=>`<div class="pjr"><input id="pjn_${m.id}_${i}" data-pj="${m.id}" data-i="${i}" data-f="name" value="${esc(x.name||'')}" placeholder="프로젝트(행사) 이름" aria-label="프로젝트 이름"><select id="pjs_${m.id}_${i}" data-pj="${m.id}" data-i="${i}" data-f="share" aria-label="참여 비중">${PJ_SHARE.map(([v,l])=>`<option value="${v}"${+x.share===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn sm ghost" data-pjdel="${m.id}" data-i="${i}">빼기</button></div>`).join('')}<button type="button" class="btn sm" data-pjadd="${m.id}">+ 프로젝트 추가</button> <small class="dim">가중 건수 = 참여 비중의 합 (주담당 1건, 공동 0.5건 …)</small></div>`; };
@@ -2119,7 +2121,7 @@ function openEval(type,tid){
       <label class="fld"><span>개선점</span><textarea id="ev_improve" rows="2" data-tx="improve">${esc(d.improve||'')}</textarea></label>
       <label class="fld"><span>다음 주기 목표</span><textarea id="ev_next" rows="2" data-tx="next">${esc(d.next||'')}</textarea></label></div></div>
     <p class="err" id="evErr" hidden></p>
-  </div><footer><small class="dim">${ex?.updatedAt?'마지막 저장 '+esc(ex.updatedAt):''}${qn.some(m=>m.src&&m.src!=='proj')?' · 자동 집계 값은 확정할 때 고정됩니다':''}</small><span class="sp"></span><button class="btn ghost" data-act="close">닫기</button><button class="btn" data-save="draft">임시 저장</button><button class="btn primary" data-save="done">확정</button></footer></div>`,true);
+  </div><footer><small class="dim">${ex?.updatedAt?'마지막 저장 '+esc(ex.updatedAt):''}${qn.some(m=>m.wk||(m.src&&m.src!=='proj'))?' · 자동 집계 값은 확정할 때 고정됩니다':''}</small><span class="sp"></span><button class="btn ghost" data-act="close">닫기</button><button class="btn" data-save="draft">임시 저장</button><button class="btn primary" data-save="done">확정</button></footer></div>`,true);
   const refresh=()=>{ $('#evSum').innerHTML=sumHTML();
     const s=scoreEval(d,type,cyc,t);
     qn.forEach(m=>{ const it=s.items[m.id], o=$('#r_'+m.id); if(o) o.textContent=it?.na?'제외':it?.score==null?'–':it.score.toFixed(1);
@@ -2156,7 +2158,7 @@ function wSums(){ return evalGroups().flatMap(g=>[[g.label+' 정량',g.q,g.ms.so
 const isDesG = g=>/디자인/.test(String(g.scope==='org'?g.t.grp||'':g.t.jobGroup||''));
 function mgTitle(g){ if(g.scope==='org') return isDesG(g)?'디자인 팀 점수 (조직 평가)':'AE 팀 점수 (조직 평가)'; const j=String(g.t.jobGroup||''), L=isLead(g.t);
   if(/웹디자인/.test(j)) return L?'웹디자인 리드':'웹 디자이너'; if(/디자인/.test(j)) return L?'디자인 리드 (본부장)':'그래픽 디자이너'; return L?'AE 리드 (팀장 · 본부장)':'AE 팀원'+(j&&j!=='기획'?' · '+j:''); }
-const mgSrc = m=>m.kind==='qual'?'평가자 5점':m.src==='mfRev'?'자동 · 매출 배분':m.src==='mfMgn'?'자동 · 수익률':m.src==='mf'?'자동 · MARPLE WORKS':m.src&&DR_SRC[m.src]?'자동 · 디자인 메일':m.src==='proj'?'평가지 입력':goalsFor(m).length?'목표 연결':'평가자 입력';
+const mgSrc = m=>m.kind==='qual'?'평가자 5점':useWorks()&&wkOf(m)?'자동 · 승인된 완료보고':m.src==='mfRev'?'자동 · 매출 배분':m.src==='mfMgn'?'자동 · 수익률':m.src==='mf'?'자동 · MARPLE WORKS':m.src&&DR_SRC[m.src]?'자동 · 디자인 메일':m.src==='proj'?'평가지 입력':goalsFor(m).length?'목표 연결':'평가자 입력';
 const MG_Q='#3b6fd8', MG_L='#e0912f';
 function mgCard(g,c){
   const ms=cycMetrics(c,g.scope,g.t); if(!ms.length) return '';
@@ -2214,7 +2216,7 @@ function metricForm(m){ formModal({title:m?'지표 수정':'지표 추가',value
   {k:'mode',label:'채점 방식 (정량만)',type:'select',options:[['band','구간형: 하한 1 · 목표 3 · 도전 5점'],['gate','감점형: 기준 지키면 3점, 어기면 감점']],half:1},{k:'dir',label:'방향 (정량만)',type:'select',options:[['up','높을수록 좋음'],['down','낮을수록 좋음']],half:1},
   {k:'unit',label:'단위 (정량만)',half:1,hint:'예: 천만원, %, 건, 점'},{k:'rel',label:'기본 기준 방식',type:'select',options:[['','절대값'],['on','하한·도전을 목표 대비 %로']],half:1},
   {k:'lo',label:'기본 하한 (1점)',type:'number',half:1,hint:'목표 대비 %이면 예: 80'},{k:'tg',label:'기본 목표 (3점)',type:'number',half:1,hint:'사람마다 다르면 비워 두고 평가지에서 입력'},
-  {k:'hi',label:'기본 도전 (5점, 구간형만)',type:'number',half:1,hint:'목표 대비 %이면 예: 120'},{k:'src',label:'실적 출처',type:'select',options:[['','직접 입력 (또는 목표 연결)'],['proj','담당 프로젝트 · 평가지에서 프로젝트와 참여 비중 입력'],['mf','MARPLE WORKS 프로젝트 · 담당자로 올라온 건수 (팀장은 팀 합산)'],['mfRev','매출 배분 · 계산서 발행액 × 팀장이 정한 배분 % (천만 원 · 팀장은 팀 합산)'],...Object.entries(DR_SRC).map(([k,v])=>[k,'디자인 협업 · '+v[0]])],half:1}],
+  {k:'hi',label:'기본 도전 (5점, 구간형만)',type:'number',half:1,hint:'목표 대비 %이면 예: 120'},{k:'src',label:'실적 출처',type:'select',options:[['','직접 입력 (또는 목표 연결)'],['proj','담당 프로젝트 · 평가지에서 프로젝트와 참여 비중 입력'],['mf','MARPLE WORKS 프로젝트 · 담당자로 올라온 건수 (팀장은 팀 합산)'],['mfRev','매출 배분 · 계산서 발행액 × 팀장이 정한 배분 % (천만 원 · 팀장은 팀 합산)'],['mfMgn','수익률 · 배분 %로 가중 (팀장은 팀 합산)'],...Object.entries(DR_SRC).map(([k,v])=>[k,'디자인 협업 · '+v[0]])],half:1}],
   onSave:v=>{ const act=v.active!=='off'; const o={...strip(m||{}),...v,weight:v.weight===''?0:v.weight,active:act}; return put('metrics',m?.id||('m'+uid()),o); },
   onDelete:m?async()=>{ const used=S.evals.some(e=>e.quant?.[m.id]||e.qual?.[m.id])||S.cycles.some(c=>c.ms?.[m.id]!=null); if(used){toast('이미 평가에 쓰인 지표입니다. 삭제 대신 미사용으로 바꾸세요.',1);throw 0;} await del('metrics',m.id); }:null}); }
 
@@ -2439,7 +2441,7 @@ function vGoal(){
       <p class="fine">현재 인정 매출 = 팀원들의 (계산서 발행액 × 팀장이 정한 배분 %) 합계 · 현재 수익률 = (발행액 − 원가) ÷ 발행액, 배분 % 가중 · ${c?esc(c.name):'평가'} 기간 기준. 중간 평가는 매출 목표의 6/12를 기준으로 달성률을 봅니다.</p>
       ${ro?'':'<div style="text-align:right;margin-top:8px"><button class="btn primary" data-act="gtSave">팀 목표 저장</button></div>'}`; }
   h+='</section>';
-  h+=`<section class="panel"><h2>② ${y}년 팀원별 기대 매출 · 수익률 분배 <small>승인 전에는 기본안(팀 목표 × 기대 몫, 팀 수익률)으로 계산</small></h2>${teams.map(t=>allocHTML(y,c,t)).join('')||'<p class="dim">팀이 없습니다.</p>'}</section>`;
+  h+=`<section class="panel"><h2>② ${y}년 팀원별 기대 매출 · 수익률 분배 <small>승인 전에는 기본안(팀 목표 × 기대 몫, 팀 수익률)으로 계산</small></h2>${teams.length?`<p class="fine">기대 몫은 참고용 기본값입니다. 직위 가중(${esc(c?.revW??REV_W_DEF)}, 그 밖의 직위 1) × 올해 재직 기간을 팀 전체(팀장 포함)의 합으로 나눈 비율입니다. 기대 매출을 적고 승인하면 기대 몫은 쓰지 않고 적은 금액이 평가 목표가 됩니다.</p>`:''}${teams.map(t=>allocHTML(y,c,t)).join('')||'<p class="dim">팀이 없습니다.</p>'}</section>`;
   const oi=p=>{ const i=S.orgs.findIndex(o=>o.id===p.orgId); return i<0?999:i; }, ps=activePeople().filter(p=>p.wapr!=='ceo'&&inS(p)).sort((a,b)=>oi(a)-oi(b)||(by(S.orgs,b.orgId)?.lead===b.id)-(by(S.orgs,a.orgId)?.lead===a.id)||a.name.localeCompare(b.name));
   const cell=l=>{ const t=(l||[]).map(x=>String(x.text||'').trim()).filter(Boolean); return t.length?`${esc(t[0].length>22?t[0].slice(0,22)+'…':t[0])}${t.length>1?` <small class="dim">외 ${t.length-1}</small>`:''}`:'<span class="dim">–</span>'; };
   h+=`<section class="panel"><h2>③ ${y}년 구성원별 반기 목표 · 보완점 <small>상반기는 중간 평가, 하반기는 최종 평가에서 셀프 · 하향으로 매깁니다 · 대표 미팅은 중간 평가 후 기록</small></h2><div class="scroll"><table style="min-width:980px"><thead><tr><th>구성원</th><th>상반기 목표</th><th>상반기 보완점</th><th>하반기 목표</th><th>하반기 보완점</th><th>대표 미팅</th><th></th></tr></thead><tbody>${ps.map(p=>{ const pl=planOf(y,p.id), cm=pl?.ceoMeet;
@@ -2460,11 +2462,11 @@ const alCanEdit = L=>!ro&&(mtAdmin()||mtViewer()?.id===L?.id);
 const alCanOk = ()=>!ro&&(mtAdmin()||mtAll(mtViewer()));
 const AL_ST = {'':['미작성 · 기본안 적용',''],'승인 대기':['승인 대기','warn'],'승인':['팀장 승인','good'],'반려':['반려','bad']};
 function allocHTML(y,c,{o,L}){ const mem=teamOf(L).filter(x=>x.id!==L.id), a=allocOf(y,o.id), rows=a?.rows||{}, tg=teamGoal(y,o.id,'rev'), tm=teamGoal(y,o.id,'mgn'), st=a?.st||'', ed=alCanEdit(L), dis=ed?'':' disabled';
-  const sug=x=>{ const sh=c?revShare(c,x):null; return tg!=null&&sh?Math.round(tg*sh.share*10)/10:null; }, sum=mem.reduce((t,x)=>t+(num(rows[x.id]?.rev)||0),0);
+  const sug=x=>{ const sh=c?revShare(c,x,L):null; return tg!=null&&sh?Math.round(tg*sh.share*10)/10:null; }, sum=mem.reduce((t,x)=>t+(num(rows[x.id]?.rev)||0),0);
   const [sl,sc]=AL_ST[st]||AL_ST[''];
   let h=`<div class="sec"><h3>${esc(o.name)} <small class="dim">팀장 ${esc(L.name)} · 팀 목표 ${tg!=null?revTx(tg):'미정'} · 수익률 ${tm!=null?tm+'%':'미정'}</small> <span><span class="pill ${sc}">${sl}</span>${a?.apAt&&st==='승인'?` <small class="dim">${esc(a.apAt)}</small>`:''}${a?.reqAt&&st==='승인 대기'?` <small class="dim">요청 ${esc(a.reqAt)}</small>`:''}</span></h3>`;
   if(!mem.length) return h+'<p class="dim">팀원이 없습니다.</p></div>';
-  h+=`<div class="scroll"><table style="min-width:860px"><thead><tr><th>팀원</th><th class="r">기본안 (기대 몫)</th><th>기대 매출</th><th>기대 수익률</th><th class="r">현재 인정 매출</th><th class="r">현재 수익률</th></tr></thead><tbody>${mem.map(x=>{ const sh=c?revShare(c,x):null, r=rows[x.id]||{}, sg=sug(x);
+  h+=`<div class="scroll"><table style="min-width:860px"><thead><tr><th>팀원</th><th class="r">기본안 (기대 몫)</th><th>기대 매출</th><th>기대 수익률</th><th class="r">현재 인정 매출</th><th class="r">현재 수익률</th></tr></thead><tbody>${mem.map(x=>{ const sh=c?revShare(c,x,L):null, r=rows[x.id]||{}, sg=sug(x);
     return `<tr><td>${esc(x.name)} <small class="dim">${esc(x.rank||'')}</small></td><td class="r n">${sg!=null?revTx(sg):'–'}${sh?` <small class="dim">${pctTx(sh.share*100)}%</small>`:''}</td><td><input type="number" step="any" min="0" style="width:90px" data-ar="${o.id}:${x.id}" value="${esc(r.rev??'')}" placeholder="${sg??''}" aria-label="${esc(x.name)} 기대 매출"${dis}> <small>천만원</small></td><td><input type="number" step="any" style="width:70px" data-am="${o.id}:${x.id}" value="${esc(r.mgn??'')}" placeholder="${tm??''}" aria-label="${esc(x.name)} 기대 수익률"${dis}> <small>%</small></td><td class="r n">${c?revTx(revSum(c,x)?.v):'–'}</td><td class="r n">${c?mgnTx(mgnSum(c,x)?.v):'–'}</td></tr>`; }).join('')}
     <tr><td colspan="2"><b>팀원 합계</b></td><td class="n"><b>${revTx(sum)}</b>${tg!=null?` <small class="dim">/ 팀 목표 ${revTx(tg)} · 팀장 몫 ${revTx(tg-sum)}</small>`:''}</td><td colspan="3"></td></tr></tbody></table></div>`;
   if(st==='반려'&&a?.note) h+=`<p class="fine" style="color:var(--bad)">반려 사유: ${esc(a.note)}</p>`;
@@ -2472,7 +2474,7 @@ function allocHTML(y,c,{o,L}){ const mem=teamOf(L).filter(x=>x.id!==L.id), a=all
   return h+'</div>'; }
 function alFill(oid){ const y=pfYear(), c=pvCyc(y,'final'), tg=teamGoal(y,oid,'rev'), tm=teamGoal(y,oid,'mgn');
   if(tg==null){ toast('팀 매출 목표부터 저장하세요',1); return; }
-  for(const i of document.querySelectorAll(`[data-ar^="${oid}:"]`)){ const sh=c?revShare(c,by(S.people,i.dataset.ar.split(':')[1])):null; if(sh) i.value=Math.round(tg*sh.share*10)/10; }
+  for(const i of document.querySelectorAll(`[data-ar^="${oid}:"]`)){ const sh=c?revShare(c,by(S.people,i.dataset.ar.split(':')[1]),by(S.people,by(S.orgs,oid)?.lead)):null; if(sh) i.value=Math.round(tg*sh.share*10)/10; }
   if(tm!=null) for(const i of document.querySelectorAll(`[data-am^="${oid}:"]`)) i.value=tm;
   toast('기본안을 채웠습니다. 고친 뒤 분배 승인을 누르세요'); }
 async function alSave(oid,y){ y=+y; const o=by(S.orgs,oid), ex=allocOf(y,oid), rows={}, L0=by(S.people,o?.lead);
@@ -3258,7 +3260,7 @@ function pjAlloc(r){ if(r.fixed) return pjMem(r).map(m=>({pid:m.pid,raw:+m.share
   for(const m of sup){ m.sup=true; m.ap=supState(r,m); m.ok=m.ap.st==='승인'; }
   const sPct=sup.filter(m=>m.ok).reduce((a,m)=>a+m.raw/T*100,0), sk=sPct>SUP_CAP?SUP_CAP/sPct:1, mRaw=main.reduce((a,m)=>a+m.raw,0)||1, rest=100-sPct*sk;
   return [...main.map(m=>({...m,share:rest*m.raw/mRaw})),...sup.map(m=>({...m,share:m.ok?m.raw/T*100*sk:0}))]; }
-const revOn = c=>{ c=c||curCycle(); return S.metrics.some(m=>m.src==='mfRev'&&(c?.ms?c.ms[m.id]!=null:m.active!==false)); };
+const revOn = c=>{ c=c||curCycle(); return S.metrics.some(m=>(m.src==='mfRev'||(useWorks()&&wkOf(m)==='rev'))&&(c?.ms?c.ms[m.id]!=null:m.active!==false)); };
 function revFor(c,p){ const a=c?.start||'', b=c?.end||'9999-12-31';
   return pjList(c).filter(r=>{ const d=pjDate(r); return (!a||d>=a)&&d<=b; }).flatMap(r=>{ const m=pjAlloc(r).find(x=>x.pid===p.id); if(!m) return []; const amt=pjAmt(r); return [{r,m,amt,v:amt==null?0:amt*m.share/100/REV_UNIT}]; }); }
 /* 팀원 매출 목표: 개인 목표는 정하지 않습니다(팀원은 매출을 예측할 수 없음). 연초에 조직장이 '팀 매출 목표'만 정하고,
@@ -3270,14 +3272,17 @@ const revMode = c=>c?.revMode||'share';
 const REV_W_DEF = '사원 0.7, 대리 0.85, 과장 1';   /* 직위별 몫 가중 기본값. 적지 않은 직위(차장 · 팀장 등)는 1 */
 function revWt(c,p){ const m={}; for(const t of String(c?.revW??REV_W_DEF).split(/[,\n]/)){ const x=/^\s*(\S+)\s+([\d.]+)\s*$/.exec(t); if(x) m[x[1]]=+x[2]; } const r=String(p.rank||'').trim(); return m[r]??1; }
 function revFrac(c,p){ const a=c?.start, b=c?.end; if(!a||!b||!p.joined||p.joined<=a) return 1; if(p.joined>b) return 0; const d=x=>new Date(x+'T00:00:00').getTime(); return Math.max(0,Math.min(1,(d(b)-d(p.joined))/(d(b)-d(a)))); }
-function revShare(c,p){ const L=by(S.people,by(S.orgs,p.orgId)?.lead); if(!L||L.id===p.id||L.status==='퇴사') return null;
+function revShare(c,p,L0){ const L=L0||by(S.people,by(S.orgs,p.orgId)?.lead)||(c?.status==='마감'?null:orgUp(p.orgId).map(o=>by(S.people,o.lead)).find(x=>x&&x.id!==p.id&&x.status!=='퇴사')); if(!L||L.id===p.id||L.status==='퇴사') return null;
   const team=teamOf(L), f=x=>revWt(c,x)*revFrac(c,x), tot=team.reduce((a,x)=>a+f(x),0); return tot?{lead:L,share:f(p)/tot,team,f}:null; }
 function revGoalTg(c,t){ const o=S.orgs.find(x=>x.lead===t.id), y=String(c?.end||c?.start||'').slice(0,4); if(!o||!y) return null;
-  const v=teamGoal(y,o.id,'rev'); return v==null?null:v*perFrac(c); }
+  const v=teamGoal(y,o.id,'rev')??leadAlloc(c,t,'rev'); return v==null?null:v*perFrac(c); }
+/* 자기 팀 목표가 따로 없는 팀장은 상위 본부가 분배한 값을 씁니다 */
+function leadAlloc(c,t,k){ if(c?.status==='마감') return null; const al=allocFor(c,t); return al?.ok?num(al.r[k]):null; }
 function revMemberBand(c,p,m){ const al=allocFor(c,p); if(al?.ok&&num(al.r.rev)!=null){ const tg=num(al.r.rev)*perFrac(c); return {lo:tg*.7,tg,hi:tg*1.3,alloc:al}; }
   const sh=revShare(c,p), none={lo:null,tg:null,hi:null,noTeam:true};
-  if(!sh) return none; const tm=cycMetrics(c,'person',sh.lead).find(x=>x.src==='mfRev'); if(!tm) return {...none,lead:sh.lead};
+  if(!sh) return none; const tm=cycMetrics(c,'person',sh.lead).find(x=>x.src==='mfRev'||x.wk==='rev'); if(!tm) return {...none,lead:sh.lead};
   const tb=bandOf(tm,getEval(c,'person',sh.lead.id)?.quant?.[tm.id]||{},sh.lead,c); if(tb.tg==null) return {...none,lead:sh.lead};
+  if(tm.wk) for(const f of ['lo','tg','hi']) if(tb[f]!=null) tb[f]/=wkK(tm);
   const k=revMode(c)==='team'?1:sh.share, x=v=>v==null?null:v*k;
   return {lo:x(tb.lo),tg:x(tb.tg),hi:x(tb.hi),team:{lead:sh.lead,share:sh.share,band:tb,shared:revMode(c)==='team'},allocPend:al&&!al.ok?al.st:null}; }
 /* 평가 기간 비율: 연간 목표를 중간 평가(1~6월)에서는 기간만큼(6/12)만 봅니다 */
@@ -3293,9 +3298,13 @@ function mgnSum(c,p){ if(!p) return null; const team=isLead(p)?teamOf(p):[p], ro
 const teamGoal = (y,oid,k)=>{ const g=by(S.goals,`g${y}_${oid}_${k}`), v=num(g?.kTarget); return v==null?null:k==='rev'?(g.unit==='억원'?v*10:g.unit==='백만원'?v/10:v):v; };
 /* 팀원 분배: 팀장이 팀원별 기대 매출 · 수익률을 정해 분배 · 승인. 승인 전에는 기본안(팀 목표 × 기대 몫, 팀 수익률)을 씁니다 */
 const allocOf = (y,oid)=>by(S.goals,`ga${y}_${oid}`);
-function allocFor(c,p){ const o=by(S.orgs,p?.orgId); if(!o||!o.lead||o.lead===p.id) return null; const a=allocOf(cYear(c),o.id), r=a?.rows?.[p.id]; return a&&r?{a,r,ok:a.st==='승인',st:a.st||'작성 중'}:null; }
+/* 자기 조직부터 상위 조직까지 */
+function orgUp(oid){ const out=[]; let o=by(S.orgs,oid); while(o&&!out.includes(o)){ out.push(o); o=by(S.orgs,o.parent); } return out; }
+function allocFor(c,p){ if(c?.status!=='마감') for(const o of orgUp(p?.orgId)){ if(!o.lead||o.lead===p.id) continue; const a=allocOf(cYear(c),o.id), r=a?.rows?.[p.id]; if(r) return {a,r,ok:a.st==='승인',st:a.st||'작성 중'}; }
+  return allocFor0(c,p); }
+function allocFor0(c,p){ const o=by(S.orgs,p?.orgId); if(!o||!o.lead||o.lead===p.id) return null; const a=allocOf(cYear(c),o.id), r=a?.rows?.[p.id]; return a&&r?{a,r,ok:a.st==='승인',st:a.st||'작성 중'}:null; }
 function mgnBand(c,t,m,q){ const y=cYear(c); let tg=null, src='team';
-  if(isLead(t)){ const o=S.orgs.find(x=>x.lead===t.id); tg=o?teamGoal(y,o.id,'mgn'):null; }
+  if(isLead(t)){ const o=S.orgs.find(x=>x.lead===t.id); tg=o?teamGoal(y,o.id,'mgn')??leadAlloc(c,t,'mgn'):null; }
   else{ const al=allocFor(c,t); if(al?.ok&&num(al.r.mgn)!=null){ tg=num(al.r.mgn); src='alloc'; } else { const o=by(S.orgs,t.orgId); tg=o?teamGoal(y,o.id,'mgn'):null; if(al&&!al.ok) src='pend'; } }
   if(tg==null) return {lo:null,tg:null,hi:null,noMgn:true};
   const r=v=>num(v)==null?null:tg*num(v)/100;
@@ -4376,6 +4385,28 @@ function pfTeamGoals(me,y){
   return `<section class="panel"><h2>우리 팀원 목표 <small>${esc(orgName(me.orgId))}</small></h2>${L.map(p=>{ const g=pfGoal(p,y), pl=planOf(y,p.id), h2=tx(pl?.mGoals), gs=h2.length?h2:tx(pl?.goals);
     return `<div class="tg-row"><span class="pf-nm">${pfAv(p)}<span><b>${esc(p.name)}</b> <small>${esc(p.rank||p.title||'')}</small></span></span><span class="pf-goal">${g.pct==null?`<small>${esc(g.none?'매출 목표 없음':g.t)}</small>`:`${pfBar(g)}<b>${g.pct}%</b><small>${esc(g.t)}</small>`}</span><span>${gs.length?gs.map(esc).join('<br>'):'<span class="dim">적어 둔 목표가 없습니다</span>'}</span></div>`; }).join('')}</section>`;
 }
+
+/* '담당 행사 매출 · 수익률'처럼 실적을 손으로 적던 지표도 승인된 완료보고에서 자동으로 채웁니다.
+   평가지에 직접 적은 값이 우선하고, 목표를 따로 연결했거나 이미 마감한 평가는 그대로 둡니다. 값은 지표의 단위(백만원 등)로 바꿉니다 */
+const WK_UNIT = {'원':1,'만원':1e4,'백만원':1e6,'천만원':1e7,'억원':1e8,'억':1e8};
+const wkUnit = m=>WK_UNIT[String(m.unit||'').replace(/\s/g,'')]||0;
+function wkOf(m){ if(!m||m.src||m.scope!=='person'||m.kind!=='quant') return ''; const n=String(m.name||'').replace(/\s/g,'');
+  if(/^담당(행사|프로젝트)매출/.test(n)&&wkUnit(m)) return 'rev'; return /^담당(행사|프로젝트)(수익률|이익률)/.test(n)&&String(m.unit||'').trim()==='%'?'mgn':''; }
+const wkOn = (m,c,t)=>!useWorks()||c?.status==='마감'||num(goalLink(m,t,c)?.kCurrent)!=null?'':wkOf(m);
+const wkK = m=>m.wk==='rev'?REV_UNIT/wkUnit(m):1;
+function wkVal(m,t,c){ const a=m.wk==='rev'?revSum(c,t):mgnSum(c,t); return a?{...a,v:a.n&&a.v!=null?Math.round(a.v*wkK(m)*100)/100:null}:null; }
+/* 기준: 평가지에 적은 목표 → 연결한 목표 → 팀 목표 메뉴(팀장 = 팀 목표, 팀원 = 분배) → 지표 기본값 */
+function wkBand(m,q,t,c){ const k=wkK(m), own=num(q?.target)??num(goalLink(m,t,c)?.kTarget);
+  const au=own!=null?null:m.wk==='mgn'?mgnBand(c,t,{},{}).tg:isLead(t)?revGoalTg(c,t):revMemberBand(c,t,m).tg;
+  const tg=own??(au==null?null:Math.round(au*k*100)/100)??num(m.tg), pc=(v,d)=>tg==null?null:Math.round(tg*(m.rel==='on'&&num(v)!=null?num(v):d))/100, abs=v=>m.rel==='on'?null:num(v), w=m.wk==='rev'?30:20;
+  return {lo:num(q?.lo)??abs(m.lo)??pc(m.lo,100-w),tg,hi:m.mode==='gate'?null:num(q?.hi)??abs(m.hi)??pc(m.hi,100+w)}; }
+/* 이 사람(팀장은 팀)의 프로젝트 가운데 완료보고 승인을 기다리는 것 */
+const wkWait = (t,c)=>{ const n=new Set((isLead(t)?teamOf(t):[t]).map(x=>x.name)); return PJ_WAIT.filter(({p,d})=>n.has(p.manager)&&(!d||(d>=(c.start||'')&&d<=(c.end||'9999')))).length; };
+function wkNote(m,t,c,it,b){ const au=it?.auto||wkVal(m,t,c)||{n:0}, L=new Map(), w=wkWait(t,c);
+  for(const x of (au.rows||[]).flatMap(r=>r.list||[r])){ const r=x.r, o=L.get(r)||{r,s:0}; o.s+=x.m?x.m.share:x.share; L.set(r,o); }
+  const l=[...L.values()].filter(x=>x.s>0);
+  return [l.length?`승인된 완료보고 ${l.length}건${isLead(t)?' (팀 전체)':''}: `+l.slice(0,6).map(x=>`${esc(x.r.name)} ${m.wk==='rev'?pfEok(Math.round((pjAmt(x.r)||0)/1e5)/100):mgnTx(pjMgn(x.r))} × 기여도 ${pctTx(x.s)}%`).join(', ')+(l.length>6?' 외':''):'이 평가 기간에 승인된 완료보고가 없습니다',
+    w?`완료보고가 아직 승인되지 않은 프로젝트 ${w}건은 빠져 있습니다`:'', it?.manual?'<b>실적 칸에 적힌 값이 우선합니다</b>':'', b.tg==null?'<b>목표가 없습니다.</b> 목표·역량의 팀 목표에서 정하면 하한, 목표, 도전이 채워집니다':''].filter(Boolean).join(' · '); }
 /* ───────── 렌더와 이벤트 ───────── */
 const VIEWS={perf:vPerf,proj:vProj,cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vCompAll,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
 function render(){
