@@ -14,9 +14,17 @@ if(!pc&&!sessionStorage.getItem('marple_pc')&&(/Android|iPhone|iPod|Mobile/i.tes
 <link rel="preconnect" href="https://drive.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://lh3.googleusercontent.com">
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
+<script>
+// ════ 96차 — 엑셀 모듈은 화면이 뜬 뒤에 불러옴 ════
+(function () {
+  var U = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'], done = false;
+  window.mfExcel = function () { if (done) return; done = true; U.forEach(function (u) { var x = document.createElement('script'); x.src = u; x.async = false; document.head.appendChild(x); }); };
+  window.addEventListener('load', function () { setTimeout(window.mfExcel, 400); });
+  // 파일을 고르거나 끌어 오면 기다리지 않고 바로 불러옴
+  ['pointerdown', 'dragenter'].forEach(function (t) { document.addEventListener(t, function () { window.mfExcel(); }, { capture: true, once: true }); });
+})();
+</script>
 <style>
 :root {
   /* MARPLE VENUE 디자인 토큰 기준 (라이트) */
@@ -2084,6 +2092,7 @@ nav .nav-section.rn-old { display: none !important; }
   /* 페이지 여백 */
   @page { margin: 15mm; }
 }
+tbody.mf-late > tr:nth-child(n+61){display:none}
 </style>
 <style id="s87kv-style">
 #login-page #kv-login{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -3766,11 +3775,15 @@ function saveDB() {
 //  AUTH
 // ════════════════════════════════════════════
 function doLogin() {
-  if (typeof SB !== 'undefined' && SB && SB.state === 'loading' && Date.now() - (SB._bootAt || 0) < 8000) { showToast('서버에서 최신 데이터를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.'); return; }
+  if (typeof SB !== 'undefined' && SB && SB.state === 'loading' && Date.now() - (SB._bootAt || 0) < 8000) { // 96차 — 다시 누르지 않아도 데이터가 오면 이어서 로그인
+    if (!SB._wantLogin) { SB._wantLogin = true; showToast('처음 한 번 데이터를 받고 있어요. 다 받으면 바로 들어가요.'); sbWaiters.push(function () { SB._wantLogin = false; if (!currentUser) window.doLogin(); }); }
+    return;
+  }
   const id = document.getElementById('login-id').value.trim();
   const pw = document.getElementById('login-pw').value;
   const user = DB.users.find(u => u.id === id && u.pw === pw && u.status === 'active');
   if (!user) {
+    if (typeof SB !== 'undefined' && SB && SB._warmP && !SB._warmTry) { SB._warmTry = true; SB._warmP.then(function () { if (!currentUser) window.doLogin(); }); return; } // 방금 바뀐 비밀번호일 수 있으니 최신 계정으로 한 번 더
     document.getElementById('login-err').style.display = 'block';
     return;
   }
@@ -11911,7 +11924,8 @@ var bdUI = { view: 'table', group: 'week', q: '', who: '', status: '', project: 
 function bdEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function bdUid() { return 'k' + Math.random().toString(36).slice(2, 10); }
 function bdNow() { return new Date().toISOString(); }
-function bdStamp() { return new Date().toLocaleString('ko-KR', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+var bdStampF = new Intl.DateTimeFormat('ko-KR', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function bdStamp() { return bdStampF.format(new Date()); }
 function bdTasks() { if (!DB.tasks) DB.tasks = []; return DB.tasks; }
 function bdUser(id) { return DB.users.find(function (u) { return u.id === id; }); }
 function bdColor(id) { var h = 0; String(id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return BD_COLORS[h % BD_COLORS.length]; }
@@ -12089,6 +12103,11 @@ function bdTable(list) {
     '</section>';
   }).join('');
 }
+// 96차 — 줄마다 있는 프로젝트 목록은 누를 때 채움 (줄 수 × 프로젝트 수만큼 그리느라 느렸음)
+function bdPjFill(el) {
+  if (el.dataset.full) return; el.dataset.full = 1; var v = el.value;
+  el.innerHTML = '<option value="">—</option>' + DB.projects.map(function (x) { return '<option value="' + x.id + '">' + bdEsc(x.code || x.name) + '</option>'; }).join(''); el.value = v;
+}
 function bdRow(t) {
   var st = bdSt(t.status), pr = bdPr(t.priority), p = DB.projects.find(function (x) { return x.id === t.projectId; });
   var prog = bdProgress(t), cm = (t.comments || []).length, cl = t.checklist || [];
@@ -12105,7 +12124,7 @@ function bdRow(t) {
     '<td class="c-st"><button class="bd-pill" style="background:' + st.color + '" onclick="bdPickStatus(event,\'' + t.id + '\')">' + st.label + '</button></td>' +
     '<td class="c-pr"><button class="bd-pill' + (pr ? '' : ' empty') + '" style="background:' + (pr ? pr.color : 'transparent') + '" onclick="bdPickPri(event,\'' + t.id + '\')">' + (pr ? pr.label : '—') + '</button></td>' +
     '<td class="c-due"><div class="bd-dates' + (bdOverdue(t) ? ' late' : '') + '"><input type="date" value="' + bdEsc(t.start || '') + '" title="시작일" onchange="bdSet(\'' + t.id + '\',\'start\',this.value)"><span>~</span><input type="date" value="' + bdEsc(t.due || '') + '" title="마감일" onchange="bdSet(\'' + t.id + '\',\'due\',this.value)"></div></td>' +
-    '<td class="c-pj"><select class="bd-pj" onchange="bdSet(\'' + t.id + '\',\'projectId\',this.value)"><option value="">—</option>' + DB.projects.map(function (x) { return '<option value="' + x.id + '"' + (x.id === t.projectId ? ' selected' : '') + '>' + bdEsc(x.code || x.name) + '</option>'; }).join('') + '</select></td>' +
+    '<td class="c-pj"><select class="bd-pj" onpointerdown="bdPjFill(this)" onfocus="bdPjFill(this)" onchange="bdSet(\'' + t.id + '\',\'projectId\',this.value)"><option value="">—</option>' + (p ? '<option value="' + p.id + '" selected>' + bdEsc(p.code || p.name) + '</option>' : '') + '</select></td>' +
     '<td class="c-tg"><div class="bd-tags" onclick="bdPickTags(event,\'' + t.id + '\')">' + ((t.tags || []).length ? t.tags.map(bdTagChip).join('') : '<span class="bd-tag-empty">+</span>') + '</div></td>' +
     '<td class="c-tm">' + bdTimeCell(t) + '</td>' +
     '<td class="c-pg"><div class="bd-prog"><i style="width:' + prog + '%;background:' + (prog === 100 ? '#00c875' : '#007db8') + '"></i></div><span>' + prog + '%</span></td>' +
@@ -13632,7 +13651,95 @@ function sbFetch(path, opts) {
     return r;
   });
 }
-function sbSaveState() { try { localStorage.setItem(SB_STATE_KEY, JSON.stringify({ lastTs: SB.lastTs, hashes: SB.hashes })); } catch (e) {} }
+function sbSaveState() { sbCacheLater(); }
+// ════ 96차 — 빠른 시작 ════
+// · 이 PC에 남긴 데이터와 동기화 기록이 서로 맞으면 그 데이터로 바로 시작하고, 서버에서는 바뀐 것만 받음
+// · 데이터와 기록은 항상 같이 저장(따로 저장되면 옛 내용이 서버를 덮을 수 있음). 브라우저 저장 한도를 넘으면 IndexedDB로 옮김
+var SBC = { t: 0, idb: false, WHERE: 'marple_erp_where' };
+try { SBC.idb = localStorage.getItem(SBC.WHERE) === 'idb'; } catch (e) {}
+function sbIdb(mode, val) {
+  return new Promise(function (res, rej) {
+    var q = indexedDB.open('marple_erp', 1);
+    q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+    q.onerror = function () { rej(q.error); };
+    q.onsuccess = function () {
+      var d = q.result, tx = d.transaction('kv', mode === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), g = mode === 'get' ? st.get('snap') : st.put(val, 'snap');
+      tx.oncomplete = function () { d.close(); res(g.result); }; tx.onerror = tx.onabort = function () { d.close(); rej(tx.error); };
+    };
+  });
+}
+function sbCacheLater() { if (SBC.t) return; SBC.t = setTimeout(function () { if (window.requestIdleCallback) SBC.i = requestIdleCallback(sbCacheNow, { timeout: 1200 }); else sbCacheNow(); }, 120); }
+function sbCacheNow() {
+  clearTimeout(SBC.t); SBC.t = 0; if (SBC.i && window.cancelIdleCallback) cancelIdleCallback(SBC.i); SBC.i = 0;
+  var db = sbJSON(DB), st = JSON.stringify({ lastTs: SB.lastTs, hashes: SB.hashes }), base = JSON.stringify(sbDirtyBase());
+  if (!SBC.idb && db.length < 2500000) { // 너무 크면 HR·모바일 캐시 자리까지 차지하므로 큰 저장소로
+    try { localStorage.setItem('marple_erp_db', db); localStorage.setItem(SB_STATE_KEY, st); if (base === '{}') localStorage.removeItem(SB_DIRTY_BASE_KEY); else localStorage.setItem(SB_DIRTY_BASE_KEY, base); return; }
+    catch (e) { console.warn('이 PC 저장 한도를 넘어 큰 저장소로 옮겨요', e); try { localStorage.removeItem(SB_STATE_KEY); } catch (x) {} }
+  }
+  return sbIdb('put', { db: db, state: st, base: base, at: Date.now() }).then(function () {
+    if (SBC.idb) return; SBC.idb = true;
+    try { ['marple_erp_db', SB_STATE_KEY, SB_DIRTY_BASE_KEY].forEach(function (k) { localStorage.removeItem(k); }); localStorage.setItem(SBC.WHERE, 'idb'); } catch (e) {}
+  }).catch(function (e) { console.warn('local cache', e); });
+}
+window.addEventListener('pagehide', function () { if (SBC.t || SBC.i) sbCacheNow(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden && (SBC.t || SBC.i)) sbCacheNow(); });
+// 큰 저장소에 둔 데이터 꺼내기
+function sbIdbLoad() {
+  return sbIdb('get').then(function (o) {
+    if (!o || !o.db) return; var d = JSON.parse(o.db), st = JSON.parse(o.state || '{}');
+    Object.keys(d).forEach(function (k) { DB[k] = d[k]; }); SB.lastTs = st.lastTs || null; SB.hashes = st.hashes || {}; SBC.base = JSON.parse(o.base || '{}');
+  }).catch(function (e) { console.warn('큰 저장소', e); });
+}
+// 이 PC 데이터가 동기화 기록과 맞는지 보고, 맞으면 바로 시작
+function sbNoOrd(j) { return String(j).replace(/"__o":\d+,?/, ''); }
+function sbWarm() {
+  if (!SB.lastTs || !Object.keys(SB.hashes).length || !(DB.users || []).length) return false;
+  var docs = sbDocs(), dbase = sbLoadDirtyBase(), base = {}, dirty = 0, fresh = 0, bad = false;
+  Object.keys(SB.hashes).forEach(function (k) { var h = SB.hashes[k]; if (h === 'LOCAL' || (h !== 'DEL' && !docs[k] && k.indexOf('_kind|') !== 0)) bad = true; });
+  if (bad) return false;
+  Object.keys(docs).forEach(function (k) {
+    var h = SB.hashes[k], j = docs[k].json;
+    if (!h || h === 'DEL') { fresh++; return; }
+    if (h === sbHash(j)) base[k] = j;
+    else if (dbase[k]) { base[k] = dbase[k]; if (sbNoOrd(dbase[k]) !== sbNoOrd(j)) dirty++; }
+    else bad = true;
+  });
+  if (bad || fresh > 100) return false;
+  SB.base = base; SB.kinds = SB.kinds || {};
+  Object.keys(SB.hashes).forEach(function (k) { if (k.indexOf('_kind|') === 0 && SB.hashes[k] !== 'DEL') SB.kinds[k.slice(6)] = 1; });
+  sbFixLists(); SB.on = true; SB.state = 'ok'; SB.warm = true; sbStatus();
+  SB._warmP = sbPoll(true).then(function () {
+    SB._warmP = null; if (SB.state !== 'ok' && SB.state !== 'saving') return;
+    sbCheckLogin(); if (dirty || fresh) sbTouch(); sbHydrate();
+    // 하루에 몇 번, 그리고 새로고침했을 때는 전체를 뒤에서 한 번 더 맞춰 봄
+    var last = 0, re = false; try { last = +localStorage.getItem('marple_full_at') || 0; re = performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (e) {}
+    if (re || Date.now() - last > 6 * 36e5) setTimeout(sbRecon, 5000);
+  });
+  return true;
+}
+// 받아 둔 데이터로 들어온 뒤, 계정이 꺼졌거나 비밀번호가 바뀌었으면 내보냄
+function sbCheckLogin() {
+  if (!currentUser || (typeof tvOnlyUser === 'function' && tvOnlyUser(currentUser))) return;
+  var u = DB.users.find(function (x) { return x.id === currentUser.id; }), s = typeof hrlTok === 'function' ? hrlTok() : null;
+  if (u && u.status === 'active' && !(s && s.id === u.id && hrlHash(u.pw) !== s.h)) return;
+  doLogout(); showToast('계정 정보가 바뀌었어요. 다시 로그인해 주세요.', 'error');
+}
+// 전체 맞춰 보기: 놓친 변경만 골라 반영. 받는 사이 바뀐 문서는 건드리지 않음
+function sbRecon() {
+  if (SB._recon || !SB.on || SB.state !== 'ok') return Promise.resolve();
+  SB._recon = true; var h0 = Object.assign({}, SB.hashes);
+  return sbFetchRows('', 30000).then(function (rows) {
+    SB._recon = false; if (!rows.some(function (x) { return !x.deleted; })) return 0;
+    try { localStorage.setItem('marple_full_at', String(Date.now())); } catch (e) {}
+    var seen = {}, diff = rows.filter(function (x) {
+      var k = x.coll + '|' + x.id, h = h0[k]; seen[k] = 1; if (SB.hashes[k] !== h) return false;
+      return x.deleted ? !!h && h !== 'DEL' : h !== sbHash(sbC(x.data));
+    });
+    var docs = sbDocs(), gone = Object.keys(h0).filter(function (k) { return !seen[k] && h0[k] !== 'DEL' && k.indexOf('_kind|') !== 0 && SB.hashes[k] === h0[k] && docs[k] && sbHash(docs[k].json) === h0[k]; });
+    if (gone.length <= Math.max(5, Object.keys(h0).length * 0.05)) gone.forEach(function (k) { var p = k.indexOf('|'); diff.push({ coll: k.slice(0, p), id: k.slice(p + 1), data: null, deleted: true, updated_at: '' }); });
+    if (diff.length) sbMergeRows(diff); return diff.length;
+  }).catch(function (e) { SB._recon = false; console.warn('전체 맞춤', e); });
+}
 function sbLoadState() { try { var s = JSON.parse(localStorage.getItem(SB_STATE_KEY) || 'null'); if (s) { SB.lastTs = s.lastTs; SB.hashes = s.hashes || {}; return true; } } catch (e) {} return false; }
 // 비교·업로드용 정규 직렬화 (키 정렬 → 서버 JSONB와 같은 결과), 첨부 위치가 있으면 dataUrl 제외
 function sbC(v) {
@@ -13681,7 +13788,7 @@ function sbGuardDeletes(rows) {
   if (!Object.keys(bad).length) return rows;
   console.warn('[동기화 보호] 한 번에 많은 삭제를 막았어요', bad);
   try { showToast('이 PC의 데이터가 서버와 어긋나 저장을 멈추고 서버 내용으로 다시 맞춰요', 'error'); } catch (e) {}
-  setTimeout(function () { SB.hashes = {}; SB.base = {}; sbBoot(); }, 300);
+  setTimeout(function () { SB.hashes = {}; SB.base = {}; sbBoot(true); }, 300);
   return rows.filter(function (r) { return !(r.deleted && bad[r.coll]); });
 }
 function sbDocs() {
@@ -13842,12 +13949,15 @@ function sbPlainSend(batch) {
 }
 // ── 받아오기 ──
 function sbFetchRows(filter) {
-  var all = [], off = 0, page = 1000, tmo = arguments[1];
-  var one = function () {
-    return sbFetch('/rest/v1/' + SB_TABLE + '?select=coll,id,data,deleted,updated_at&coll=not.like.chat_*' + (filter || '') + '&order=updated_at.asc,coll.asc,id.asc&limit=' + page + '&offset=' + off, { method: 'GET', timeout: tmo })
-      .then(function (r) { return r.json(); }).then(function (rows) { all = all.concat(rows); if (rows.length === page) { off += page; return one(); } return all; });
+  var all = [], page = 1000, tmo = arguments[1], wide = filter ? 1 : 3;
+  var get = function (off) {
+    return sbFetch('/rest/v1/' + SB_TABLE + '?select=coll,id,data,deleted,updated_at&coll=not.like.chat_*' + (filter || '') + '&order=updated_at.asc,coll.asc,id.asc&limit=' + page + '&offset=' + off, { method: 'GET', timeout: tmo }).then(function (r) { return r.json(); });
   };
-  return one();
+  var one = function (off) {
+    var ps = []; for (var i = 0; i < wide; i++) ps.push(get(off + i * page));
+    return Promise.all(ps).then(function (rs) { rs.forEach(function (x) { all = all.concat(x); }); return rs[rs.length - 1].length === page ? one(off + wide * page) : all; });
+  };
+  return one(0);
 }
 function sbStrip(d) { if (d && typeof d === 'object' && !Array.isArray(d)) { var o = Object.assign({}, d); var ord = o.__o; delete o.__o; return { v: o, o: ord }; } return { v: d, o: undefined }; }
 function sbInPlace(target, src) { Object.keys(target).forEach(function (k) { if (!(k in src)) delete target[k]; }); Object.assign(target, src); return target; }
@@ -13886,9 +13996,11 @@ function sbLocalDirty() {
   Object.keys(docs).forEach(function (k) { if (SB.hashes[k] !== sbHash(docs[k].json)) d[k] = docs[k]; });
   return d;
 }
-function sbBoot() {
-  sbLoadState();
-  SB.state = 'loading'; sbStatus();
+function sbBoot(full) {
+  if (SBC.idb && !SBC.read) { SBC.read = true; SB.state = 'loading'; SB._bootAt = Date.now(); sbStatus(); return sbIdbLoad().then(function () { return sbBoot(full); }); }
+  if (!SBC.idb) sbLoadState();
+  if (full !== true && sbWarm()) return sbReady();
+  SB.on = false; SB.state = 'loading'; sbStatus();
   var dirty = sbLocalDirty();
   SB._bootAt = Date.now();
   return sbFetchRows('', 8000).then(function (rows) {
@@ -13938,22 +14050,26 @@ function sbBoot() {
     sbHydrate();
     sbAfterRemote(true, true);
     if (dk.length) sbTouch();
-    sbStatus();
+    sbStatus(); try { localStorage.setItem('marple_full_at', String(Date.now())); } catch (e) {}
+    sbReady();
   }).catch(function (e) {
     console.warn('서버 연결 실패 — 이 PC 데이터로 계속', e);
     SB.on = true; SB.state = 'offline'; SB.lastErr = e.message || String(e); sbStatus();
-    setTimeout(sbRetryBoot, 15000);
+    setTimeout(sbRetryBoot, 15000); sbReady();
   });
 }
+// 데이터가 준비되면: 기다리던 로그인을 이어서 함
+var sbWaiters = [];
+function sbReady() { sbWaiters.splice(0).forEach(function (f) { try { f(); } catch (e) { console.warn(e); } }); }
 function sbKeepUrls(o) { var m = {}; sbWalkFiles(o, function (x) { if (x.fileRef && x.dataUrl) m[x.fileRef] = x.dataUrl; }); return m; }
 function sbRestoreUrls(o, m) { sbWalkFiles(o, function (x) { if (x.fileRef && !x.dataUrl && m[x.fileRef]) x.dataUrl = m[x.fileRef]; }); }
-function sbRetryBoot() { if (SB.state === 'offline' && !SB.lastTs && !Object.keys(SB.hashes).length) sbBoot(); else if (SB.state === 'offline') sbPoll(true); }
+function sbRetryBoot() { if (SB.state === 'offline' && !SB.lastTs && !Object.keys(SB.hashes).length) sbBoot(true); else if (SB.state === 'offline') sbPoll(true); }
 
 function sbPoll(force) {
   if (SB.state === 'empty') {
     if (Date.now() - (SB._lastEmpty || 0) < 10000) return; SB._lastEmpty = Date.now();
     sbFetch('/rest/v1/' + SB_TABLE + '?select=id&deleted=is.false&coll=not.like.chat_*&limit=1', { method: 'GET' }).then(function (r) { return r.json(); })
-      .then(function (rows) { if (rows.length && SB.state === 'empty') { var b = document.getElementById('sb-empty'); if (b) b.remove(); sbBoot(); } }).catch(function () {});
+      .then(function (rows) { if (rows.length && SB.state === 'empty') { var b = document.getElementById('sb-empty'); if (b) b.remove(); sbBoot(true); } }).catch(function () {});
     return;
   }
   if (!SB.on || SB.state === 'loading') return;
@@ -13963,6 +14079,11 @@ function sbPoll(force) {
     SB._polling = false; SB._pollP = null;
     if (SB.state === 'offline') { SB.state = 'ok'; sbTouch(); }
     if (!rows.length) { sbStatus(); return; }
+    sbMergeRows(rows);
+  }).catch(function (e) { SB._polling = false; SB._pollP = null; if (SB.state !== 'empty') { SB.state = 'offline'; SB.lastErr = e.message || String(e); sbStatus(); } throw e; });
+  return SB._pollP.catch(function () {});
+}
+function sbMergeRows(rows) {
     var docs = sbDocs(), w = sbVenueWin(), vd = w ? w.DB : sbVenueData(), erp = false, ven = false;
     rows.forEach(function (r) {
       var k = r.coll + '|' + r.id;
@@ -13992,8 +14113,6 @@ function sbPoll(force) {
     if (erp || ven) { sbCacheLocal(); sbHydrate(); sbAfterRemote(erp, ven); }
     if (SB._merged) { SB._merged = false; if (!SB.pushing) sbTouch(); }
     SB.lastOk = new Date(); sbStatus();
-  }).catch(function (e) { SB._polling = false; SB._pollP = null; if (SB.state !== 'empty') { SB.state = 'offline'; SB.lastErr = e.message || String(e); sbStatus(); } throw e; });
-  return SB._pollP.catch(function () {});
 }
 // 다른 사람이 바꾼 내용이 들어오면 연동 기능 재실행 + 화면 새로 그림
 function sbAfterRemote(erp, ven) {
@@ -14040,17 +14159,15 @@ function sbRefresh() {
 document.addEventListener('focusout', function () { if (SB.pendingRefresh) { clearTimeout(SB._rt); SB._rt = setTimeout(sbRefresh, 800); } });
 
 // ── 이 PC 캐시 (첨부 본문은 빼고 저장해 용량 절약) ──
-function sbCacheLocal() { try { localStorage.setItem('marple_erp_db', sbJSON(DB)); } catch (e) { console.warn('local cache', e); } sbSaveDirtyBase(); }
+function sbCacheLocal() { sbCacheLater(); }
 // 아직 서버에 못 올린 문서의 '기준본'(마지막으로 받은 서버 내용)을 남겨 둠 → 새로고침 뒤 올릴 때도 칸별로 합침 (52차)
 var SB_DIRTY_BASE_KEY = 'marple_sb_dirtybase_v1';
-function sbSaveDirtyBase() {
-  try {
-    if (!SB.on || !SB.base) return; var docs = sbDocs(), out = {}, n = 0;
-    Object.keys(docs).forEach(function (k) { var h = SB.hashes[k]; if (h && h !== 'LOCAL' && SB.base[k] && sbHash(docs[k].json) !== h) { out[k] = SB.base[k]; n++; } });
-    if (n) localStorage.setItem(SB_DIRTY_BASE_KEY, JSON.stringify(out)); else localStorage.removeItem(SB_DIRTY_BASE_KEY);
-  } catch (e) {}
+function sbDirtyBase() {
+  var out = {}; if (!SB.on || !SB.base) return out;
+  try { var docs = sbDocs(); Object.keys(docs).forEach(function (k) { var h = SB.hashes[k]; if (h && h !== 'LOCAL' && SB.base[k] && docs[k].json !== SB.base[k] && sbHash(docs[k].json) !== h) out[k] = SB.base[k]; }); } catch (e) {}
+  return out;
 }
-function sbLoadDirtyBase() { try { return JSON.parse(localStorage.getItem(SB_DIRTY_BASE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function sbLoadDirtyBase() { if (SBC.idb) return SBC.base || {}; try { return JSON.parse(localStorage.getItem(SB_DIRTY_BASE_KEY) || '{}') || {}; } catch (e) { return {}; } }
 function sbFieldMerge(L, B0, R) { // 내가 안 바꾼 칸은 서버 값, 내가 바꾼 칸은 내 값
   if (!L || !B0 || !R || typeof L !== 'object' || typeof R !== 'object' || Array.isArray(L)) return L;
   var M = {}; Object.keys(Object.assign({}, B0, L, R)).forEach(function (f) { var lv = sbC(L[f]), bv = sbC(B0[f]); M[f] = (lv === bv ? R[f] : L[f]); if (M[f] === undefined) delete M[f]; }); return M;
@@ -14136,12 +14253,12 @@ function bdSyncProjects() {
   if (bdPjBusy || !DB || !Array.isArray(DB.projects)) return false;
   bdPjBusy = true;
   try {
-    var tasks = bdTasks(), changed = false, alive = {};
+    var tasks = bdTasks(), changed = false, alive = {}, byId = new Map(); tasks.forEach(function (x) { if (x && !byId.has(x.id)) byId.set(x.id, x); });
     DB.projects.forEach(function (p) {
       if (!p || !p.id) return;
       var id = bdPjId(p); alive[id] = 1; alive['p:' + p.id] = 1;
-      var t = tasks.find(function (x) { return x.id === id; });
-      if (!t) { t = bdPjNew(p); tasks.push(t); t._ps = bdPjPSig(p); t._ts = bdPjTSig(t); changed = true; return; }
+      var t = byId.get(id);
+      if (!t) { t = bdPjNew(p); tasks.push(t); byId.set(id, t); t._ps = bdPjPSig(p); t._ts = bdPjTSig(t); changed = true; return; }
       var pc = bdPjPSig(p) !== t._ps, tc = bdPjTSig(t) !== t._ts;
       if (tc && !pc) {
         // 보드에서 고침 → 프로젝트에 반영
@@ -16430,11 +16547,15 @@ setInterval(function () { try { ntpTick(function (id) { clickNotif(id); }); if (
 //  (예전에 만든 페이먼트는 이미 요청된 것으로 봄)
 // ════════════════════════════════════════════
 function prIsDraft(pay) { return !!(pay && pay.draft); }
-function prOwnerOf(approval) {
-  var hit = null;
-  (DB.projects || []).some(function (p) { return (p.payments || []).concat(p.groupPayments || []).some(function (x) { if (x.approval === approval) { hit = x; return true; } }); });
-  return hit;
+// 96차 — 결재 줄마다 전체 프로젝트를 훑지 않게, 한 번 그리는 동안만 쓰는 색인
+var aprIdx = null;
+function aprIndex() {
+  if (aprIdx) return aprIdx;
+  var m = aprIdx = new Map(); Promise.resolve().then(function () { aprIdx = null; });
+  (DB.projects || []).forEach(function (p) { (p.payments || []).concat(p.groupPayments || []).forEach(function (x) { if (x && x.approval && !m.has(x.approval)) m.set(x.approval, { p: p, pay: x }); }); });
+  return m;
 }
+function prOwnerOf(approval) { var f = aprFindPay(approval); return f ? f.pay : null; }
 function prCreator(pay) { return (DB.users || []).find(function (u) { return u.name === pay.createdBy; }); }
 function prRoleUsers(role, pay, p) {
   var act = (DB.users || []).filter(function (u) { return u.status === 'active' && u.approvalRole === role; });
@@ -21435,11 +21556,18 @@ function mwhRecord(e) {
   try { (MWH.idx === 0 && !history.state ? history.replaceState : history.pushState).call(history, { mw: MWH.idx, e: e }, ''); } catch (x) {}
   mwhBtn();
 }
+// 96차 — 줄이 아주 많은 표는 위쪽을 먼저 보여 주고, 나머지는 바로 다음 순간에 이어서 그림
+function mfLate() {
+  var L = [].filter.call(document.querySelectorAll('.page.active tbody'), function (b) { return b.rows.length > 120; }); if (!L.length) return;
+  L.forEach(function (b) { b.classList.add('mf-late'); });
+  requestAnimationFrame(function () { setTimeout(function () { L.forEach(function (b) { b.classList.remove('mf-late'); }); }, 0); });
+}
 function mwhWrap(name, f) {
   var orig = window[name]; if (typeof orig !== 'function' || orig.__mwh) return;
   var w = function () {
     var outer = MWH.depth === 0; MWH.depth++;
     var r; try { r = orig.apply(this, arguments); } finally { MWH.depth--; }
+    if (outer && !MWH.replaying) mfLate();
     if (outer) { var e = f.apply(this, arguments); if (e) mwhRecord(e); }
     return r;
   };
@@ -23336,8 +23464,8 @@ function hrlOpen(path) {
     b.value = ''; a.value = currentUser ? '' : keep;
     return true;
   }
-  function watch() { t0 = Date.now(); var iv = setInterval(function () { if (auto()) clearInterval(iv); }, 300); }
-  watch();
+  function watch() { t0 = Date.now(); if (auto()) return; var iv = setInterval(function () { if (auto()) clearInterval(iv); }, 60); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
   // 다른 탭(HR 등)에서 로그인·로그아웃하면 따라감
   window.addEventListener('storage', function (e) {
     if (e.key !== HRL.KEY) return;

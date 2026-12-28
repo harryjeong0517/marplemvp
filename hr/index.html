@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MARPLE HR</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23009DDF%22/%3E%3Crect%20x%3D%229%22%20y%3D%2222%22%20width%3D%2246%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
 <style>
 /* MARPLE HR — MARPLE WORKS(MARPLE VENUE) 디자인 토큰 기준, 라이트 전용 */
 :root{
@@ -664,6 +664,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;backgrou
 .ex-tile dl{margin:0;border-top:1px solid var(--line2);padding-top:10px}.ex-tile dl>div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.ex-tile dt{color:var(--muted)}.ex-tile dd{margin:0;font-variant-numeric:tabular-nums}.ex-tile dd small{color:var(--muted)}
 .ex-nums b{white-space:nowrap}.ex-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.ex-nums>div{padding:4px 18px;border-left:1px solid var(--line2)}.ex-nums>div:first-child{border-left:0;padding-left:0}.ex-nums>div>span:not(.pf-bar){color:var(--text2);font-size:13.5px}
 @media (max-width:1240px){.ex-nums{grid-template-columns:1fr 1fr;gap:16px 0}.ex-nums>div:nth-child(odd){border-left:0;padding-left:0}}
+#failBar{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:90;display:flex;gap:10px;align-items:center;max-width:min(720px,calc(100vw - 32px));padding:12px 16px;border-radius:10px;background:#fff;color:#1c2430;border:1px solid #e2445c;box-shadow:0 8px 28px rgba(20,30,50,.18);font-size:14px}#failBar span{flex:1}#failBar button{white-space:nowrap}
 </style>
 </head>
 <body class="locked">
@@ -1051,9 +1052,21 @@ const gtag = g=>g?`<span class="g g-${g}">${g}</span>`:'<span class="dim">–</s
 let toastT=0;
 function toast(msg,bad){ const t=$('#toast'); t.textContent=msg; t.className=bad?'bad':''; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{t.hidden=true;},2600); }
 function failMsg(e){ return e?.message?'저장하지 못했습니다: '+e.message:'저장하지 못했습니다. 잠시 후 다시 시도하세요.'; }
-async function put(col,id,data){ if(ro){toast('보기 전용입니다. 관리자 로그인 후 수정할 수 있습니다.',1);throw new Error('ro');} if(!db){toast('저장소에 연결되지 않아 저장할 수 없습니다',1);throw new Error('nodb');} try{ await db.collection(col).doc(id).set(data); toast('저장했습니다'); }catch(e){ toast(failMsg(e),1); throw e; } }
-async function patch(col,id,data){ if(ro) return; if(!db){toast('저장소에 연결되지 않아 저장할 수 없습니다',1);return;} try{ await db.collection(col).doc(id).update(data); }catch(e){ toast(failMsg(e),1); } }
-async function del(col,id){ if(ro||!db) return; try{ await db.collection(col).doc(id).delete(); toast('삭제했습니다'); }catch(e){ toast('삭제하지 못했습니다. 잠시 후 다시 시도하세요.',1); throw e; } }
+/* 저장은 화면에 바로 반영하고, 시트에는 뒤에서 순서대로 보냅니다. 보내지 못하면 화면을 되돌리고 아래쪽에 '다시 저장'을 띄웁니다. */
+const FAILS=[];
+function failBar(){ let b=$('#failBar'); if(!FAILS.length){ b?.remove(); return; }
+  if(!b){ b=document.createElement('div'); b.id='failBar'; b.setAttribute('role','alert'); document.body.appendChild(b); }
+  b.innerHTML=`<span><b>저장하지 못한 내용이 ${FAILS.length}건 있습니다.</b> ${esc(FAILS[FAILS.length-1].err)}</span><button class="btn sm primary" data-act="failRetry">다시 저장</button><button class="btn sm" data-act="failDrop">버리기</button>`; }
+function bgSave(key,run,msg){
+  for(let i=FAILS.length;i--;) if(FAILS[i].key===key) FAILS.splice(i,1); failBar();
+  if(msg) toast('저장 중입니다…');
+  run().then(()=>{ if(msg) toast(msg); },e=>{ const m=e?.message||'잠시 후 다시 시도하세요.'; FAILS.push({key,run,msg,err:m}); failBar(); toast('저장하지 못했습니다: '+m,1); });
+}
+function failRetry(){ FAILS.splice(0).forEach(f=>bgSave(f.key,f.run,f.msg||'저장했습니다')); }
+window.addEventListener('beforeunload',e=>{ if(pending||FAILS.length){ e.preventDefault(); e.returnValue=''; } });
+async function put(col,id,data){ if(ro){toast('보기 전용입니다. 관리자 로그인 후 수정할 수 있습니다.',1);throw new Error('ro');} if(!db){toast('저장소에 연결되지 않아 저장할 수 없습니다',1);throw new Error('nodb');} const d=clone(data); bgSave(col+'|'+id,()=>db.collection(col).doc(id).set(d),'저장했습니다'); }
+async function patch(col,id,data){ if(ro) return; if(!db){toast('저장소에 연결되지 않아 저장할 수 없습니다',1);return;} const d=clone(data); bgSave(col+'|'+id,()=>db.collection(col).doc(id).update(d)); }
+async function del(col,id){ if(ro||!db) return; bgSave(col+'|'+id,()=>db.collection(col).doc(id).delete(),'삭제했습니다'); }
 
 /* ───────── 저장소: 이 브라우저 + 구글 Apps Script(스프레드시트) ─────────
    MARPLE WORKS와 같은 방식입니다. 웹앱 URL로 JSON을 POST하고 {ok:true, …}를 받습니다.
@@ -1085,19 +1098,27 @@ function remote(body){ if(!gasUrl()) return Promise.resolve(null); pending++; ws
 function commit(){ saveLocal(); GM=new Map(); schedule(); }
 const mergeDeep=(a,b)=>{ for(const k in b){ const v=b[k]; if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])) mergeDeep(a[k],v); else a[k]=v; } return a; };
 /* 화면에 먼저 반영하고 시트에 씁니다. 시트 저장이 실패하면 화면을 되돌립니다. */
+let FIRST=null; const FQ=[];
+const fMerge=(prev,mine,theirs)=>{ if(!theirs) return mine; const o={...theirs}; for(const k of new Set([...Object.keys(mine),...Object.keys(prev||{})])) if(JSON.stringify(mine[k])!==JSON.stringify(prev?.[k])){ if(k in mine) o[k]=mine[k]; else delete o[k]; } return o; };
+function firstApply(){ for(const j of FQ){ const L=((j.col in RAW)?RAW:S)[j.col], i=L.findIndex(x=>x.id===j.id), t=i>=0?L[i]:null;
+    if(j.del){ if(i>=0) L.splice(i,1); j.prev=t; continue; }
+    j.item=fMerge(j.prev,j.item,t); j.prev=t; if(i>=0) L[i]=j.item; else L.push(j.item); }
+  if(FQ.length) derive(); }
+async function firstWait(j){ if(!FIRST) return j; FQ.push(j); const p=FIRST; pending++; try{ await p; }finally{ pending--; } if(loadState==='error') throw new Error(syncErr||'시트에 연결하지 못했습니다'); return j; }
 async function storeSet(col,item){
   const R=(col in RAW)?RAW:S; if(R===RAW) item=wkClean(col,item); if(col==='projects') item=pjClean(item);
   const i=R[col].findIndex(x=>x.id===item.id), prev=i>=0?R[col][i]:null;
   if(i>=0) R[col][i]=item; else R[col].push(item);
   if(R===RAW) derive(); else if(col==='projects') pjMerge(); commit();
-  try{ await remote({action:'upsert',sheet:col,item}); }
-  catch(e){ const k=R[col].findIndex(x=>x.id===item.id); if(k>=0){ if(prev) R[col][k]=prev; else R[col].splice(k,1); } if(R===RAW) derive(); commit(); throw e; }
+  const j={col,id:item.id,prev,item};
+  try{ await firstWait(j); await remote({action:'upsert',sheet:col,item:j.item}); }
+  catch(e){ const k=R[col].findIndex(x=>x===j.item); if(k>=0){ if(j.prev) R[col][k]=j.prev; else R[col].splice(k,1); } if(R===RAW) derive(); commit(); throw e; }
 }
 const db={collection:col=>({doc:id=>({
   set:d=>storeSet(col,{...clone(d),id}),
   update:d=>{ const cur=by(S[col],id)||((col in RAW)&&by(RAW[col],id)); return cur?storeSet(col,mergeDeep(clone(cur),clone(d))):Promise.reject(new Error('대상을 찾지 못했습니다')); },
   async delete(){ const R=(col in RAW)?RAW:S, i=R[col].findIndex(x=>x.id===id); if(i<0) return; const prev=R[col][i]; R[col].splice(i,1); if(R===RAW) derive(); commit();
-    try{ await remote({action:'delete',sheet:col,id}); }catch(e){ R[col].push(prev); if(R===RAW) derive(); commit(); throw e; } },
+    try{ await firstWait({col,id,prev,del:1}); await remote({action:'delete',sheet:col,id}); }catch(e){ if(!R[col].some(x=>x.id===id)) R[col].push(prev); if(R===RAW) derive(); commit(); throw e; } },
 })})};
 /* 전체 바꾸기: 예시 넣기 · 예시 지우기 · 처음 연결할 때 올리기 */
 async function replaceAll(data){
@@ -1109,14 +1130,19 @@ async function exLoad(el){ el.disabled=true; el.textContent='넣는 중…';
   try{ await replaceAll(JSON.parse($('#hrExample').textContent)); toast('예시 데이터를 넣었습니다'); }
   catch(e){ toast('넣지 못했습니다: '+e.message,1); if(el.isConnected){ el.disabled=false; el.textContent='예시 데이터 넣기'; } } }
 /* 시트에서 다시 읽기. 저장 중이거나 읽는 사이에 저장이 있었으면 화면 데이터는 그대로 둡니다. */
-async function syncAll(quiet){
+const cwKey=()=>[gasUrl(),CFG.key||'',ME?.id||''].join('|');
+let typed=false; document.addEventListener('input',e=>{ if(e.target.closest?.('#main')) typed=true; });
+const canPaint=()=>!dlg.open&&!typed;
+async function syncAll(quiet,first){
   if(!gasUrl()||!ME) return;
-  const seq=wseq; let changed=false;
-  try{ const j=await gasCall({action:'getAll'}), js=JSON.stringify(j.data||{});
-    changed=loadState!=='ready'||ro===!!j.canWrite; loadState='ready'; syncErr=''; setRo(!j.canWrite);
-    if(!pending&&seq===wseq&&js!==lastJson){ lastJson=js; adopt(j.data); saveLocal(); changed=true; }
-  }catch(e){ if(quiet&&loadState==='ready') return; loadState='error'; syncErr=e.message; setRo(true); changed=true; }
-  if(changed&&!(quiet&&dlg.open)) render();
+  if(FIRST&&!first) return FIRST;
+  const seq=wseq, p0=pending; let changed=false;
+  try{ const j=await gasCall({action:'getAll'}), js=JSON.stringify(j.data||{}), w=!!j.canWrite;
+    changed=loadState!=='ready'||ro===w; loadState='ready'; syncErr=''; setRo(!w);
+    if(CFG.cw?.k!==cwKey()||CFG.cw.w!==w){ CFG.cw={k:cwKey(),w}; saveCfg(); }
+    if(first||(!p0&&!pending&&seq===wseq&&js!==lastJson)){ const same=first&&!FQ.length&&js===JSON.stringify(snapshot()); lastJson=js; if(!same){ adopt(j.data); if(first) firstApply(); saveLocal(); changed=true; } }
+  }catch(e){ if(quiet&&loadState==='ready'&&!first) return; loadState='error'; syncErr=e.message; setRo(true); changed=true; }
+  if(changed&&(first?canPaint():!(quiet&&!canPaint()))) render();
 }
 
 /* ───────── 사이드바 ───────── */
@@ -2580,7 +2606,7 @@ const dur = m=>{ m=Math.round(m||0); return Math.floor(m/60)+'시간'+(m%60?' '+
 const netMin = d=>{ const s=tmin(d?.s), e=tmin(d?.e); return s==null||e==null||e<=s?0:Math.max(0,e-s-(+d.r||0)); };
 const offOn = (pid,iso)=>S.leaves.find(l=>l.personId===pid&&l.status==='승인'&&l.start<=iso&&(l.end||l.start)>=iso);
 const sumBy = (a,f)=>a.reduce((x,y)=>x+(+f(y)||0),0);
-async function save(col,id,data){ if(ro) return false; if(!db){ toast('저장소에 연결되지 않아 저장할 수 없습니다',1); return false; } try{ await db.collection(col).doc(id).set(data); return true; }catch(e){ toast(failMsg(e),1); return false; } }
+async function save(col,id,data){ if(ro) return false; if(!db){ toast('저장소에 연결되지 않아 저장할 수 없습니다',1); return false; } const d=clone(data); bgSave(col+'|'+id,()=>db.collection(col).doc(id).set(d)); return true; }
 
 /* ───────── 화면: 할 일 · 인정 (홈 탭) ───────── */
 const homeTabs = ()=>{ const n=S.todos.filter(x=>!x.done).length; return ptabs('homeTab',[['','인사 현황'],['todo','할 일'+(n?' '+n:'')],['praise','인정']],ui.homeTab); };
@@ -3608,17 +3634,23 @@ async function wkRows(filter){ let all=[], off=0; for(let i=0;i<40;i++){ const r
 const WK_COLS=['users','teams','depts','calEvents','projects'];
 const wkSlimProject = p=>({id:p.id,name:p.name,code:p.code,client:p.client,manager:p.manager,team:p.team,createdBy:p.createdBy,members:p.members,status:p.status,eventStart:p.eventStart,eventEnd:p.eventEnd,eventPlace:p.eventPlace,startDate:p.startDate,endDate:p.endDate,doneReport:wkPjRep(p),...wkPjMoney(p)});
 function wkAdoptData(o){ for(const k of WK_COLS) WD[k]=Array.isArray(o?.[k])?o[k]:[]; WD.projects=WD.projects.map(wkSlimProject); }
+const wkSig=()=>JSON.stringify(WK_COLS.map(k=>WD[k]));
+/* 처음 쓰는 브라우저: 계정 목록이 오면 바로 로그인할 수 있게 합니다. 프로젝트는 뒤이어 들어옵니다. */
+let wkBooting=null;
+function wkReady(){ if(ME||document.activeElement===$('#hlBtn')) return; const t=wkTok(); if(t?.id) return; $('#hlErr').textContent=''; $('#hlBtn').disabled=false; }
 async function wkLoad(){
   try{
-    const rows=await wkRows(`coll=in.(${WK_COLS.join(',')})`), o={};
+    const pA=wkRows(`coll=in.(${WK_COLS.filter(k=>k!=='projects').join(',')})`), pB=wkRows('coll=eq.projects'); pB.catch(()=>{});
+    const ra=await pA; if(!WD.users.length&&ra.some(r=>r.coll==='users')){ WD.users=ra.filter(r=>r.coll==='users'&&r.data).map(r=>r.data); wkReady(); }
+    const rows=ra.concat(await pB), o={}, was=wkSig();
     WK_COLS.forEach(k=>o[k]=[]);
     rows.map(r=>({c:r.coll,v:r.data})).sort((a,b)=>(+a.v?.__o||0)-(+b.v?.__o||0)).forEach(({c,v})=>{ if(v&&typeof v==='object'){ const x={...v}; delete x.__o; o[c].push(x); } });
     const empty=WK_COLS.filter(k=>!o[k].length);
     if(empty.length){ try{ (await wkRows(`coll=eq._kv&id=in.(${empty.join(',')})`)).forEach(r=>{ if(Array.isArray(r.data)) o[r.id]=r.data; }); }catch(_){} }
-    wkAdoptData(o); WD.at=Date.now(); WD.state='ok'; WD.err='';
-    try{ localStorage.setItem(WK.CACHE,JSON.stringify({at:WD.at,users:WD.users,teams:WD.teams,depts:WD.depts,calEvents:WD.calEvents,projects:WD.projects})); }catch(_){}
-  }catch(e){ WD.err=e.message||String(e); WD.state=WD.users.length?'stale':'off'; if(!WD.users.length) wkCache(); }
-  derive();
+    wkAdoptData(o); WD.at=Date.now(); WD.state='ok'; WD.err=''; const sig=wkSig(); WD.fresh=sig!==was;
+    if(WD.fresh) try{ localStorage.setItem(WK.CACHE,JSON.stringify({at:WD.at,users:WD.users,teams:WD.teams,depts:WD.depts,calEvents:WD.calEvents,projects:WD.projects})); }catch(_){}
+  }catch(e){ WD.fresh=true; WD.err=e.message||String(e); WD.state=WD.users.length?'stale':'off'; if(!WD.users.length) wkCache(); }
+  if(WD.fresh!==false) derive();
 }
 /* 서버에 못 닿을 때: 이 브라우저에 남은 WORKS 데이터 (HR이 받아 둔 것 → WORKS PC → WORKS 모바일 순) */
 function wkCache(){
@@ -3684,23 +3716,25 @@ async function wkSubmit(e){ e.preventDefault();
   if(!u){ $('#hlErr').textContent='아이디 또는 비밀번호가 맞지 않습니다. MARPLE WORKS와 같은 계정으로 로그인하세요.'; $('#hlPw').select(); return; }
   if(wkTv(u)){ $('#hlErr').textContent='캘린더 TV 전용 계정은 MARPLE HR을 열 수 없습니다.'; return; }
   try{ localStorage.setItem(WK.TOKEN,JSON.stringify({id:u.id,h:wkHash(u.pw)})); }catch(_){}
-  $('#hlPw').value=''; wkUse(u); await wkStart();
+  $('#hlPw').value=''; wkUse(u); if(WD.state==='none'&&wkBooting){ document.body.classList.add('wkwait'); $('#hrLogin').hidden=false; $('#hlBtn').disabled=true; $('#hlBtn').textContent='데이터 받는 중…'; ME=null; await wkBooting; document.body.classList.remove('wkwait'); $('#hlBtn').disabled=false; $('#hlBtn').textContent='로그인'; return; } await wkStart();
 }
 function wkLogout(){ try{ localStorage.removeItem(WK.TOKEN); }catch(_){} location.hash=''; wkShowLogin('로그아웃했습니다. MARPLE WORKS에서도 함께 로그아웃됩니다.'); }
 /* 로그인 뒤 시작: 시트 연결은 예전과 같습니다 */
 async function wkStart(){
-  route();
+  routeSet();
   if(!gasUrl()){ loadState='local'; setRo(false);
     if(CFG.test&&CFG.testSeed!==HR_BUILD){ try{ await replaceAll(JSON.parse($('#hrExample').textContent)); CFG.testSeed=HR_BUILD; saveCfg(); }catch(e){ toast('예시 데이터를 넣지 못했습니다: '+e.message,1); } }
     render(); return; }
-  loadState='loading'; setRo(true); render();
-  await syncAll();
+  const warm=countAll(snapshot())>0&&CFG.cw?.k===cwKey();
+  if(warm){ loadState='ready'; setRo(!CFG.cw.w); } else { loadState='loading'; setRo(true); }
+  FQ.length=0; FIRST=syncAll(false,true); render();
+  try{ await FIRST; }finally{ FIRST=null; FQ.length=0; }
 }
 /* 다른 탭에서 로그인 · 로그아웃하면 따라갑니다. 비밀번호가 바뀌거나 계정이 꺼지면 다시 로그인합니다. */
 window.addEventListener('storage',e=>{
   if(e.key===WK.TOKEN){ const u=wkFromToken(); if(!u&&ME) wkShowLogin('MARPLE WORKS에서 로그아웃되어 HR도 로그아웃했습니다.'); else if(u&&(!ME||ME.id!==u.id)){ wkUse(u); wkStart(); } return; }
 });
-async function wkRecheck(){ if(document.visibilityState!=='visible'||dlg.open) return; await wkLoad(); if(ME){ const u=wkFromToken(); if(!u&&WD.state==='ok'){ wkShowLogin('계정 정보가 바뀌어 다시 로그인해야 합니다.'); return; } if(u) ME=u; } if(ME) render(); }
+async function wkRecheck(){ if(document.visibilityState!=='visible'||dlg.open) return; await wkLoad(); if(ME){ const u=wkFromToken(); if(!u&&WD.state==='ok'){ wkShowLogin('계정 정보가 바뀌어 다시 로그인해야 합니다.'); return; } if(u) ME=u; } if(ME&&WD.fresh&&canPaint()) render(); }
 setInterval(wkRecheck,300000);
 /* WORKS 마플캘린더가 읽어 가는 HR 일정 (같은 브라우저에서 바로 반영) */
 function wkPublishCal(){ if(!useWorks()) return; try{ localStorage.setItem(WK.CAL,JSON.stringify({at:Date.now(),items:hrcItems(snapshot(),WD.users)})); }catch(_){} }
@@ -3938,11 +3972,17 @@ function aprChain(rec){ const a=rec.apr, c=aprCur(a), on=a.line.filter(s=>a.st[s
     const who=x?.name||(s.names.length===1?s.names[0]:s.names.length?s.names.join('·'):'');
     return `<span class="pill${cls}" title="${esc(x?.note||'')}">${s.label}${who?' '+esc(who):''}${x?.s==='ok'?' 승인':x?.s==='no'?' 반려':c&&c.role===s.role?' 차례':''}</span>`; }).join('<span class="dim"> → </span>'); }
 const isMine = (col,x)=>{ const m=hrMe(); return !!x&&(x.ownerWid===ME?.id||(!!m&&x[SELFC[col]?.own||'personId']===m.id)); };
+const SPEND=new Set();
 async function selfCall(action,body,okMsg){
   if(!gasUrl()){ toast('HR 시트가 연결되지 않아 저장할 수 없습니다',1); throw new Error('nogas'); }
   const t=wkTok(); if(!t){ toast('다시 로그인해 주세요',1); throw new Error('notok'); }
-  try{ const j=await remote({action,...body,works:{id:t.id,h:t.h}}); if(okMsg) toast(okMsg); await syncAll(true); render(); return j; }
-  catch(e){ toast(/알 수 없는 요청/.test(e.message||'')?'HR 시트(Apps Script)를 새 버전으로 다시 배포해야 이 기능을 쓸 수 있습니다. 관리자에게 알려 주세요.':(e.message||'처리하지 못했습니다'),1); throw e; } }
+  const k=body.id?body.sheet+'|'+body.id:''; if(k&&SPEND.has(k)) return;
+  const send=()=>{ if(k) SPEND.add(k); spendPaint();
+    return remote({action,...body,works:{id:t.id,h:t.h}}).then(async j=>{ if(okMsg) toast(okMsg); await syncAll(true); if(k) SPEND.delete(k); if(canPaint()) render(); return j; },
+      e=>{ if(k) SPEND.delete(k); if(canPaint()) render(); throw /알 수 없는 요청/.test(e.message||'')?new Error('HR 시트(Apps Script)를 새 버전으로 다시 배포해야 이 기능을 쓸 수 있습니다. 관리자에게 알려 주세요.'):e; }); };
+  bgSave('self|'+action+'|'+(k||JSON.stringify(body)),send); toast('보내는 중입니다…');
+}
+function spendPaint(){ if(!SPEND.size) return; document.querySelectorAll('#main [data-act="aprOk"],#main [data-act="aprNo"],#main [data-act="selfCancel"]').forEach(b=>{ if(!SPEND.has(b.dataset.c+'|'+b.dataset.id)) return; b.disabled=true; if(b.dataset.act!=='aprNo') b.textContent='처리 중'; else b.hidden=true; }); }
 
 /* 신청 양식 */
 function lvReq(){ formModal({self:1,title:'휴가 신청',sub:'신청하면 MARPLE WORKS 결재선(팀장 → 본부장 → 대표)으로 올라가고, 결재할 사람에게 메일이 갑니다.',values:{type:'연차',start:today(),end:today()},fields:[
@@ -4462,7 +4502,7 @@ function evxNums(c,r){
 /* ───────── 렌더와 이벤트 ───────── */
 const VIEWS={perf:vPerf,proj:vProj,cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vCompAll,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
 function render(){
-  if(!ME) return;
+  if(!ME) return; typed=false;
   if(!canView(ui.view)) ui.view='home';
   document.body.classList.toggle('nadm',hrRole()!=='a');
   const g=menuOf(ui.view); if(g){ ui.lastTab=ui.lastTab||{}; ui.lastTab[g[1]]=ui.view; }
@@ -4472,12 +4512,14 @@ function render(){
   if(sc) for(const k in sc){ keep[k]=S[k]; S[k]=sc[k]; }
   try{ GM=new Map();
     const body=homeMe??VIEWS[ui.view](); HEAD_X='';
-    $('#main').innerHTML=bar+body; }
+    $('#main').innerHTML=bar+body; spendPaint(); }
   finally{ for(const k in keep) S[k]=keep[k]; GM=new Map(); }
 }
 let raf=0; function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;render();}); }
-function route(){ const [h,pid]=location.hash.slice(1).split('/'); try{ ui.pfP=decodeURIComponent(pid||''); }catch(_){ ui.pfP=''; } ui.view=VIEWS[h]&&h!=='pay'?h:'home'; if(h!=='eval'||pid) ui.evOpen=false; const m=$('#main'); if(m) m.innerHTML=''; render(); scrollTo(0,0); }
+function routeSet(){ const [h,pid]=location.hash.slice(1).split('/'); try{ ui.pfP=decodeURIComponent(pid||''); }catch(_){ ui.pfP=''; } ui.view=VIEWS[h]&&h!=='pay'?h:'home'; if(h!=='eval'||pid) ui.evOpen=false; typed=false; }
+function route(){ routeSet(); render(); scrollTo(0,0); }
 const A={
+  failRetry:()=>failRetry(), failDrop:()=>{ FAILS.length=0; failBar(); },
   yrSet:()=>yrDlg(), evxFix:d=>openEval('person',d.id,1), cpUsed:()=>{ ui.cpTab='used'; if(location.hash==='#comp') render(); else location.hash='comp'; },
   evxStep:d=>{ ui.evStep=d.v; render(); }, evxOld:d=>{ ui.evOpen=true; ui.evTab=d.v; render(); scrollTo(0,0); },
   pfEval:d=>{ const c=by(S.cycles,d.c); if(!c) return; ui.cycleId=c.id; if(d.st==='perf') openEval('person',d.id); else openReview(d.st,d.id); },
@@ -4568,9 +4610,9 @@ async function boot(){
   const u=WD.users.length?wkFromToken():null;
   if(u){ wkUse(u); wkStart(); }
   else{ document.body.classList.add('locked'); $('#hrLogin').hidden=false; $('#hlErr').textContent='MARPLE WORKS 계정 정보를 확인하는 중입니다…'; $('#hlBtn').disabled=true; }
-  await wkLoad();
+  await (wkBooting=wkLoad());
   const v=wkFromToken();
-  if(ME){ if(!v&&WD.state==='ok'){ wkShowLogin('계정 정보가 바뀌어 다시 로그인해야 합니다.'); return; } if(v) ME=v; render(); }
+  if(ME){ if(!v&&WD.state==='ok'){ wkShowLogin('계정 정보가 바뀌어 다시 로그인해야 합니다.'); return; } if(v) ME=v; if(WD.fresh&&canPaint()) render(); }
   else if(v){ wkUse(v); wkStart(); }
   else wkShowLogin();
 }

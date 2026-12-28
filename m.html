@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://api.marple.co.kr" crossorigin>
 <link rel="preconnect" href="https://drive.google.com">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
 <style>
 :root {
   --paper: #f2f4f7; --card: #ffffff; --ink: #16191f; --ink2: #4b5563; --ink3: #8a93a3; --line: #e6e8ec; --line2: #f0f1f4;
@@ -976,12 +976,33 @@ function sortLists() {
   Object.keys(DB).forEach(function (k) { if (Array.isArray(DB[k]) && KIND[k]) sortOne(k, DB[k]); });
   Object.keys(V).forEach(function (k) { if (Array.isArray(V[k])) sortOne('v_' + k, V[k]); });
 }
-function saveCache() {
-  try { localStorage.setItem(M_CACHE, JSON.stringify({ DB: DB, V: V, ORD: ORD, BASE: BASE, KIND: KIND, lastTs: M.lastTs, at: Date.now() })); }
-  catch (e) { try { localStorage.removeItem(M_CACHE); } catch (x) {} }
+// ════ 96차 — 캐시 쓰기는 화면 뒤에서. 브라우저 저장 한도를 넘으면 IndexedDB로 옮겨, 다음에도 바로 열리게 함 ════
+var MC = { t: 0, WHERE: 'marple_m_cache_where', idb: false };
+try { MC.idb = localStorage.getItem(MC.WHERE) === 'idb'; } catch (e) {}
+function mIdb(mode, val) {
+  return new Promise(function (res, rej) {
+    var q = indexedDB.open('marple_m', 1);
+    q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+    q.onerror = function () { rej(q.error); };
+    q.onsuccess = function () {
+      var d = q.result, tx = d.transaction('kv', mode === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), g = mode === 'get' ? st.get('cache') : st.put(val, 'cache');
+      tx.oncomplete = function () { d.close(); res(g.result); }; tx.onerror = tx.onabort = function () { d.close(); rej(tx.error); };
+    };
+  });
 }
-function loadCache() {
-  try { var c = JSON.parse(localStorage.getItem(M_CACHE) || 'null'); if (!c || !c.DB) return false; DB = c.DB; fixLists(); V = c.V || {}; ORD = c.ORD || {}; BASE = c.BASE || {}; KIND = c.KIND || {}; M.lastTs = c.lastTs; M.loaded = true; return true; } catch (e) { return false; }
+function saveCache() { if (!MC.t) MC.t = setTimeout(saveCacheNow, 150); }
+function saveCacheNow() {
+  clearTimeout(MC.t); MC.t = 0; if (!M.loaded) return;
+  var j = JSON.stringify({ DB: DB, V: V, ORD: ORD, BASE: BASE, KIND: KIND, lastTs: M.lastTs, at: Date.now() });
+  if (!MC.idb && j.length < 2000000) { try { localStorage.setItem(M_CACHE, j); return; } catch (e) {} }
+  mIdb('put', j).then(function () { if (MC.idb) return; MC.idb = true; try { localStorage.removeItem(M_CACHE); localStorage.setItem(MC.WHERE, 'idb'); } catch (e) {} })
+    .catch(function (e) { console.warn('캐시', e); try { localStorage.removeItem(M_CACHE); } catch (x) {} });
+}
+window.addEventListener('pagehide', function () { if (MC.t) saveCacheNow(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden && MC.t) saveCacheNow(); });
+function loadCache(txt) {
+  if (M.loaded && !txt) return true;
+  try { var c = JSON.parse(txt || localStorage.getItem(M_CACHE) || 'null'); if (!c || !c.DB) return false; DB = c.DB; fixLists(); V = c.V || {}; ORD = c.ORD || {}; BASE = c.BASE || {}; KIND = c.KIND || {}; M.lastTs = c.lastTs; M.loaded = true; return true; } catch (e) { return false; }
 }
 function loadQueue() { try { M.queue = JSON.parse(localStorage.getItem(M_QUEUE) || '[]') || []; } catch (e) { M.queue = []; } }
 function saveQueue() { try { localStorage.setItem(M_QUEUE, JSON.stringify(M.queue)); } catch (e) {} }
@@ -3471,7 +3492,11 @@ function showLogin(msg) {
 }
 function doLogin() {
   var id = document.getElementById('lg-id').value.trim(), pw = document.getElementById('lg-pw').value, err = document.getElementById('lg-err');
-  if (!M.loaded) { err.textContent = '서버에서 데이터를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.'; return; }
+  if (!M.loaded) { // 96차 — 다시 누르지 않아도 데이터가 오면 이어서 로그인
+    var lb = document.getElementById('lg-btn'); err.textContent = '처음 한 번 데이터를 받고 있어요. 다 받으면 바로 들어가요.'; if (lb) lb.disabled = true;
+    (M.bootP = M.bootP || boot()).then(function () { M.bootP = null; if (lb) lb.disabled = false; if (!me) { err.textContent = ''; doLogin(); } }, function (e) { M.bootP = null; if (lb) lb.disabled = false; err.textContent = '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + e.message + ')'; });
+    return;
+  }
   var u = (DB.users || []).find(function (x) { return x.id === id && x.pw === pw && x.status === 'active'; });
   if (!u) { err.textContent = '아이디 또는 비밀번호가 맞지 않아요.'; return; }
   try { if (document.getElementById('lg-keep').checked) localStorage.setItem(M_LOGIN, JSON.stringify({ id: u.id, h: hash(u.pw) })); else localStorage.removeItem(M_LOGIN); } catch (e) {}
@@ -3918,8 +3943,14 @@ vMore = function () {
   var had = false;
   try { had = !!localStorage.getItem(M_CACHE); } catch (e) {}
   var after = function () { bootEl.remove(); if (!me && !autoLogin()) showLogin(); else if (me) render(); };
+  var go0 = function () {
   if (had) { loadQueue(); loadCache(); after(); boot().then(function () { if (me) { var u = (DB.users || []).find(function (x) { return x.id === me.id; }); if (u && u.status === 'active') { me = u; onRemote(); } else { me = null; showLogin('계정 정보가 바뀌었어요. 다시 로그인해 주세요.'); } } }).catch(function () {}); }
-  else boot().then(after).catch(function (e) { after(); var er = document.getElementById('lg-err'); if (er) er.textContent = '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요. (' + e.message + ')'; });
+  else { var tok = null, early = false; try { tok = localStorage.getItem(M_LOGIN); } catch (e) {}
+    if (!tok && !location.hash && !location.search) { early = true; bootEl.remove(); showLogin(); } // 처음 쓰는 폰: 받는 동안 로그인 칸부터 보여 줌
+    var bp = M.bootP = boot(); bp.then(function () { if (M.bootP === bp) M.bootP = null; if (!early) after(); }, function (e) { if (M.bootP === bp) M.bootP = null; if (!early) after(); throw e; }).catch(function (e) { after(); var er = document.getElementById('lg-err'); if (er) er.textContent = '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요. (' + e.message + ')'; });
+  }
+  };
+  if (MC.idb) mIdb('get').then(function (t) { had = !!t && loadCache(t); }).catch(function () { had = false; }).then(go0); else go0();
   setInterval(function () { poll(false); }, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(true); });
   window.addEventListener('online', function () { poll(true); flush(); });
