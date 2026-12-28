@@ -3801,7 +3801,8 @@ const MENU=[
   ['나의 HR','home','홈','home',[['home','요약','ate'],['notice','공지','ate'],['cal','캘린더','ate']]],
   ['','att','근태','clock',[['work','근무','ate'],['leave','휴가','ate'],['shift','근무표','a']]],
   ['','pay','결재·비용','won',[['flow','워크플로우','ate'],['expense','비용','ate']]],
-  ['','perf','성과','goal',[['perf','성과','ate'],['goal','팀 목표 입력 · 분배','ate'],['comp','역량 항목','ate'],['eval','평가 만들기 · 등급','ate'],['metrics','성과 지표','ate'],['meet','원온원 전체 기록','at']]],
+  ['','perf','성과','goal',[['perf','성과','ate'],['goal','팀 목표 입력 · 분배','ate'],['comp','역량 항목','ate'],['meet','원온원 전체 기록','at']]],
+  ['','eval','평가','bars',[['eval','평가 관리','ate'],['metrics','성과 지표','ate']]],
   ['','docs','문서·규정','lib',[['docs','문서·증명서','ate'],['policy','규정','ate']]],
   ['','myob','온보딩','ok',[['onboard','온보딩','n']]],            /* 신규 입사자 · 버디 (관리 권한 없는 사람) */
   ['관리','org','구성원','me',[['org','구성원','a'],['contract','계약','a'],['insight','인사이트','a']]],
@@ -4059,14 +4060,14 @@ const pfTurn = s=>s.k==='perf'?'성과 평가지 차례':s.l+' 차례';
 function pfRow(p,y,c,v){ const g=pfGoal(p,y), e=pfEval(c,p), m=pfMeet(p); return {p,g,e,m,care:!!(m.miss||e.late)}; }
 /* 메뉴 옆 숫자 = 챙길 사람 수 */
 function pfBadge(){ const v=pfView(); if(!v.mgr||loadState==='loading') return 0; const y=pfYear(), c=pfCycle(y); return pfPeople(v).filter(p=>pfMeet(p).miss||pfEval(c,p).late).length; }
-function pfMore(){ const L=[['goal','팀 목표 입력 · 분배'],['comp','역량 항목'],['eval','평가 만들기 · 등급'],['metrics','성과 지표'],['meet','원온원 전체 기록']].filter(x=>canView(x[0]));
+function pfMore(){ const L=[['goal','팀 목표 입력 · 분배'],['comp','역량 항목'],['meet','원온원 전체 기록']].filter(x=>canView(x[0]));
   return L.length?`<details class="pf-more"><summary class="btn">설정 · 전체 표</summary><div>${L.map(([k,l])=>`<a href="#${k}">${l}</a>`).join('')}</div></details>`:''; }
 function pfYearSel(){ const ys=[...new Set([...S.cycles.map(c=>+cYear(c)).filter(Boolean),pfYearDef(),pfYear()])].sort(); return ys.length>1?`<select data-chg="pfYear" aria-label="연도">${ys.map(y=>`<option value="${y}"${y===pfYear()?' selected':''}>${y}년</option>`).join('')}</select>`:''; }
 function pfSub(c,y){ if(!c) return `${y}년 평가가 아직 없습니다`; if(c.status==='마감') return `${esc(c.name)}, 마감`; const d=Object.entries(c.stages||{}).filter(([k,s])=>stOn(c,k)&&s.due).map(x=>x[1].due).sort().pop(); return `${esc(c.name)} 진행 중${d?`, 마감 ${+d.slice(5,7)}월 ${+d.slice(8)}일`:''}`; }
 
 function vPerf(){
   const v=pfView(), y=pfYear(), c=pfCycle(y), strip=statusStrip()+(ui.viewAs?mtStrip():'');
-  if(!v.me&&v.scope) return head('성과','')+strip+empty('내 구성원 정보가 아직 연결되지 않았습니다','관리자에게 MARPLE WORKS 계정 연결을 요청하세요.');
+  if(!v.me&&v.scope) return head('성과','',pfMore())+strip+empty('내 구성원 정보가 아직 연결되지 않았습니다','관리자에게 MARPLE WORKS 계정 연결을 요청하세요.');
   const all=pfPeople(v), pick=ui.pfP&&pfCan(v,ui.pfP)?by(S.people,ui.pfP):null;
   if(!v.mgr) return head('내 성과',pfSub(c,y),pfYearSel()+pfMore())+strip+pfSheet(v.me,y,c,v);
   if(pick) return `<div class="vh"><a class="btn" href="#perf">← 전체 보기</a><div class="va">${pfYearSel()}${pfMore()}</div></div>${strip}<div class="pf-split">${pfSide(all,pick,y,c,v)}${pfSheet(pick,y,c,v)}</div>`;
@@ -4112,7 +4113,7 @@ function pfSheet(p,y,c,v){
   h+=`<section><h2>평가</h2><div class="pf-big">${top?`<b>${top[0]}점</b><span>${top[1]}</span>`:`<b class="tx">아직 점수 없음</b><span>${v.mgr?'모든 단계가 끝나면 나옵니다':'평가가 마감되면 나옵니다'}</span>`}</div>
     ${e.none?`<p class="dim">${e.none}</p>`:`<h3>${esc(c.name)}</h3><ol class="pf-ol">${e.steps.map(s=>`<li class="${s.done?'on':s===e.next?'now':''}"><b>${s.l}</b><span>${s.done?(s.at?md(s.at)+' ':'')+'제출':s===e.next?'지금 차례':s.draft?'작성 중':e.closed?'미제출':'대기'}</span></li>`).join('')}</ol>`}
     ${seeSelf?`<h3>중간 평가 때 본인이 쓴 말</h3>${ms.good?`<p class="pf-q"><b>잘한 점</b> ${esc(ms.good)}</p>`:''}${ms.bad?`<p class="pf-q"><b>아쉬운 점</b> ${esc(ms.bad)}</p>`:''}`:''}
-    ${v.mgr&&!ui.viewAs&&c&&!e.none?`<button class="btn sm" data-act="pfDetail" data-id="${p.id}" data-k="${c.kind==='mid'?'mid':'final'}" data-y="${y}">평가 자세히 보기</button>`:''}</section>`;
+    ${v.mgr&&!ui.viewAs&&c&&!e.none?`<button class="btn sm" data-act="pfDetail" data-id="${p.id}" data-k="${c.kind==='mid'?'mid':'final'}" data-y="${y}">평가 자세히 보기</button>`:!v.mgr?'<a class="btn sm" href="#eval">평가 화면 열기</a>':''}</section>`;
   /* 원온원: 기록 내용은 기존 원온원 화면과 같은 규칙으로만 보입니다 */
   const ml=S.meetings.filter(x=>x.memberId===p.id&&String(x.date||'').startsWith(String(y))), dn=ml.filter(x=>x.status!=='예정'&&x.date<=t).sort((a,b)=>b.date.localeCompare(a.date)), up=S.meetings.filter(x=>x.memberId===p.id&&x.status==='예정'&&x.date>=t).sort((a,b)=>a.date.localeCompare(b.date));
   const see=x=>v.mgr&&(ui.viewAs||hrRole()!=='a'?pfCan(v,x.memberId):mtSeeMeeting(x)), dt=x=>`${+x.date.slice(5,7)}월 ${+x.date.slice(8)}일`;
