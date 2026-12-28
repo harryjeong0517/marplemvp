@@ -6491,5 +6491,148 @@ ocrParse = function (text) {
 })();
 
 </script>
+<script>
+// ════ 95차: 프로젝트 완료보고 · 기여도 (담당자 작성 → 팀장 승인 → MARPLE HR 평가에 자동 반영) ════
+// p.doneReport = { st:'승인대기'|'반려'|'승인', result, good, bad, shares:[{uid,name,pct}], by, byId, at, okBy, okById, okAt:'YYYY-MM-DD', note }
+// HR은 st가 '승인'인 프로젝트만 매출 · 수익을 shares 비율로 나눠 셉니다.
+var DRP = {
+  esc: esc, pri: 'btn pri', sec: 'btn sm', inp: 'inp',
+  me: function () { return me; }, toast: function (m, e) { toast(m, !!e); }, notify: function (to, d) { notify(to, d); },
+  open: function (t, b, f) { openSheet(t, b, f ? '<div class="drp-foot" style="margin:0">' + f + '</div>' : ''); }, close: function () { closeSheet(); },
+  save: function (p) { putDoc('projects', p); render(); }
+};
+var DRP_ST = { '승인대기': ['팀장 승인 대기', '#b45309', '#fff4e0'], '반려': ['반려, 다시 작성', '#b42318', '#fdeceb'], '승인': ['승인', '#15803d', '#e8f7ee'] };
+function drpDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function drpP(id) { return (DB.projects || []).find(function (x) { return x && x.id === id; }); }
+function drpU(id) { return (DB.users || []).find(function (x) { return x.id === id; }); }
+function drpAll(u) { return !!u && (u.role === 'admin' || u.approvalRole === 'ceo'); }
+function drpOwner(u, p) { return !!u && !!p && (p.manager === u.name || p.createdBy === u.id); }
+// 쓰는 사람: 담당자(만든 사람 포함) · 관리자
+function drpCanWrite(u, p) { return !!u && !!p && (u.role === 'admin' || drpOwner(u, p)); }
+// 승인하는 사람: 그 팀 팀장 · 그 본부 본부장 · 대표 · 관리자. 본인이 올린 보고는 본인이 승인하지 못함(대표 · 관리자 제외)
+function drpCanOk(u, p) {
+  var r = p && p.doneReport; if (!u || !p) return false; if (drpAll(u)) return true;
+  if (r && r.byId === u.id) return false;
+  if (u.approvalRole === 'teamLead') { var t = aprTeamObj(p.team); return t && t.leadId ? t.leadId === u.id : !!p.team && u.team === p.team; }
+  if (u.approvalRole === 'deptHead') { var d = aprDeptOfTeam(p.team), my = aprDeptOfTeam(u.team); return !!d && (d.headId ? d.headId === u.id : !!my && my.id === d.id); }
+  return false;
+}
+function drpOkNames(p) {
+  var by = p.doneReport && p.doneReport.byId, pick = function (a) { return a.filter(function (u) { return u.id !== by && u.status === 'active' && drpCanOk(u, p); }); };
+  var act = DB.users || [], out = pick(act.filter(function (u) { return u.approvalRole === 'teamLead'; }));
+  if (!out.length) out = pick(act.filter(function (u) { return u.approvalRole === 'deptHead'; }));
+  if (!out.length) out = pick(act.filter(function (u) { return u.approvalRole === 'ceo'; }));
+  return out.map(function (u) { return u.name; }).join(', ') || '관리자';
+}
+function drpPill(r) { var s = r && DRP_ST[r.st]; return s ? '<span class="drp-pill" style="color:' + s[1] + ';background:' + s[2] + '">' + s[0] + '</span>' : '<span class="drp-pill">미작성</span>'; }
+function drpBtn(t, js, pri) { return '<button type="button" class="' + (pri ? DRP.pri : DRP.sec) + '" onclick="' + js + '">' + t + '</button>'; }
+function drpShares(r) { return (r.shares || []).map(function (s) { return DRP.esc(s.name) + ' <b>' + (+s.pct || 0) + '%</b>'; }).join(', '); }
+// 프로젝트 화면에 넣는 칸
+function drpCard(p) {
+  var u = DRP.me(), r = p.doneReport, w = drpCanWrite(u, p), ok = drpCanOk(u, p); if (!r && p.status !== '완료' && !w) return '';
+  var id = DRP.esc(p.id), b = '', t = '';
+  if (!r) { t = '행사가 끝나면 결과와 기여도를 적어 올려 주세요. 팀장이 승인하면 MARPLE HR 평가에 매출과 수익이 반영돼요.'; if (w) b = drpBtn('완료보고 쓰기', "drpWrite('" + id + "')", p.status === '완료'); }
+  else {
+    t = '기여도 ' + drpShares(r) + '<br><small>' + DRP.esc(r.by || '') + ' 작성' + (r.st === '승인' ? ', ' + DRP.esc(r.okBy || '') + ' 승인 ' + DRP.esc(r.okAt || '') : r.st === '승인대기' ? ', 승인할 사람: ' + DRP.esc(drpOkNames(p)) : '') + '</small>' + (r.st === '반려' && r.note ? '<br>반려 사유: ' + DRP.esc(r.note) : '');
+    if (r.st === '승인대기' && ok) b = drpBtn('확인하고 승인', "drpReview('" + id + "')", 1);
+    else if (r.st !== '승인' && w) b = drpBtn(r.st === '반려' ? '다시 쓰기' : '고치기', "drpWrite('" + id + "')", r.st === '반려');
+    else b = drpBtn('보고 보기', "drpReview('" + id + "')");
+  }
+  return '<div class="drp-card" id="drp-card"><div><b>완료보고</b> ' + drpPill(r) + '<p>' + t + '</p></div>' + b + '</div>';
+}
+// 프로젝트 목록 위: 내가 승인할 것 · 내가 쓸 것
+function drpInbox() {
+  var u = DRP.me(); if (!u) return '';
+  var ps = (DB.projects || []).filter(Boolean), y = String(new Date().getFullYear() - 1);
+  var dt = function (p) { return String(p.eventStart || p.startDate || p.endDate || ''); }, srt = function (a, b) { return dt(b).localeCompare(dt(a)); };
+  var A = ps.filter(function (p) { return p.doneReport && p.doneReport.st === '승인대기' && drpCanOk(u, p); }).sort(srt);
+  var W = ps.filter(function (p) { var r = p.doneReport; return drpOwner(u, p) && (r ? r.st === '반려' : p.status === '완료' && dt(p) >= y); }).sort(srt);
+  var row = function (p, f, l) { return '<li><span>' + DRP.esc(p.name) + ' <small>' + DRP.esc(p.manager || '') + ' ' + DRP.esc(dt(p)) + '</small></span>' + drpBtn(l, f + "('" + DRP.esc(p.id) + "')", 1) + '</li>'; };
+  var box = function (t, L, f, l) { return L.length ? '<details class="drp-box"' + (f === 'drpReview' ? ' open' : '') + '><summary>' + t + ' <b>' + L.length + '건</b></summary><ul>' + L.slice(0, 30).map(function (p) { return row(p, f, l); }).join('') + '</ul></details>' : ''; };
+  return box('승인할 완료보고', A, 'drpReview', '확인') + box('써야 할 완료보고', W, 'drpWrite', '쓰기');
+}
+var DRP_F = null;
+function drpRowsHtml() {
+  var us = (DB.users || []).filter(function (u) { return u.status === 'active'; });
+  return DRP_F.map(function (s, i) {
+    var has = us.some(function (u) { return u.id === s.uid; });
+    return '<div class="drp-sh"><select class="' + DRP.inp + '" aria-label="기여한 사람" onchange="drpSet(' + i + ",'uid',this.value)\"><option value=\"\">사람 고르기</option>" + (has || !s.uid ? '' : '<option value="' + DRP.esc(s.uid) + '" selected>' + DRP.esc(s.name) + '</option>') +
+      us.map(function (u) { return '<option value="' + DRP.esc(u.id) + '"' + (u.id === s.uid ? ' selected' : '') + '>' + DRP.esc(u.name) + (u.team ? ' (' + DRP.esc(u.team) + ')' : '') + '</option>'; }).join('') + '</select><input class="' + DRP.inp + '" type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="기여도 %" value="' + s.pct + '" oninput="drpSet(' + i + ",'pct',this.value)\"><span>%</span><button type=\"button\" class=\"" + DRP.sec + '" aria-label="빼기" onclick="drpDel(' + i + ')">빼기</button></div>';
+  }).join('') + '<div class="drp-sum"><button type="button" class="' + DRP.sec + '" onclick="drpAdd()">+ 사람 추가</button><button type="button" class="' + DRP.sec + '" onclick="drpEven()">똑같이 나누기</button><span id="drp-sum"></span></div>';
+}
+function drpSum() { return Math.round(DRP_F.reduce(function (a, s) { return a + (+s.pct || 0); }, 0) * 10) / 10; }
+function drpPaintSum() { var e = document.getElementById('drp-sum'), n = drpSum(); if (e) { e.innerHTML = '합계 <b>' + n + '%</b>' + (n === 100 ? '' : ' (100%여야 해요)'); e.style.color = n === 100 ? '#15803d' : '#b42318'; } }
+function drpPaint() { var e = document.getElementById('drp-rows'); if (e) e.innerHTML = drpRowsHtml(); drpPaintSum(); }
+function drpSet(i, k, v) { DRP_F[i][k] = k === 'pct' ? +v || 0 : v; if (k === 'uid') { var u = drpU(v); DRP_F[i].name = u ? u.name : ''; } drpPaintSum(); }
+function drpDel(i) { DRP_F.splice(i, 1); drpPaint(); }
+function drpAdd() { DRP_F.push({ uid: '', name: '', pct: Math.max(0, 100 - drpSum()) }); drpPaint(); }
+function drpEven() { var n = DRP_F.length; if (!n) return; var b = Math.floor(100 / n); DRP_F.forEach(function (s, i) { s.pct = b + (i < 100 - b * n ? 1 : 0); }); drpPaint(); }
+function drpCheck() {
+  var L = DRP_F.filter(function (s) { return s.uid && +s.pct > 0; }), seen = {};
+  if (!L.length) return '기여한 사람을 한 명 이상 넣어 주세요.';
+  if (DRP_F.some(function (s) { return +s.pct > 0 && !s.uid; })) return '사람을 고르지 않은 줄이 있어요.';
+  if (DRP_F.some(function (s) { return +s.pct < 0; })) return '기여도는 0보다 커야 해요.';
+  if (L.some(function (s) { if (seen[s.uid]) return true; seen[s.uid] = 1; return false; })) return '같은 사람이 두 번 들어 있어요.';
+  return drpSum() === 100 ? '' : '기여도 합계가 100%여야 해요. 지금은 ' + drpSum() + '%예요.';
+}
+function drpClean() { return DRP_F.filter(function (s) { return s.uid && +s.pct > 0; }).map(function (s) { return { uid: s.uid, name: s.name, pct: +s.pct }; }); }
+function drpTa(id, l, ph, v) { return '<label class="drp-l">' + l + '<textarea class="' + DRP.inp + '" id="' + id + '" rows="3" placeholder="' + ph + '">' + DRP.esc(v || '') + '</textarea></label>'; }
+function drpWrite(pid) {
+  var p = drpP(pid), u = DRP.me(); if (!p || !drpCanWrite(u, p)) { DRP.toast('담당자만 쓸 수 있어요.', 1); return; }
+  var r = p.doneReport || {}; if (r.st === '승인') { DRP.toast('이미 승인된 보고예요. 고치려면 승인한 사람이 승인을 취소해야 해요.', 1); return; }
+  var m = (DB.users || []).find(function (x) { return x.name === p.manager && x.status === 'active'; }) || u;
+  DRP_F = (r.shares && r.shares.length ? r.shares : [{ uid: m.id, name: m.name, pct: 100 }]).map(function (s) { return Object.assign({}, s); });
+  DRP.open('완료보고', '<p class="drp-p">' + DRP.esc(p.name) + '</p>' + (r.st === '반려' && r.note ? '<p class="drp-no">반려 사유: ' + DRP.esc(r.note) + '</p>' : '') +
+    drpTa('drp-a', '결과', '예: 참가자 320명, 일정대로 마침', r.result) + drpTa('drp-b', '잘된 점 (선택)', '', r.good) + drpTa('drp-c', '아쉬운 점 (선택)', '', r.bad) +
+    '<div class="drp-l">기여도<small>매출과 수익을 이 비율로 나눠 각자의 평가에 넣어요. 합계 100%</small></div><div id="drp-rows"></div>', drpBtn('승인 요청 보내기', "drpSend('" + DRP.esc(pid) + "')", 1));
+  drpPaint();
+}
+function drpSend(pid) {
+  var p = drpP(pid), u = DRP.me(), v = function (i) { return (document.getElementById(i).value || '').trim(); }; if (!p || !drpCanWrite(u, p)) return;
+  if (p.doneReport && p.doneReport.st === '승인') { DRP.toast('그사이 승인된 보고예요.', 1); return; }
+  if (!v('drp-a')) { DRP.toast('결과를 적어 주세요.', 1); return; } var e = drpCheck(); if (e) { DRP.toast(e, 1); return; }
+  p.doneReport = { st: '승인대기', result: v('drp-a'), good: v('drp-b'), bad: v('drp-c'), shares: drpClean(), by: u.name, byId: u.id, at: drpDay() };
+  if (p.status !== '완료') p.status = '완료';
+  DRP.save(p); DRP.close(); DRP.toast('승인 요청을 보냈어요. 승인할 사람: ' + drpOkNames(p));
+}
+function drpReview(pid) {
+  var p = drpP(pid), u = DRP.me(), r = p && p.doneReport; if (!r) return;
+  var ok = drpCanOk(u, p), wait = ok && r.st === '승인대기', tx = function (l, v) { return v ? '<div class="drp-l">' + l + '</div><p class="drp-tx">' + DRP.esc(v).replace(/\n/g, '<br>') + '</p>' : ''; };
+  DRP_F = (r.shares || []).map(function (s) { return Object.assign({}, s); });
+  DRP.open('완료보고', '<p class="drp-p">' + DRP.esc(p.name) + ' ' + drpPill(r) + '</p><p class="drp-p2">담당 ' + DRP.esc(p.manager || '') + ', ' + DRP.esc(r.by || '') + ' 작성 ' + DRP.esc(r.at || '') + '</p>' +
+    tx('결과', r.result) + tx('잘된 점', r.good) + tx('아쉬운 점', r.bad) + '<div class="drp-l">기여도' + (wait ? '<small>담당자가 정한 비율이에요. 필요하면 고친 뒤 승인하세요</small>' : '') + '</div>' + (wait ? '<div id="drp-rows"></div><label class="drp-l">반려할 때 적을 사유<textarea class="' + DRP.inp + '" id="drp-n" rows="2"></textarea></label>' : '<p class="drp-tx">' + drpShares(r) + '</p>'),
+    wait ? drpBtn('반려', "drpDecide('" + DRP.esc(pid) + "',0)") + drpBtn('승인', "drpDecide('" + DRP.esc(pid) + "',1)", 1) : ok && r.st === '승인' ? drpBtn('승인 취소', "drpUndo('" + DRP.esc(pid) + "')") : '');
+  if (wait) drpPaint();
+}
+function drpTell(p, t, m) { var r = p.doneReport, u = DRP.me(); if (r.byId && r.byId !== u.id) DRP.notify(r.byId, { type: 'quote', title: t, message: m, projectId: p.id }); }
+function drpDecide(pid, yes) {
+  var p = drpP(pid), u = DRP.me(), r = p && p.doneReport; if (!r || r.st !== '승인대기' || !drpCanOk(u, p)) { DRP.toast('지금은 승인할 수 없는 보고예요.', 1); return; }
+  if (yes) { var e = drpCheck(); if (e) { DRP.toast(e, 1); return; } p.doneReport = Object.assign({}, r, { st: '승인', shares: drpClean(), okBy: u.name, okById: u.id, okAt: drpDay(), note: '' }); drpTell(p, '완료보고 승인', '"' + p.name + '" 완료보고가 승인됐어요.'); }
+  else { var n = (document.getElementById('drp-n').value || '').trim(); if (!n) { DRP.toast('반려 사유를 적어 주세요.', 1); return; } p.doneReport = Object.assign({}, r, { st: '반려', note: n }); drpTell(p, '완료보고 반려', '"' + p.name + '": ' + n); }
+  DRP.save(p); DRP.close(); DRP.toast(yes ? '승인했어요. MARPLE HR 평가에 반영돼요.' : '반려했어요.');
+}
+function drpUndo(pid) {
+  var p = drpP(pid), r = p && p.doneReport; if (!r || r.st !== '승인' || !drpCanOk(DRP.me(), p)) return;
+  p.doneReport = Object.assign({}, r, { st: '승인대기', okBy: '', okById: '', okAt: '' }); DRP.save(p); DRP.close(); DRP.toast('승인을 취소했어요. 다시 승인하기 전까지 평가에서 빠져요.');
+}
+(function () { var s = document.createElement('style'); s.textContent =
+  '.drp-card{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:14px 18px;margin:0 0 16px}.drp-card>div{flex:1;min-width:0}.drp-card p{margin:5px 0 0;font-size:13px;line-height:1.6;color:#4b5563}.drp-card button{flex:none}' +
+  '.drp-pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef0f4;color:#4b5563}' +
+  '.drp-box{background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:12px 18px;margin:0 0 12px}.drp-box summary{cursor:pointer;font-weight:600;font-size:14px}.drp-box ul{list-style:none;margin:8px 0 0;padding:0}.drp-box li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #eef0f4;font-size:14px}.drp-box small{color:#6b7280}' +
+  '.drp-p{font-weight:700;font-size:15px;margin:0 0 4px}.drp-p2{margin:0;color:#6b7280;font-size:13px}.drp-no{background:#fdeceb;color:#b42318;padding:9px 12px;border-radius:8px;font-size:13px;margin:8px 0 0}.drp-l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}.drp-l small{display:block;font-weight:400;color:#6b7280;margin-top:2px}.drp-l textarea{display:block;width:100%;margin-top:6px;font-weight:400;box-sizing:border-box}.drp-tx{margin:0;font-size:14px;line-height:1.6}' +
+  (DRP.inp === 'inp' ? '.inp{border:1px solid #d5dae3;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:inherit;box-sizing:border-box}.drp-card{flex-direction:column;align-items:stretch;gap:12px;margin:0}' : '') +
+  '.drp-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.drp-sh select{flex:1;min-width:0}.drp-sh input{width:76px;text-align:right;flex:none}.drp-sum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.drp-sum span{margin-left:auto}.drp-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}'; document.head.appendChild(s); })();
+(function () {
+  var _v = vProject;
+  vProject = function (id) {
+    var out = _v.apply(this, arguments), p = pjOf(id);
+    try { if (p && out && out.html) { var c = drpCard(p), k = out.html.indexOf('<div class="sec">', out.html.indexOf('class="dhead"')); if (c) { c = '<div class="sec">' + c + '</div>'; out.html = k >= 0 ? out.html.slice(0, k) + c + out.html.slice(k) : out.html + c; } } } catch (e) { console.warn('완료보고', e); }
+    return out;
+  };
+  var _l = vProjects;
+  vProjects = function () { var out = _l.apply(this, arguments); try { var b = drpInbox(); if (b && out && out.html) out.html = '<div class="sec">' + b + '</div>' + out.html; } catch (e) { console.warn('완료보고', e); } return out; };
+})();
+
+</script>
 </body>
 </html>
