@@ -23991,7 +23991,9 @@ function qtFullVat(p) {
   try {
     var c = qtCalc(q, qtSettings());
     if (q.vatIncl && qtWon(q.vatIncl / 1.1) === c.grand) return { a: c.grand, t: q.vatIncl };
-    return { a: c.grand, t: qtWon(c.exact * 1.1) };
+    // 공급가액 × 1.1 이 기본. 소수점을 살린 계산과 1원 다르면 더 딱 떨어지는 쪽 (예: 3,779,999 → 3,780,000)
+    var n = c.grand + qtWon(c.grand / 10), x = qtWon(c.exact * 1.1), z = function (v) { return /0*$/.exec(String(v))[0].length; };
+    return { a: c.grand, t: Math.abs(x - n) === 1 && z(x) > z(n) ? x : n };
   } catch (e) { return null; }
 }
 function txV(amt, p) {
@@ -24021,16 +24023,20 @@ function wonCheck(p) {
   var c = qtCalc(p.quote, qtSettings()), items = qtToItems(p, p.quote, c), cur = {}, ids = {};
   p.items.forEach(function (i) { cur[i.id] = i; });
   var old = 0, neu = 0, ok = items.every(function (n) { ids[n.id] = 1; var o = cur[n.id]; if (!o) return false; old += +o.total || 0; neu += +n.total || 0; return Math.abs(o.total - n.total) <= 3; });
+  // 견적서(정산서)에는 없는데 프로젝트에 금액이 남아 있는 항목 → 프로젝트 금액이 견적서보다 커지는 원인
+  var lv = (p.quote.versions || []).slice(-1)[0] || {}, settle = p.quote.settle || QI_SETTLE.test(String(lv.fileName || '').replace(/\.xlsx?$/i, ''));
+  var left = settle ? p.items.filter(function (i) { return !ids[i.id] && +i.total; }) : [];
   if (!ok || Math.abs(neu - old) > 3) return null;
   var invs = (p.taxInvoices || []).filter(function (i) { return i.status !== '취소' && !i.plan && (i.amount === old || i.amount === neu) && (i.amount !== neu || i.total !== txV(neu, p).total); });
-  if (neu === old && !invs.length) return null;
-  return { items: items, ids: ids, old: old, neu: neu, invs: invs };
+  if (neu === old && !invs.length && !left.length) return null;
+  return { left: left, items: items, ids: ids, old: old, neu: neu, invs: invs };
 }
 function wonFix(pid) {
   var p = DB.projects.find(function (x) { return x.id === pid; }), w = wonCheck(p); if (!w) return;
   if (qtLocked(p)) { showToast('관리자 완료 처리된 프로젝트라 바꿀 수 없어요.', 'error'); return; }
   var by = {}; w.items.forEach(function (n) { by[n.id] = n; });
   p.items.forEach(function (o) { var n = by[o.id]; if (n && o.total !== n.total) { if (o.unitPrice === o.total) o.unitPrice = n.total; o.total = n.total; } });
+  if (w.left.length) { p.quote.settle = true; var lz = {}; qiKept(p.quote, w.left).forEach(function (n) { lz[n.id] = n; }); p.items = p.items.map(function (o) { return lz[o.id] || o; }); }
   var v = txV(w.neu, p);
   w.invs.forEach(function (i) { i.amount = w.neu; i.vat = v.vat; i.total = v.total; });
   p.quote.lastAppliedHash = qtHash(p.quote); qtStampVat(p);
@@ -24046,7 +24052,7 @@ function wonFix(pid) {
       var w = p && !qtLocked(p) && wonCheck(p), z = document.getElementById('pq-zone');
       if (w && z) {
         var v = txV(w.neu, p);
-        z.insertAdjacentHTML('afterend', '<div class="qi-warn" id="won-fix" style="display:flex;align-items:center;gap:12px;margin:-6px 0 16px"><span style="flex:1">반올림 때문에 금액이 조금 어긋나 있어요. 맞추면 공급가액 <b>' + fmt(w.neu) + '</b> · 합계 <b>' + fmt(v.total) + '</b>' + (w.invs.length ? ' (세금계산서 요청 ' + w.invs.length + '건 포함)' : '') + '이 돼요.</span><button class="btn btn-primary btn-sm" onclick="wonFix(\'' + p.id + '\')">금액 맞추기</button></div>');
+        z.insertAdjacentHTML('afterend', '<div class="qi-warn" id="won-fix" style="display:flex;align-items:center;gap:12px;margin:-6px 0 16px"><span style="flex:1">' + (w.left.length ? '프로젝트 금액이 정산서보다 <b>' + fmt(projectRevenue(p) - w.neu) + '</b> 많아요. 정산서에 없는 항목 ' + w.left.length + '개의 금액이 남아 있어서예요: ' + w.left.map(function (i) { return qtEsc(i.name) + ' ' + fmt(i.total); }).join(', ') + '<br>맞추면 이 항목들은 지출 기록만 남고 매출은 0원이 되고,' : '반올림 때문에 금액이 조금 어긋나 있어요. 맞추면') + ' 공급가액 <b>' + fmt(w.neu) + '</b> · 합계 <b>' + fmt(v.total) + '</b>' + (w.invs.length ? ' (세금계산서 요청 ' + w.invs.length + '건 포함)' : '') + '이 돼요.</span><button class="btn btn-primary btn-sm" onclick="wonFix(\'' + p.id + '\')">금액 맞추기</button></div>');
       }
     } catch (e) { console.warn('won', e); }
     return r;
