@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#111827">
 <meta name="robots" content="noindex,nofollow">
 <script>(function(){try{var q=location.search,pc=/[?&]pc=1/.test(q);if(pc)sessionStorage.setItem('marple_pc','1');
-if(!pc&&!sessionStorage.getItem('marple_pc')&&(/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600)){location.replace('m.html');}}catch(e){}})();</script>
+if(!pc&&!sessionStorage.getItem('marple_pc')&&(/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600)){var pj=q.match(/[?&]project=([^&#]+)/);location.replace('m.html'+(pj?'#project/'+pj[1]:''));}}catch(e){}})();</script>
 <meta name="apple-mobile-web-app-title" content="MARPLE ERP">
 <link rel="preconnect" href="https://drive.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://lh3.googleusercontent.com">
@@ -6934,7 +6934,7 @@ function openTaxInvoiceModal(pid) {
 
 function calcTaxInvoice() {
   const amt = parseFloat(document.getElementById('ti-amount').value) || 0;
-  const vat = Math.round(amt * 0.1);
+  const vat = txV(amt, DB.projects.find(x => x.id === _taxInvoicePid)).vat;
   document.getElementById('ti-supply').textContent = fmt(amt);
   document.getElementById('ti-vat').textContent = fmt(vat);
   document.getElementById('ti-total').textContent = fmt(amt + vat);
@@ -6956,7 +6956,7 @@ function submitTaxInvoice() {
 
   const now = new Date();
   const inv = {
-    id: genId(), item, amount, vat: Math.round(amount*0.1), total: Math.round(amount*1.1),
+    id: genId(), item, amount, vat: txV(amount, p).vat, total: txV(amount, p).total,
     date, receiver, bizno, memo,
     requestedBy: currentUser.name,
     requestedAt: now.toLocaleDateString('ko-KR'),
@@ -6976,8 +6976,8 @@ function submitTaxInvoice() {
     `■ PO번호: ${p.poNumber||'미입력'}\n\n` +
     `■ 발행 항목: ${item}\n` +
     `■ 공급가액: ${amount.toLocaleString()}원\n` +
-    `■ 부가세: ${Math.round(amount*0.1).toLocaleString()}원\n` +
-    `■ 합계금액: ${Math.round(amount*1.1).toLocaleString()}원\n\n` +
+    `■ 부가세: ${inv.vat.toLocaleString()}원\n` +
+    `■ 합계금액: ${inv.total.toLocaleString()}원\n\n` +
     `■ 수신처: ${receiver}\n` +
     `■ 사업자번호: ${bizno||'미입력'}\n` +
     `■ 발행 요청일: ${date}\n` +
@@ -9773,6 +9773,12 @@ function qtRowAmt(r) {
   if (r.mode === 'auto' || !r.mode) return Math.round((+r.qty || 0) * (+r.unit || 0) * (+r.days || 0));
   return 0;
 }
+// 반올림하지 않은 금액 (합계 계산용)
+function qtRowRaw(r) {
+  var v = r.mode === 'manual' ? +r.amount || 0 : r.mode === 'auto' || !r.mode ? (+r.qty || 0) * (+r.unit || 0) * (+r.days || 0) : 0;
+  return Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : v;
+}
+function qtWon(v) { return Math.round(+(+v).toFixed(4)); }   // 0.4999999 같은 소수 오차 없이 원 단위로
 function qtRowLabel(r) { return { foc: 'F.O.C', del: '삭제', reuse: '재활용' }[r.mode] || null; }
 function qtRowFilled(r) { return String(r.name || '').trim() !== ''; }
 function qtRoundTo(v, u) { u = +u || 1; return Math.round(v / u) * u; }
@@ -9816,7 +9822,7 @@ function qtCalc(q, st) {
     var rows = [];
     (s.rows || []).forEach(function (r) {
       if (!qtRowFilled(r)) return;
-      rows.push({ r: r, amt: qtRowAmt(r), label: qtRowLabel(r) });
+      rows.push({ r: r, amt: qtRowAmt(r), raw: qtRowRaw(r), label: qtRowLabel(r) });
     });
     if (!rows.length) return;
     var sub = rows.reduce(function (a, x) { return a + x.amt; }, 0);
@@ -9828,9 +9834,20 @@ function qtCalc(q, st) {
   var comm = commFixed ? Math.max(0, Math.round(+q.comm.amount || 0)) : Math.round(direct * commRate);
   if (commFixed) commRate = direct ? comm / direct : 0;
   var disc = Math.max(0, +((q.discount || {}).amount) || 0);
+  // 소수점은 끝까지 살려 두고 합계에서 한 번만 반올림 (항목마다 반올림하면 1원씩 어긋남) — 남는 1원은 커미션, 없으면 항목에 얹음
+  var rawDirect = secs.reduce(function (a, x) { return a + x.rows.reduce(function (b, y) { return b + y.raw; }, 0); }, 0);
+  var rawPre = rawDirect + fee.amount + (commFixed ? comm : rawDirect * commRate) - disc;
+  var gap = qtWon(rawPre) - qtWon(direct + fee.amount + comm - disc);
+  if (gap && !commFixed && comm > 0) comm += gap;
+  else if (gap) {
+    var sg = gap > 0 ? 1 : -1, cand = [];
+    secs.forEach(function (x) { x.rows.forEach(function (y) { if (y.raw !== y.amt) cand.push({ x: x, y: y, d: (y.raw - y.amt) * sg }); }); });
+    cand.sort(function (a, b) { return b.d - a.d; }).slice(0, Math.abs(gap)).forEach(function (k) { k.y.amt += sg; k.x.sub += sg; direct += sg; });
+  }
   var pre = direct + fee.amount + comm - disc;
   var grand = qtTruncVal(pre, q.trunc);
   return {
+    exact: grand === pre ? rawPre : grand,
     secs: secs, direct: direct, fee: fee, commRate: commRate, commFixed: commFixed, comm: comm, disc: disc,
     pre: pre, grand: grand, truncAdj: pre - grand,
     usd: (q.type === 'en_usd' && +q.usdRate > 0) ? grand / +q.usdRate : null
@@ -10861,7 +10878,7 @@ function qtConfirmSave() {
   var fileName = qtFileName(p, q, v);
   // 1) 프로젝트 항목 반영
   var kept = qtPending.diff.kept;
-  p.items = qtPending.newItems.concat(kept);
+  p.items = qtPending.newItems.concat(qiKept(q, kept)); qtStampVat(p);
   if (!p.groupPayments) p.groupPayments = [];
   if (!p.payments) p.payments = [];
   qtBuildBuffer(q).then(function (buf) {
@@ -13261,14 +13278,14 @@ function qiParse(rows, fileName) {
   var all = head.map(function (r) { return (r || []).map(qiOne).join(' '); }).join(' ');
   if (/견적일|귀하|견적금액/.test(all)) meta.type = 'ko';
   if (col.usd !== undefined || /USD\s*RATE/i.test(all)) meta.type = 'en_usd';
-  var qRow = head.findIndex(function (r) { return (r || []).some(function (c) { return /^quotation$/i.test(qiTxt(c)); }); });
+  var qRow = head.findIndex(function (r) { return (r || []).some(function (c) { return /^(quotation|s\.?\s*o\.?\s*a\.?|statement of account|(최종\s*)?정\s*산\s*서)$/i.test(qiOne(c)); }); });
   for (var k = qRow + 1; k < Math.min(head.length, qRow + 4) && qRow >= 0; k++) {
     var t = qiOne((head[k] || [])[col.item]); if (t) { meta.title = t; break; }
   }
   head.forEach(function (r, ri) {
     (r || []).forEach(function (c, ci) {
       var t = qiOne(c);
-      if (/^(quotation date|견적일)$/i.test(t)) {
+      if (/^((quotation|s\.?\s*o\.?\s*a\.?|statement|settlement) date|견적일|정산일)$/i.test(t)) {
         for (var x = ci + 1; x < r.length; x++) { if (qiTxt(r[x]) !== '' || typeof r[x] === 'number') { meta.date = qiDate(r[x]);
           if (meta.type !== 'ko') { for (var y = x + 1; y < Math.min(r.length, x + 4); y++) { var rc = qiOne(r[y]); if (rc && !/usd/i.test(rc) && typeof r[y] !== 'number' && qiNum(rc) === null) { meta.recipient = rc; meta.recipientCol = y; break; } } }
           break; } }
@@ -13436,11 +13453,9 @@ function qiFile(file, pid) {
   r.onload = function (ev) {
     try {
       var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: true });
-      var name = wb.SheetNames.find(function (n) { return qiIsQuoteSheet(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true })); }) || wb.SheetNames[0];
-      var rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true });
-      var parsed = qiParse(rows, file.name);
+      var parsed = qiReadBook(wb, file.name);
       var g = pid ? { p: DB.projects.find(function (x) { return x.id === pid; }), why: '지금 보고 있는 프로젝트' } : qiGuessProject(parsed);
-      qiState = { parsed: parsed, pid: g && g.p ? g.p.id : '', why: g ? g.why : '', fixed: !!pid, apply: true, newP: !g };
+      qiState = { wb: wb, parsed: parsed, pid: g && g.p ? g.p.id : '', why: g ? g.why : '', fixed: !!pid, apply: true, newP: !g };
       qiRender();
     } catch (err) { console.error(err); showToast(err.message || '견적서를 읽지 못했어요.', 'error'); }
   };
@@ -13509,14 +13524,14 @@ function qiCommit() {
   if (s.apply) {
     var c = qtCalc(q, qtSettings());
     var items = qtToItems(p, q, c), diff = qtDiff(p, items);
-    p.items = items.concat(diff.kept);
+    p.items = items.concat(qiKept(q, diff.kept)); qtStampVat(p);
     if (!p.payments) p.payments = [];
     if (!p.groupPayments) p.groupPayments = [];
     q.versions = q.versions || [];
     q.versions.push({ v: q.versions.length + 1, fileName: s.parsed.meta.fileName, at: new Date().toLocaleString('ko-KR', { hour12: false }).slice(0, -3), by: currentUser.name, grand: c.grand, type: q.type, imported: true });
     q.lastAppliedHash = qtHash(q);
     msg += ' · 프로젝트 항목 ' + items.length + '개 반영 (추가 ' + diff.added.length + ' · 변경 ' + diff.changed.length + ' · 삭제 ' + diff.removed.length + ')';
-    if (diff.kept.length) msg += ' · 페이먼트 있는 항목 ' + diff.kept.length + '개는 남겨둠';
+    if (diff.kept.length) msg += ' · 파일에 없는 페이먼트 항목 ' + diff.kept.length + (q.settle ? '개는 매출 0원으로 남겨둠 (지출만 유지)' : '개는 남겨둠');
   }
   saveDB(); qiClose();
   openQuoteBuilder(p.id);
@@ -15775,17 +15790,15 @@ function qsFetchParse(f) {
   return sbDriveCall({ action: 'getFile', fileId: f.id }).then(function (j) {
     var bin = atob(j.base64 || ''), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     var wb = XLSX.read(u, { type: 'array', cellDates: true });
-    var name = wb.SheetNames.find(function (n) { return qiIsQuoteSheet(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true })); });
-    if (!name) throw new Error('견적서 양식이 아니에요');
-    var rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true });
-    return qiParse(rows, /\.xlsx?$/i.test(f.name) ? f.name : f.name + '.xlsx');
+    if (!qiSheets(wb).length) throw new Error('견적서 양식이 아니에요');
+    return qiReadBook(wb, /\.xlsx?$/i.test(f.name) ? f.name : f.name + '.xlsx');
   });
 }
 function qsApply(p, parsed, f) {
   var st = qtSettings(), res = qiBuildQuote(p, parsed), q = res.q;
   p.quote = q;
   var c = qtCalc(q, st), items = qtToItems(p, q, c), diff = qtDiff(p, items);
-  p.items = items.concat(diff.kept);
+  p.items = items.concat(qiKept(q, diff.kept)); qtStampVat(p);
   if (!p.payments) p.payments = []; if (!p.groupPayments) p.groupPayments = [];
   q.versions = q.versions || [];
   q.versions.push({ v: q.versions.length + 1, fileName: f.name, at: new Date().toLocaleString('ko-KR', { hour12: false }).slice(0, -3), by: '구글 드라이브', grand: c.grand, type: q.type, imported: true, fromDrive: true, fileId: f.id, url: f.url, driveUpdated: f.updated });
@@ -16340,7 +16353,7 @@ function qlLockedCount(p) { var n = 0; (p.payments || []).forEach(function (x) {
   var _bq = qiBuildQuote;
   qiBuildQuote = function (p, parsed) {
     var old = p && p.quote, res = _bq.apply(this, arguments);
-    if (!old || !p.id || p.id === '_new') return res;
+    if (!old || !p.id || p.id === '_new' || (parsed.meta && parsed.meta.settle)) return res;   // 최종 정산서는 승인된 항목도 정산 금액으로 (페이먼트는 그대로)
     var q = res.q, oldRows = {}, oldSec = {};
     old.sections.forEach(function (s) { s.rows.forEach(function (r) { if (qlRowLocked(p, r).length) { oldRows[r.id] = r; oldSec[r.id] = s.name; } }); });
     if (!Object.keys(oldRows).length) return res;
@@ -16375,7 +16388,7 @@ function qlLockedCount(p) { var n = 0; (p.payments || []).forEach(function (x) {
     return items;
   };
   // 저장 확인 · 엑셀 가져오기 창에 안내
-  var note = function (p) { var n = p ? qlLockedCount(p) : 0; return n ? '<div class="ql-note">🔒 페이먼트가 승인된 항목 ' + n + '건은 새 견적서에 다른 금액이 있어도 <b>기존 금액 · 업체 그대로</b> 유지돼요. 바꾸려면 페이먼트 반려 요청을 먼저 해 주세요.</div>' : ''; };
+  var note = function (p) { var n = p ? qlLockedCount(p) : 0; if (n && (typeof qiState !== 'undefined' && qiState ? qiState.parsed.meta.settle : p.quote && p.quote.settle)) return ''; return n ? '<div class="ql-note">🔒 페이먼트가 승인된 항목 ' + n + '건은 새 견적서에 다른 금액이 있어도 <b>기존 금액 · 업체 그대로</b> 유지돼요. 바꾸려면 페이먼트 반려 요청을 먼저 해 주세요.</div>' : ''; };
   var _sv = qtSaveVersion;
   qtSaveVersion = function () { var r = _sv.apply(this, arguments); var b = document.getElementById('qt-confirm-body'), h = note(qtProject()); if (b && h && !b.querySelector('.ql-note')) b.insertAdjacentHTML('beforeend', h); return r; };
   var _qr = qiRender;
@@ -18712,14 +18725,14 @@ function tixBody() {
     '* 발행처: ' + (tixV('tix-rcv') || p.client || '') + '\n' +
     '* 발행 이메일: ' + (tixV('tix-email') || '-') + '\n' +
     '* 발행일자: 요청일 기준 (' + tixToday() + ')\n' +
-    '* 발행금액: ' + fmt(amt) + ' (공급가액, 부가세 ' + fmt(Math.round(amt * 0.1)) + ' 별도 · 합계 ' + fmt(Math.round(amt * 1.1)) + ')\n' +
+    '* 발행금액: ' + fmt(amt) + ' (공급가액, 부가세 ' + fmt(txVat(amt).vat) + ' 별도 · 합계 ' + fmt(txVat(amt).total) + ')\n' +
     '* 품목명: ' + (tixV('tix-item') || '-') + '\n' +
     '* PO: ' + (tixV('tix-po') || '-') + '\n' +
     (tixV('tix-biz') ? '* 사업자등록번호: ' + tixV('tix-biz') + '\n' : '') +
     '\n\n감사합니다.\n' + (currentUser ? currentUser.name : '') + ' 드림';
 }
 function tixRefresh() {
-  var a = tixAmount(), el = document.getElementById('tix-sum'); if (el) el.innerHTML = '공급가액 <b>' + fmt(a) + '</b> · 부가세 ' + fmt(Math.round(a * 0.1)) + ' · 합계 <b>' + fmt(Math.round(a * 1.1)) + '</b>';
+  var a = tixAmount(), el = document.getElementById('tix-sum'); if (el) el.innerHTML = '공급가액 <b>' + fmt(a) + '</b> · 부가세 ' + fmt(txVat(a).vat) + ' · 합계 <b>' + fmt(txVat(a).total) + '</b>';
   var t = document.getElementById('tix-body'); if (t && !TIX.bodyEdited) t.value = tixBody();
 }
 function openTaxInvoiceModal(pid, id) {
@@ -18769,7 +18782,7 @@ function tixSave(silent, status) {
   if (!amt) { showToast('발행금액을 정해 주세요', 'error'); return null; }
   if (!Array.isArray(p.taxInvoices)) p.taxInvoices = [];
   var inv = tixInv(); if (!inv) { inv = { id: genId(), status: '작성중', requestedBy: currentUser.name, requestedById: currentUser.id, requestedAt: new Date().toLocaleDateString('ko-KR'), date: new Date().toISOString().slice(0, 10) }; p.taxInvoices.push(inv); TIX.id = inv.id; }
-  Object.assign(inv, { item: item || p.name, amount: amt, vat: Math.round(amt * 0.1), total: Math.round(amt * 1.1), receiver: rcv, email: tixV('tix-email'), bizno: tixV('tix-biz'), po: tixV('tix-po'),
+  Object.assign(inv, { item: item || p.name, amount: amt, vat: txVat(amt).vat, total: txVat(amt).total, receiver: rcv, email: tixV('tix-email'), bizno: tixV('tix-biz'), po: tixV('tix-po'),
     amountMode: TIX.mode, itemIds: TIX.mode === 'items' ? Object.keys(TIX.sel).filter(function (k) { return TIX.sel[k]; }) : null, files: TIX.files.slice(), body: (document.getElementById('tix-body') || {}).value || tixBody(), bodyEdited: TIX.bodyEdited });
   if (status) inv.status = status;
   if (inv.po && !p.poNumber) p.poNumber = inv.po;
@@ -18790,9 +18803,9 @@ function tixEnsureDrive(p, files) {
   });
   return chain;
 }
-function tixMailHTML(body, files) {
+function tixMailHTML(body, files, p) {
   var E = qtEsc, link = files.filter(function (f) { return f.fileRef && /^gd:/.test(f.fileRef); });
-  return '<div style="font-family:\'Malgun Gothic\',\'Apple SD Gothic Neo\',sans-serif;font-size:14px;line-height:1.75;color:#16191f">' + E(body).replace(/\r?\n/g, '<br>') + '</div>' +
+  return '<div style="font-family:\'Malgun Gothic\',\'Apple SD Gothic Neo\',sans-serif;font-size:14px;line-height:1.75;color:#16191f">' + tixLinkName(E(body), p).replace(/\r?\n/g, '<br>') + '</div>' +
     (link.length ? '<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e5e7eb;font-family:sans-serif;font-size:13px;color:#5b6474">첨부 파일 (드라이브에서도 볼 수 있어요)<br>' + link.map(function (f) { return '· <a href="' + E(f.driveUrl || 'https://drive.google.com/file/d/' + f.fileRef.slice(3) + '/view') + '">' + E(f.name) + '</a>'; }).join('<br>') + '</div>' : '') +
     '<div style="margin-top:16px;font-family:sans-serif;font-size:11px;color:#a0a7b4">MARPLE ERP에서 보낸 메일이에요</div>';
 }
@@ -18804,7 +18817,7 @@ function tixSend() {
   showToast('대표님께 메일을 보내는 중…');
   tixEnsureDrive(p, inv.files).then(function () {
     var ids = inv.files.filter(function (f) { return f.fileRef && /^gd:/.test(f.fileRef); }).map(function (f) { return f.fileRef.slice(3); });
-    return sbDriveCall({ action: 'sendMail', to: [ceo.email], cc: String(inv.cc != null ? inv.cc : (currentUser.email || '')).split(/[,;\s]+/).filter(Boolean), bcc: String(inv.bcc || '').split(/[,;\s]+/).filter(Boolean), replyTo: currentUser.email || '', fromName: 'MARPLE ERP · ' + currentUser.name, subject: subj, text: body, html: tixMailHTML(body, inv.files), attachIds: ids });
+    return sbDriveCall({ action: 'sendMail', to: [ceo.email], cc: String(inv.cc != null ? inv.cc : (currentUser.email || '')).split(/[,;\s]+/).filter(Boolean), bcc: String(inv.bcc || '').split(/[,;\s]+/).filter(Boolean), replyTo: currentUser.email || '', fromName: 'MARPLE ERP · ' + currentUser.name, subject: subj, text: body, html: tixMailHTML(body, inv.files, p), attachIds: ids });
   }).then(function (j) {
     if (!j || !j.sent) { showToast('메일이 나가지 않았어요 — 대표님 이메일이 회사 주소(@marple.co.kr)인지 확인해 주세요', 'error'); saveDB(); return; }
     inv.status = '요청됨'; inv.requestedAt = new Date().toLocaleDateString('ko-KR'); inv.date = new Date().toISOString().slice(0, 10);
@@ -22365,7 +22378,7 @@ function tipCalc() {
     (left > 0 ? ' · 남은 금액 <b>' + fmt(left) + '</b> (' + spPct(left, P.total) + '%)' : left === 0 ? ' · <b style="color:var(--green)">100% 채워져요</b>' : ' · <b style="color:var(--red)">총액보다 ' + fmt(-left) + ' 많아요</b>');
   if (P.mode === 'pct' || !P.locked) { var sel = document.getElementById('tip-label'); if (sel && !P.labelTouched && !P.locked) { var l = after >= P.total ? (prev ? '잔금' : '선급금') : prev ? '중도금' : '선급금'; P.label = l; sel.value = l; } }
   var t = document.getElementById('tix-body'); if (t && !TIX.bodyEdited) t.value = tixBody();
-  var el = document.getElementById('tix-sum'); if (el) { var a = P.amt; el.innerHTML = '공급가액 <b>' + fmt(a) + '</b> · 부가세 ' + fmt(Math.round(a * 0.1)) + ' · 합계 <b>' + fmt(Math.round(a * 1.1)) + '</b>'; }
+  var el = document.getElementById('tix-sum'); if (el) { var a = P.amt; el.innerHTML = '공급가액 <b>' + fmt(a) + '</b> · 부가세 ' + fmt(txVat(a).vat) + ' · 합계 <b>' + fmt(txVat(a).total) + '</b>'; }
 }
 var _tipAmount = tixAmount;
 tixAmount = function () { var P = TIX.plan; if (P && P.on) return P.amt || 0; return _tipAmount.apply(this, arguments); };
@@ -22658,7 +22671,7 @@ function tipCalc(src) {
   if (info) info.innerHTML = !P.total ? '총 계약 금액을 넣어 주세요' : !P.on ? (P.amt === P.total ? '<b>전액 발행</b> (100%) · 일부만 먼저 발행하려면 금액이나 %를 줄이면 선급금으로 바뀌어요' : P.amt > P.total ? '<b style="color:var(--red)">총액보다 ' + fmt(P.amt - P.total) + ' 많아요</b>' : '금액이나 %를 넣어 주세요') :
     '<b>' + P.label + ' ' + fmt(P.amt) + '</b> (' + P.pct + '%)' + (prev ? ' · 이전 발행 ' + fmt(prev) + ' (' + spPct(prev, P.total) + '%)' : '') +
     (left > 0 ? ' · 남은 금액 <b>' + fmt(left) + '</b> (' + spPct(left, P.total) + '%) — 나중에 [잔금 발행 요청]으로 이어서 발행해요' : left === 0 ? ' · <b style="color:var(--green)">100% 채워져요</b>' : ' · <b style="color:var(--red)">총액보다 ' + fmt(-left) + ' 많아요</b>');
-  var el = document.getElementById('tix-sum'); if (el) { var x = P.amt || 0; el.innerHTML = '공급가액 <b>' + fmt(x) + '</b> · 부가세 ' + fmt(Math.round(x * 0.1)) + ' · 합계 <b>' + fmt(Math.round(x * 1.1)) + '</b>'; }
+  var el = document.getElementById('tix-sum'); if (el) { var x = P.amt || 0; el.innerHTML = '공급가액 <b>' + fmt(x) + '</b> · 부가세 ' + fmt(txVat(x).vat) + ' · 합계 <b>' + fmt(txVat(x).total) + '</b>'; }
   var t = document.getElementById('tix-body'); if (t && !TIX.bodyEdited) t.value = tixBody();
 }
 var _tip2Amt = tixAmount;
@@ -23965,6 +23978,172 @@ function fsiApply() {
       shown = HRC.err; showToast('MARPLE HR 휴가를 불러오지 못했어요: ' + HRC.err, 'error');
     } catch (e) {}
   }, 3000);
+})();
+
+</script>
+<script>
+// ════ 94차: 화면 = 세금계산서 (1원 차이 없음) · 최종 정산서 = 프로젝트 금액 · 발행 요청 메일에 프로젝트 링크 ════
+
+/* ── 부가세 · 합계는 여기서만 계산 (화면 · 메일 · 저장되는 계산서가 모두 이 값을 씀) ── */
+// 견적서 전액이면 소수점까지 살린 견적 금액 × 1.1, 부가세 포함으로 받은 견적서면 그 금액 그대로
+function qtFullVat(p) {
+  var q = p && p.quote; if (!q) return null;
+  try {
+    var c = qtCalc(q, qtSettings());
+    if (q.vatIncl && qtWon(q.vatIncl / 1.1) === c.grand) return { a: c.grand, t: q.vatIncl };
+    return { a: c.grand, t: qtWon(c.exact * 1.1) };
+  } catch (e) { return null; }
+}
+function txV(amt, p) {
+  amt = +amt || 0;
+  var f = qtFullVat(p), t = f && f.a === amt ? f.t : amt + qtWon(amt / 10);
+  return { vat: t - amt, total: t };
+}
+// 발행 요청 창: 분할 발행의 마지막 건은 (전체 합계 − 이전 발행 합계) 로 맞춰 모두 더하면 정확히 전액이 되게
+function txVat(amt) {
+  var p = tixP(), P = TIX.plan;
+  if (P && P.on && P.gid && P.total && p) {
+    var prev = tipGroup(p, P.gid).filter(function (i) { return i.id !== TIX.id && tipLive(i); });
+    var pa = prev.reduce(function (s, i) { return s + (+i.amount || 0); }, 0), pt = prev.reduce(function (s, i) { return s + (+i.total || 0); }, 0);
+    if (prev.length && pa + amt === P.total) {
+      var t = txV(P.total, p).total - pt, base = amt + qtWon(amt / 10);
+      if (Math.abs(t - base) <= prev.length + 1) return { vat: t - amt, total: t };
+    }
+  }
+  return txV(amt, p);
+}
+// 모바일은 견적 계산기가 없어서, 저장할 때 합계를 함께 적어 둠
+function qtStampVat(p) { var f = qtFullVat(p); if (f && p.quote) p.quote.vt = f; }
+
+/* ── 이미 저장된 1원 차이: 프로젝트 화면에서 한 번 눌러 맞추기 ── */
+function wonCheck(p) {
+  if (!p || !p.quote || !p.quote.lastAppliedHash || !(p.items || []).length) return null;
+  var c = qtCalc(p.quote, qtSettings()), items = qtToItems(p, p.quote, c), cur = {}, ids = {};
+  p.items.forEach(function (i) { cur[i.id] = i; });
+  var old = 0, neu = 0, ok = items.every(function (n) { ids[n.id] = 1; var o = cur[n.id]; if (!o) return false; old += +o.total || 0; neu += +n.total || 0; return Math.abs(o.total - n.total) <= 3; });
+  if (!ok || Math.abs(neu - old) > 3) return null;
+  var invs = (p.taxInvoices || []).filter(function (i) { return i.status !== '취소' && !i.plan && (i.amount === old || i.amount === neu) && (i.amount !== neu || i.total !== txV(neu, p).total); });
+  if (neu === old && !invs.length) return null;
+  return { items: items, ids: ids, old: old, neu: neu, invs: invs };
+}
+function wonFix(pid) {
+  var p = DB.projects.find(function (x) { return x.id === pid; }), w = wonCheck(p); if (!w) return;
+  if (qtLocked(p)) { showToast('관리자 완료 처리된 프로젝트라 바꿀 수 없어요.', 'error'); return; }
+  var by = {}; w.items.forEach(function (n) { by[n.id] = n; });
+  p.items.forEach(function (o) { var n = by[o.id]; if (n && o.total !== n.total) { if (o.unitPrice === o.total) o.unitPrice = n.total; o.total = n.total; } });
+  var v = txV(w.neu, p);
+  w.invs.forEach(function (i) { i.amount = w.neu; i.vat = v.vat; i.total = v.total; });
+  p.quote.lastAppliedHash = qtHash(p.quote); qtStampVat(p);
+  saveDB(); renderProjectDetail(p);
+  showToast('맞췄어요 · 공급가액 ' + fmt(w.neu) + ' · 합계 ' + fmt(v.total) + (w.invs.length ? ' · 세금계산서 ' + w.invs.length + '건도 같이 맞춤' : ''));
+}
+(function () {
+  var _rpd = renderProjectDetail;
+  renderProjectDetail = function (p) {
+    var r = _rpd.apply(this, arguments);
+    try {
+      var old = document.getElementById('won-fix'); if (old) old.remove();
+      var w = p && !qtLocked(p) && wonCheck(p), z = document.getElementById('pq-zone');
+      if (w && z) {
+        var v = txV(w.neu, p);
+        z.insertAdjacentHTML('afterend', '<div class="qi-warn" id="won-fix" style="display:flex;align-items:center;gap:12px;margin:-6px 0 16px"><span style="flex:1">반올림 때문에 금액이 조금 어긋나 있어요. 맞추면 공급가액 <b>' + fmt(w.neu) + '</b> · 합계 <b>' + fmt(v.total) + '</b>' + (w.invs.length ? ' (세금계산서 요청 ' + w.invs.length + '건 포함)' : '') + '이 돼요.</span><button class="btn btn-primary btn-sm" onclick="wonFix(\'' + p.id + '\')">금액 맞추기</button></div>');
+      }
+    } catch (e) { console.warn('won', e); }
+    return r;
+  };
+})();
+
+/* ── 최종 정산서(S.O.A): 프로젝트 금액 = 정산서 합계 ── */
+var QI_SETTLE = /정\s*산|settlement|statement of account|(^|[^a-z])s\.?\s?o\.?\s?a([^a-z]|$)/i;
+function qiRows(wb, n) { return XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true }); }
+function qiSheets(wb) { return wb.SheetNames.filter(function (n) { try { return qiIsQuoteSheet(qiRows(wb, n)); } catch (e) { return false; } }); }
+function qiReadBook(wb, fileName, want) {
+  var list = qiSheets(wb), good = [], err = null;
+  (list.length ? list : wb.SheetNames.slice(0, 1)).forEach(function (n) {
+    var rows = qiRows(wb, n), P; try { P = qiParse(rows, fileName); } catch (e) { err = err || e; return; }
+    var i = wb.SheetNames.indexOf(n), hid = ((wb.Workbook && wb.Workbook.Sheets || [])[i] || {}).Hidden;
+    var inHead = rows.slice(0, 12).some(function (r) { return (r || []).some(function (c) { return /^(s\.?\s*o\.?\s*a\.?|statement of account|settlement|(최종\s*)?정\s*산\s*(서|내역서?))(\s*date)?$/i.test(qiOne(c)); }); });
+    good.push({ n: n, P: P, set: QI_SETTLE.test(n) || inHead, sc: (hid ? -10 : 0) + (QI_SETTLE.test(n) ? 4 : 0) + (inHead ? 3 : 0) + (/최종|final/i.test(n) ? 2 : 0) });
+  });
+  if (!good.length) throw err || new Error('견적서를 읽지 못했어요.');
+  var hit = good.find(function (g) { return g.n === want; }) || good.reduce(function (a, b) { return b.sc > a.sc ? b : a; });
+  var P = hit.P; P.meta.sheet = hit.n; P.meta.sheets = good.map(function (g) { return g.n; });
+  P.meta.settle = hit.set || QI_SETTLE.test(String(fileName).replace(/\.xlsx?$/i, ''));
+  return P;
+}
+// 정산서에 없는데 페이먼트가 걸린 항목: 지출 기록은 남기고 매출만 0원 (원래 금액은 메모에)
+function qiKept(q, kept) {
+  if (!q || !q.settle) return kept;
+  return kept.map(function (o) {
+    if (!+o.total) return o;
+    return Object.assign({}, o, { total: 0, unitPrice: 0, preSettle: o.total, note: (o.note ? o.note + ' · ' : '') + '정산서에 없는 항목 (기존 ' + fmt(o.total) + ')' });
+  });
+}
+(function () {
+  var _b = qiBuildQuote;
+  qiBuildQuote = function (p, parsed) {
+    var res = _b.apply(this, arguments), q = res.q, tot = parsed.tot, st = qtSettings();
+    var vi = /^VAT 포함 ([\d,]+)원$/.exec(tot.grandNote || ''); if (vi) q.vatIncl = +vi[1].replace(/,/g, '');
+    if (!parsed.meta.settle) return res;
+    q.settle = true;
+    // 커미션 비율이 딱 떨어지지 않으면 정산서의 커미션 금액 그대로
+    if (tot.comm && Math.abs(res.c.comm - tot.comm) >= 1) { q.comm = { mode: 'amount', rate: 0, amount: Math.round(tot.comm) }; res.c = qtCalc(q, st); }
+    if (tot.grand !== null) {
+      var gap = Math.round(tot.grand - res.c.grand);
+      if (gap && gap < 0) { q.discount = { amount: (+q.discount.amount || 0) - gap, label: q.discount.label || '정산 조정' }; }
+      else if (gap && gap <= res.c.grand * 0.05) q.sections.push({ id: qtUid(), name: '정산 조정', rows: [Object.assign(qtNewRow(), { id: 'qs_' + (p.id || ''), name: '정산서 합계와의 차이', mode: 'manual', amount: gap, unit: gap })] });
+      if (gap) res.c = qtCalc(q, st);
+      res.match = Math.abs(res.c.grand - tot.grand) < 1; res.settleGap = gap;
+    }
+    return res;
+  };
+  var _r = qiRender;
+  qiRender = function () {
+    var r = _r.apply(this, arguments);
+    try {
+      var s = qiState, m = s && s.parsed.meta, sum = document.querySelector('#qi-modal .qi-sum'); if (!sum) return r;
+      var p = s.pid && !s.newP ? DB.projects.find(function (x) { return x.id === s.pid; }) : null, h = '';
+      if (s.wb && (m.sheets || []).length > 1) h += '<div class="qi-pick" style="margin:10px 0"><b>읽을 시트</b><select class="form-select" onchange="qiSheetPick(this.value)">' + m.sheets.map(function (n) { return '<option' + (n === m.sheet ? ' selected' : '') + '>' + qtEsc(n) + '</option>'; }).join('') + '</select><span class="qk-muted">견적서 모양의 시트가 ' + m.sheets.length + '장 있어요</span></div>';
+      h += '<label class="qi-chk"><input type="checkbox" id="qi-settle"' + (m.settle ? ' checked' : '') + ' onchange="qiState.parsed.meta.settle=this.checked;qiRender()"> <span><b>최종 정산서로 반영</b><br><span class="qk-muted">프로젝트 전체 금액을 이 파일 합계와 똑같이 맞춰요. 승인된 페이먼트의 업체 · 지급액은 그대로예요.</span></span></label>';
+      if (m.settle && p) {
+        var t = JSON.parse(JSON.stringify(s.parsed)), b = qiBuildQuote(p, t), d = qtDiff(p, qtToItems(p, b.q, b.c));
+        h += '<div class="qi-warn">프로젝트 금액 <b>' + fmt(projectRevenue(p)) + '</b>에서 <b>' + fmt(b.c.grand) + '</b>(으)로 바뀌어요.' + (d.kept.length ? '<br>정산서에 없는 항목 ' + d.kept.length + '개는 페이먼트가 걸려 있어 지출만 남기고 매출은 0원이 돼요: ' + d.kept.map(function (i) { return qtEsc(i.name); }).join(', ') : '') + (b.settleGap ? '<br>항목 합계와 정산서 합계가 ' + fmt(Math.abs(b.settleGap)) + ' 달라서 ‘정산 조정’으로 맞춰요.' : '') + '</div>';
+      }
+      sum.insertAdjacentHTML('afterend', h);
+    } catch (e) { console.warn('settle', e); }
+    return r;
+  };
+})();
+function qiSheetPick(n) {
+  var s = qiState; if (!s || !s.wb) return;
+  try { s.parsed = qiReadBook(s.wb, s.parsed.meta.fileName, n); qiRender(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+/* ── 발행 요청 메일: 행사명을 누르면 그 프로젝트로 ── */
+function projLink(p) {
+  var b = vdBase(); if (!/^https:/.test(b)) b = 'https://marpleworks.vercel.app/';
+  return b + '?project=' + encodeURIComponent(p.id);
+}
+function tixLinkName(html, p) {
+  var n = p && qtEsc(p.name || ''); if (!n) return html;
+  var k = html.search(/행사명\s*:/), i = k < 0 ? -1 : html.indexOf(n, k); if (i < 0) i = html.indexOf(n);
+  var a = '<a href="' + qtEsc(projLink(p)) + '" style="color:#0077b6;font-weight:700;text-decoration:underline">';
+  return i < 0 ? html + '\n\n' + a + n + ' 프로젝트 열기</a>' : html.slice(0, i) + a + n + '</a>' + html.slice(i + n.length);
+}
+// 링크로 들어오면 로그인 후 그 프로젝트를 바로 열기
+(function () {
+  var m = /[?&]project=([^&#]+)/.exec(location.search); if (!m) return;
+  var id = decodeURIComponent(m[1]), t0 = 0;
+  var iv = setInterval(function () {
+    if (!currentUser) { t0 = 0; return; }
+    t0 = t0 || Date.now();
+    var p = (DB.projects || []).find(function (x) { return x && x.id === id; });
+    if (!p && Date.now() - t0 < 15000) return;   // 서버 데이터를 받는 중
+    clearInterval(iv);
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+    if (p && pvCan(currentUser, p)) openProjectDetail(id);
+    else showToast(p ? '볼 수 있는 권한이 없는 프로젝트예요.' : '지워졌거나 찾을 수 없는 프로젝트예요.', 'error');
+  }, 300);
 })();
 
 </script>

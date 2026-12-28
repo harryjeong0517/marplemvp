@@ -5387,10 +5387,12 @@ function pqSums(p) {
   var its = pqItems(p), rev = its.reduce(function (s, i) { return s + (+i.total || 0); }, 0);
   var buy = pjPurchase(p) + (typeof pjCard === 'function' ? pjCard(p) : 0);
   var q = p.quote || {}, vs = q.versions || [], lv = vs[vs.length - 1] || null;
-  var vat = q.type === 'en' ? 0 : Math.round(rev * 0.1);
+  // 공급가 = 할인·절사까지 반영한 프로젝트 금액, 합계 = 세금계산서와 같은 금액 (PC에서 저장한 값이 있으면 그대로)
+  rev = (p.items || []).reduce(function (s, i) { return s + (+(i && i.total) || 0); }, 0);
+  var vat = q.vt && q.vt.a === rev ? q.vt.t - rev : Math.round(rev / 10);
   var withPay = its.filter(function (i) { return pqPayOf(p, i); }), paid = withPay.filter(function (i) { return pqPayOf(p, i).pay.depositConfirmed; });
   var cks = its.filter(function (i) { return pqCk(p.id, i.id); }).length;
-  return { its: its, rev: rev, vat: vat, grand: (lv && lv.grand) || rev + vat, buy: buy, margin: rev ? (rev - buy) / rev * 100 : 0, lv: lv, paidPct: withPay.length ? Math.round(paid.length / withPay.length * 100) : 0, cks: cks, usd: q.type === 'en' };
+  return { its: its, rev: rev, vat: vat, grand: rev + vat, buy: buy, margin: rev ? (rev - buy) / rev * 100 : 0, lv: lv, paidPct: withPay.length ? Math.round(paid.length / withPay.length * 100) : 0, cks: cks, usd: false };
 }
 function pqGroups(p, its) {
   var map = {}, order = [];
