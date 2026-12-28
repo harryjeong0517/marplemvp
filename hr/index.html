@@ -588,6 +588,53 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;backgrou
 .pjr{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:6px}
 .pjr input,.pjr select{text-align:left;font-family:var(--font)}
 .qrow input::placeholder{color:var(--text3)}
+
+/* 성과 화면 */
+.pf-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pf-tbl{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.pf-tr{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(250px,1.9fr) minmax(190px,1.4fr) minmax(100px,.8fr) 132px;gap:14px;align-items:center;padding:0 18px;min-height:54px;border-top:1px solid var(--line2)}
+.pf-tr:not(.pf-th):hover{background:var(--bg3)}
+.pf-th{min-height:40px;border-top:0;color:var(--muted);font-size:13px}
+.pf-g{background:var(--sunken);padding:7px 18px;font-weight:700;font-size:13.5px}
+.pf-nm{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;padding:6px 0}
+.pf-nm b{font-size:15.5px}.pf-nm:hover b{text-decoration:underline}
+.pf-tbl small,.pf-list small{color:var(--muted);font-size:13px}
+.pf-av{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:#00608f;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.pf-goal,.pf-ev{display:flex;align-items:center;gap:10px;min-width:0}
+.pf-goal b{min-width:44px;font-variant-numeric:tabular-nums}
+.pf-bar{display:block;width:96px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;flex:none}
+.pf-bar.big{width:100%;margin:10px 0 0}
+.pf-bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}.pf-bar i.late{background:var(--warn)}
+.pf-steps{display:flex;gap:3px;flex:none;min-width:92px}
+.pf-steps i{width:16px;height:8px;border-radius:2px;background:var(--line)}.pf-steps .on{background:var(--accent)}.pf-steps .now{background:var(--surface);border:2px solid var(--accent)}
+.pf-late{color:#a85500;font-weight:700}.pf-ok{color:var(--good);font-weight:700}
+.pf-act{text-align:right}
+.pf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pf-more{position:relative;border:0!important;padding:0!important}.pf-more summary{list-style:none;font-weight:500}.pf-more summary::-webkit-details-marker{display:none}
+.pf-more>div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.14);padding:6px;min-width:190px}
+.pf-more a{display:block;padding:8px 12px;border-radius:6px;color:var(--ink);text-decoration:none}.pf-more a:hover{background:var(--sunken)}
+.pf-split{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+.pf-list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px;max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:12px}
+.pf-list h3{color:var(--muted);padding:10px 8px 4px}
+.pf-list a{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;color:inherit;text-decoration:none}.pf-list a:hover{background:var(--sunken)}.pf-list a[aria-current]{background:var(--accent-soft)}
+.pf-list .pf-av{width:30px;height:30px;font-size:11px}.pf-list a>i{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.pf-sheet{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pf-who{display:flex;align-items:center;gap:14px}.pf-who .pf-av{width:52px;height:52px;font-size:16px}.pf-who p{color:var(--muted)}
+.pf-todo{display:flex;align-items:center;gap:10px 26px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:var(--r);padding:12px 18px}
+.pf-todo span{display:inline-flex;align-items:center;gap:10px}.pf-todo .btn:not(.primary){color:var(--ink)}
+.pf-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.pf-cols>section{padding:20px;border-left:1px solid var(--line);min-width:0}.pf-cols>section:first-child{border-left:0}
+.pf-cols h2{font-size:16px;margin-bottom:10px}.pf-cols h3{color:var(--muted);margin:20px 0 6px}
+.pf-cols ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}.pf-cols .btn.sm{margin-top:16px}
+.pf-big b{display:block;font-size:36px;line-height:1.15;letter-spacing:-.02em}.pf-big b.tx{font-size:20px;line-height:1.5}.pf-big span{color:var(--text2)}
+.pf-kv{display:flex;justify-content:space-between;margin-top:12px}.pf-kv span,.pf-kv small{color:var(--muted);font-weight:500}
+.pf-ol{list-style:none;margin:0;padding:0}.pf-ol li{display:flex;justify-content:space-between;gap:10px;padding:6px 0 6px 24px;position:relative;color:var(--muted)}.pf-ol li b{color:var(--ink)}
+.pf-ol li:before{content:'';box-sizing:border-box;position:absolute;left:2px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--line);z-index:1}.pf-ol li:not(:last-child):after{content:'';position:absolute;left:7.5px;top:16px;height:100%;width:2px;background:var(--line)}
+.pf-ol .on:before{background:var(--accent)}.pf-ol .now:before{background:var(--surface);border:3px solid var(--warn)}.pf-ol .now span{color:#a85500;font-weight:700}
+.pf-q{margin:4px 0}.pf-m{padding:10px 0;border-top:1px solid var(--line2)}.pf-m>div{display:flex;justify-content:space-between}.pf-m .link{font-size:12.5px;font-weight:500}.pf-m p{color:var(--text2);white-space:pre-wrap}.pf-m.next{background:var(--warn-soft);border:0;border-radius:8px;padding:10px 12px;margin:10px 0 6px}.pf-big+.pf-m:not(.next){margin-top:12px}
+.pf-old summary{color:var(--accent-ink);font-weight:600}
+@media (max-width:1100px){.pf-cols{grid-template-columns:1fr}.pf-cols>section{border-left:0;border-top:1px solid var(--line)}.pf-cols>section:first-child{border-top:0}}
+@media (max-width:860px){.pf-th{display:none}.pf-tr{grid-template-columns:1fr auto;gap:6px 12px;padding:12px 14px}.pf-goal,.pf-ev{grid-column:1/-1;flex-wrap:wrap}.pf-act:empty{display:none}.pf-mt:before{content:'원온원 ';color:var(--muted)}.pf-split{grid-template-columns:1fr}.pf-list{display:none}}
 </style>
 </head>
 <body class="locked">
@@ -3754,12 +3801,10 @@ const MENU=[
   ['나의 HR','home','홈','home',[['home','요약','ate'],['notice','공지','ate'],['cal','캘린더','ate']]],
   ['','att','근태','clock',[['work','근무','ate'],['leave','휴가','ate'],['shift','근무표','a']]],
   ['','pay','결재·비용','won',[['flow','워크플로우','ate'],['expense','비용','ate']]],
-  ['','goal','목표·역량','goal',[['goal','목표','ate'],['comp','역량','ate']]],
-  ['','eval','평가','bars',[['eval','평가 관리','ate'],['metrics','성과 지표','ate']]],
+  ['','perf','성과','goal',[['perf','성과','ate'],['goal','팀 목표 입력 · 분배','ate'],['comp','역량 항목','ate'],['eval','평가 만들기 · 등급','ate'],['metrics','성과 지표','ate'],['meet','원온원 전체 기록','at']]],
   ['','docs','문서·규정','lib',[['docs','문서·증명서','ate'],['policy','규정','ate']]],
   ['','myob','온보딩','ok',[['onboard','온보딩','n']]],            /* 신규 입사자 · 버디 (관리 권한 없는 사람) */
-  ['관리','meet','원온원','chat',[['meet','원온원','at']]],
-  ['','org','구성원','me',[['org','구성원','a'],['contract','계약','a'],['insight','인사이트','a']]],
+  ['관리','org','구성원','me',[['org','구성원','a'],['contract','계약','a'],['insight','인사이트','a']]],
   ['','hire','채용·온보딩','ok',[['hire','채용','a'],['onboard','온보딩','at']]],
 ];
 function hrRole(){ if(CFG.test||wkAdmin()) return 'a'; return ME&&['deptHead','teamLead'].includes(ME.approvalRole)?'t':'e'; }
@@ -3773,10 +3818,11 @@ function navHTML(bd){
   let h='<div class="nav-section">', sec='';
   for(const g of MENU){ if(g[0]) sec=g[0]; const tabs=menuTabs(g); if(!tabs.length) continue;
     if(sec){ h+=`<div class="hn-sec">${sec}</div>`; sec=''; }
-    const on=tabs.some(t=>t[0]===ui.view), n=tabs.reduce((a,t)=>a+(bd[t[0]]||0),0), first=tabs.find(t=>t[0]===ui.lastTab?.[g[1]])||tabs[0];
+    const on=tabs.some(t=>t[0]===ui.view), n=g[1]==='perf'?pfBadge():tabs.reduce((a,t)=>a+(bd[t[0]]||0),0), first=g[1]==='perf'?tabs[0]:tabs.find(t=>t[0]===ui.lastTab?.[g[1]])||tabs[0];
     h+=`<a class="nav-item${on?' active':''}" href="#${first[0]}"${on?' aria-current="page"':''}>${icon(g[3])}<span>${tabs.length===1&&g[4].length>1?tabs[0][1]:g[2]}</span>${n?`<em class="rn-b">${n}</em>`:''}</a>`; }
   return h+'</div>'; }
 function menuBar(){ const g=menuOf(ui.view); if(!g) return ''; const tabs=menuTabs(g); if(tabs.length<2) return '';
+  if(g[1]==='perf') return ui.view==='perf'?'':'<nav class="gtabs"><a href="#perf">← 성과로 돌아가기</a></nav>';
   const bd=navBadges();
   return `<nav class="gtabs" aria-label="${esc(g[2])}">${tabs.map(t=>`<a href="#${t[0]}"${t[0]===ui.view?' aria-current="page"':''}>${t[1]}${bd[t[0]]?` <em>${bd[t[0]]}</em>`:''}</a>`).join('')}</nav>`; }
 
@@ -3954,8 +4000,131 @@ function certPrint(c){ const p=by(S.people,c.personId)||{}, cur=c.type==='재직
   <script>setTimeout(function(){window.print()},700)<\/script></body></html>`;
   const w=window.open('','_blank'); if(!w){ toast('팝업이 막혀 있습니다. 브라우저에서 팝업을 허용해 주세요',1); return; } w.document.open(); w.document.write(html); w.document.close(); }
 
+/* ───────── 성과: 목표 · 평가 · 원온원을 한 화면에 (2026-12-28) ─────────
+   첫 화면(#perf)은 한 사람 한 줄, 이름을 누르면(#perf/구성원ID) 그 사람 한 장이 열립니다.
+   보이는 범위: 관리자 · 대표는 전체, 본부장 · 팀장은 자기 조직, 일반 직원은 본인 한 장만.
+   새로 저장하는 값은 없습니다. 입력은 기존 양식(목표 · 보완점, 평가지, 원온원 기록)을 그대로 엽니다. */
+function pfView(){
+  const me=mtViewer();
+  if(!ui.viewAs&&hrRole()==='a') return {me,scope:null,mgr:true};
+  const sc=mtScope(me), lead=!!me&&(mtAll(me)||S.orgs.some(o=>o.lead===me.id));
+  return {me,scope:sc,mgr:lead};
+}
+const pfCan = (v,id)=>!v.scope||v.scope.has(id);
+const pfYearDef = ()=>+cYear(sortedCycles().find(c=>c.status!=='마감'))||+today().slice(0,4);
+const pfYear = ()=>+ui.pfY||pfYearDef();
+const pfCycle = y=>{ const cs=sortedCycles().filter(c=>cYear(c)===String(y)); return cs.find(c=>c.status!=='마감')||cs.find(c=>c.kind!=='mid')||cs[0]||null; };
+const pfPeople = v=>activePeople().filter(p=>p.wapr!=='ceo'&&!mtAll(p)&&pfCan(v,p.id));
+const pfEok = v=>nf(Math.round(v)/10)+'억';
+/* 올해가 얼마나 지났는지(%)에 견줘 진행률이 뒤처졌는지 봅니다 */
+function pfLate(pct,y){ const ty=+today().slice(0,4), el=y<ty?100:y>ty?0:Math.round((new Date(today())-new Date(y+'-01-01'))/864e5/365*100); return pct<el*.8; }
+function pfGoal(p,y){
+  const c=pvCyc(y,'final'), o=S.orgs.find(x=>x.lead===p.id), out=(cur,tg,t)=>{ const pct=Math.round(cur/tg*100); return {pct,t,late:pfLate(pct,y)}; };
+  if(c&&o&&num(teamGoal(y,o.id,'rev'))>0){ const tg=teamGoal(y,o.id,'rev'), cur=revSum(c,p)?.v??0, mt=teamGoal(y,o.id,'mgn'), mc=mgnSum(c,p)?.v;
+    return {...out(cur,tg,`팀 매출 ${pfEok(cur)} / ${pfEok(tg)}`),mc,mt}; }
+  if(c&&!o&&revUsed(c,[p])){ const b=revMemberBand(c,p,by(S.metrics,'pj_rev')||{src:'mfRev'}), cur=revSum(c,p)?.v??0, mb=mgnBand(c,p,by(S.metrics,'pj_mgn')||{src:'mfMgn'},{}), mc=mgnSum(c,p)?.v;
+    if(b.tg) return {...out(cur,b.tg,`${pfEok(cur)} / ${pfEok(b.tg)}`),mc,mt:mb.tg};
+    if(cur) return {t:`매출 ${pfEok(cur)}, 목표 미정`,mc,mt:mb.tg}; }
+  const g=by(S.goals,`g${y}_${p.id}_pj`), tg=num(g?.kTarget);
+  if(g&&tg>0) return out(gCur(g)??0,tg,`프로젝트 ${nf(Math.round((gCur(g)??0)*10)/10)} / ${nf(tg)}건`);
+  const pl=planOf(y,p.id), n=['goals','mGoals'].flatMap(k=>pl?.[k]||[]).filter(x=>String(x.text||'').trim()).length;
+  return n?{t:`적어 둔 목표 ${n}개`}:{none:true,t:'목표 없음'};
+}
+/* 평가 단계: 켜 둔 단계만. 첫 번째로 비어 있는 단계가 '지금 차례'입니다 */
+function pfEval(c,p){
+  if(!c) return {none:'평가 없음',steps:[]};
+  if(!inScope(c,p)) return {none:'평가 대상 아님',steps:[]};
+  const ceo=pvReviewer(p,c)===ceoId()&&!!ceoId(), L={self:'본인',peer:'동료',up:'팀원',down:ceo?'대표':isLead(p)?'본부장':'팀장',ceo:'대표'};
+  const steps=STG.filter(s=>stOn(c,s[0])&&stFor(c,s[0],p)).map(([k,full])=>{ const rv=getRev(c,k,p.id); return {k,l:L[k],full,done:rv?.status==='done',draft:!!rv&&rv.status!=='done',at:rv?.updatedAt||'',due:c.stages?.[k]?.due||'',by:rv?.reviewerId||''}; });
+  if(c.usePerf!==false){ const ev=getEval(c,'person',p.id); steps.push({k:'perf',l:'성과 평가지',full:'성과 평가지',done:ev?.status==='done',draft:!!ev&&ev.status!=='done',at:'',due:''}); }
+  if(!steps.length) return {none:'켜 둔 단계 없음',steps};
+  const next=c.status==='마감'?null:steps.find(s=>!s.done)||null, all=steps.every(s=>s.done);
+  return {steps,next,all,closed:c.status==='마감',late:!!(next&&next.due&&next.due<today())};
+}
+function pfMeet(p){
+  const cfg=meetCfg(), on=!!cfg&&+cfg.count>0, need=on?+cfg.count:1, pr=meetPeriod(on?cfg:{every:'month'}), t=today();
+  if(!meetLeadOf(p)) return {none:true};
+  const mine=S.meetings.filter(m=>m.memberId===p.id&&m.date), done=mine.filter(m=>m.status==='완료'&&m.date>=pr.from&&m.date<=pr.to).sort((a,b)=>b.date.localeCompare(a.date));
+  const next=mine.filter(m=>m.status==='예정'&&m.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0], when=on&&cfg.every==='quarter'?'이번 분기':'이번 달';
+  return {n:done.length,need,ok:done.length>=need,last:done[0],next,when,miss:done.length<need&&!(next&&next.date<=pr.to)};
+}
+const pfScoreTx = (c,p,v)=>{ if(!c||!v.mgr&&c.status!=='마감') return null; const e=pfEval(c,p); if(!e.all&&!e.closed) return null; const t=personScore(c,p).sc.total; return t==null?null:Math.round(t*10)/10; };
+/* 원온원 입력 버튼: 관리자 키가 있으면 관리자 양식, 없으면 조직장 본인 저장 */
+const pfMeetBtn = (p,v,cls='btn sm')=>!ro&&!ui.viewAs?`<button class="${cls}" data-act="meetNew" data-id="${p.id}">원온원 기록</button>`:hrRole()==='t'&&!ui.viewAs&&v.me&&v.me.id!==p.id&&pfCan(v,p.id)?`<button class="${cls}" data-act="mtReq" data-id="${p.id}">원온원 기록</button>`:'';
+const pfBar = (g,big)=>g.pct==null?'':`<span class="pf-bar${big?' big':''}"><i class="${g.late?'late':''}" style="width:${Math.max(0,Math.min(100,g.pct))}%"></i></span>`;
+const pfAv = p=>`<span class="pf-av" aria-hidden="true">${esc(String(p.name||'?').slice(-2))}</span>`;
+const pfHref = p=>'#perf/'+encodeURIComponent(p.id);
+const pfStepBar = e=>`<span class="pf-steps" aria-hidden="true">${e.steps.map(s=>`<i class="${s.done?'on':s===e.next?'now':''}"></i>`).join('')}</span>`;
+const pfTurn = s=>s.k==='perf'?'성과 평가지 차례':s.l+' 차례';
+function pfRow(p,y,c,v){ const g=pfGoal(p,y), e=pfEval(c,p), m=pfMeet(p); return {p,g,e,m,care:!!(m.miss||e.late)}; }
+/* 메뉴 옆 숫자 = 챙길 사람 수 */
+function pfBadge(){ const v=pfView(); if(!v.mgr||loadState==='loading') return 0; const y=pfYear(), c=pfCycle(y); return pfPeople(v).filter(p=>pfMeet(p).miss||pfEval(c,p).late).length; }
+function pfMore(){ const L=[['goal','팀 목표 입력 · 분배'],['comp','역량 항목'],['eval','평가 만들기 · 등급'],['metrics','성과 지표'],['meet','원온원 전체 기록']].filter(x=>canView(x[0]));
+  return L.length?`<details class="pf-more"><summary class="btn">설정 · 전체 표</summary><div>${L.map(([k,l])=>`<a href="#${k}">${l}</a>`).join('')}</div></details>`:''; }
+function pfYearSel(){ const ys=[...new Set([...S.cycles.map(c=>+cYear(c)).filter(Boolean),pfYearDef(),pfYear()])].sort(); return ys.length>1?`<select data-chg="pfYear" aria-label="연도">${ys.map(y=>`<option value="${y}"${y===pfYear()?' selected':''}>${y}년</option>`).join('')}</select>`:''; }
+function pfSub(c,y){ if(!c) return `${y}년 평가가 아직 없습니다`; if(c.status==='마감') return `${esc(c.name)}, 마감`; const d=Object.entries(c.stages||{}).filter(([k,s])=>stOn(c,k)&&s.due).map(x=>x[1].due).sort().pop(); return `${esc(c.name)} 진행 중${d?`, 마감 ${+d.slice(5,7)}월 ${+d.slice(8)}일`:''}`; }
+
+function vPerf(){
+  const v=pfView(), y=pfYear(), c=pfCycle(y), strip=statusStrip()+(ui.viewAs?mtStrip():'');
+  if(!v.me&&v.scope) return head('성과','')+strip+empty('내 구성원 정보가 아직 연결되지 않았습니다','관리자에게 MARPLE WORKS 계정 연결을 요청하세요.');
+  const all=pfPeople(v), pick=ui.pfP&&pfCan(v,ui.pfP)?by(S.people,ui.pfP):null;
+  if(!v.mgr) return head('내 성과',pfSub(c,y),pfYearSel()+pfMore())+strip+pfSheet(v.me,y,c,v);
+  if(pick) return `<div class="vh"><a class="btn" href="#perf">← 전체 보기</a><div class="va">${pfYearSel()}${pfMore()}</div></div>${strip}<div class="pf-split">${pfSide(all,pick,y,c,v)}${pfSheet(pick,y,c,v)}</div>`;
+  let h=head('성과',pfSub(c,y),pfYearSel()+pfMore())+strip;
+  if(!all.length) return h+empty('보여 줄 구성원이 없습니다','구성원 메뉴에서 조직과 조직장을 확인하세요.');
+  const rows=all.map(p=>pfRow(p,y,c,v)), care=rows.filter(r=>r.care), f=ui.pfF==='care';
+  h+=`<div class="pf-top"><div class="tabs" role="group" aria-label="구성원 거르기"><button data-act="tab" data-k="pfF" data-v="" aria-pressed="${!f}">전체 ${rows.length}</button><button data-act="tab" data-k="pfF" data-v="care" aria-pressed="${f}">챙길 사람 ${care.length}</button></div><small class="dim">주황색은 늦었거나 이번에 아직 안 한 일입니다</small></div>`;
+  const show=f?care:rows;
+  if(!show.length) return h+'<section class="panel"><p>지금 챙길 사람이 없습니다.</p></section>';
+  const groups=pfGroups(show);
+  return h+`<section class="pf-tbl" role="table" aria-label="구성원별 성과"><div class="pf-tr pf-th" role="row"><span role="columnheader">구성원</span><span role="columnheader">목표 달성</span><span role="columnheader">${c?c.kind==='mid'?'중간 평가':'최종 평가':'평가'}</span><span role="columnheader">원온원</span><span role="columnheader"><span class="pf-sr">할 일</span></span></div>${groups.map(([n,rs])=>`<div class="pf-g">${esc(n)}</div>${rs.map(r=>pfTr(r,c,v)).join('')}`).join('')}</section>`;
+}
+function pfGroups(rows){ const oi=id=>{ const i=S.orgs.findIndex(o=>o.id===id); return i<0?999:i; }, m=new Map();
+  [...rows].sort((a,b)=>oi(a.p.orgId)-oi(b.p.orgId)||(by(S.orgs,b.p.orgId)?.lead===b.p.id)-(by(S.orgs,a.p.orgId)?.lead===a.p.id)||a.p.name.localeCompare(b.p.name)).forEach(r=>{ const k=orgName(r.p.orgId); if(!m.has(k)) m.set(k,[]); m.get(k).push(r); }); return [...m]; }
+function pfTr({p,g,e,m},c,v){
+  const sc=pfScoreTx(c,p,v);
+  const goal=g.pct==null?`<span class="dim">${esc(g.t)}</span>`:`${pfBar(g)}<b class="${g.late?'pf-late':''}">${g.pct}%</b><small>${esc(g.t)}</small>`;
+  const ev=e.none?`<span class="dim">${e.none}</span>`:`${pfStepBar(e)}<span class="${e.late?'pf-late':e.all?'pf-ok':''}">${e.all?'완료'+(sc!=null?`, ${sc}점`:''):e.closed?'마감'+(sc!=null?`, ${sc}점`:''):pfTurn(e.next)}</span>`;
+  const mt=m.none?'<span class="dim">–</span>':m.ok?`<span>${md(m.last.date)} 완료</span>`:m.next?`<span>${md(m.next.date)} 예정</span>`:`<span class="pf-late">${m.n?`${m.n}/${m.need}회`:m.when+' 아직'}</span>`;
+  const btn=m.miss?pfMeetBtn(p,v):e.late&&!ro&&!ui.viewAs?pfEvBtn(p,c,e.next,'btn sm'):'';
+  return `<div class="pf-tr" role="row"><span role="cell"><a class="pf-nm" href="${pfHref(p)}">${pfAv(p)}<span><b>${esc(p.name)}</b> <small>${esc(p.rank||p.title||'')}</small></span></a></span><span class="pf-goal" role="cell">${goal}</span><span class="pf-ev" role="cell">${ev}</span><span class="pf-mt" role="cell">${mt}</span><span class="pf-act" role="cell">${btn}</span></div>`; }
+const pfEvBtn = (p,c,s,cls)=>`<button class="${cls}" data-act="pfEval" data-id="${p.id}" data-c="${c.id}" data-st="${s.k}">${s.k==='perf'?'성과 평가지 쓰기':s.l+' 평가 쓰기'}</button>`;
+function pfSide(all,pick,y,c,v){ const rows=all.map(p=>pfRow(p,y,c,v));
+  return `<nav class="pf-list" aria-label="구성원">${pfGroups(rows).map(([n,rs])=>`<h3>${esc(n)}</h3>${rs.map(r=>`<a href="${pfHref(r.p)}"${r.p.id===pick.id?' aria-current="page"':''}>${pfAv(r.p)}<span><b>${esc(r.p.name)}</b> <small>${esc(r.p.rank||r.p.title||'')}</small></span>${r.care?'<i title="챙길 일 있음"></i>':''}</a>`).join('')}`).join('')}</nav>`; }
+
+function pfSheet(p,y,c,v){
+  const {g,e,m}=pfRow(p,y,c,v), L=meetLeadOf(p), self=v.me?.id===p.id, edit=!ro&&!ui.viewAs, t=today();
+  /* 지금 할 일: 이 화면에서 바로 할 수 있는 일은 버튼, 아니면 누구 차례인지만 */
+  const todo=[];
+  if(e.next) todo.push([`${pfTurn(e.next)}${e.next.due?`, ${+e.next.due.slice(5,7)}월 ${+e.next.due.slice(8)}일${e.late?' 마감 지남':'까지'}`:''}`,edit?pfEvBtn(p,c,e.next,'btn primary'):'']);
+  if(!m.none&&!m.ok) todo.push([m.next?`원온원 ${+m.next.date.slice(5,7)}월 ${+m.next.date.slice(8)}일 예정`:`${m.when} 원온원 아직`,pfMeetBtn(p,v,'btn')]);
+  let h=`<div class="pf-sheet">${self&&!v.mgr?'':`<header class="pf-who">${pfAv(p)}<div><h1>${esc(p.name)}</h1><p>${esc(orgName(p.orgId))} ${esc(p.rank||p.title||'')}${L?`, 조직장 ${esc(L.name)}`:''}</p></div></header>`}`;
+  if(todo.length) h+=`<div class="pf-todo"><b>${todo.some(x=>x[1])?'지금 할 일':'진행 상황'}</b>${todo.map(([a,b])=>`<span>${a}${b}</span>`).join('')}</div>`;
+  /* 목표 */
+  const pl=planOf(y,p.id), h2=['mGoals','mFixes'].some(k=>(pl?.[k]||[]).some(x=>String(x.text||'').trim())), ks=h2?['mGoals','mFixes']:['goals','fixes'], half=h2?'하반기':'상반기';
+  const cyP=pvCyc(y,h2?'final':'mid'), sv=getRev(cyP,'self',p.id), pre=h2?['mg:','mf:']:['pg:','pf:'];
+  const li=(k,i)=>{ const a=(pl?.[k]||[]).filter(x=>String(x.text||'').trim()); return a.length?`<ul>${a.map(x=>{ const r=sv?.status==='done'?+sv.plan?.[pre[i]+x.id]:0, lv=((i?TASK_LV:GOAL_LV).find(z=>z[0]===r)||[])[1]; return `<li>${esc(x.text)}${lv?` <span class="pill${r===5?' good':''}">본인 평가 ${lv}</span>`:''}</li>`; }).join('')}</ul>`:'<p class="dim">아직 적지 않았습니다.</p>'; };
+  h+=`<div class="pf-cols"><section><h2>목표</h2><div class="pf-big">${g.pct==null?`<b class="tx">${esc(g.t)}</b>`:`<b>${g.pct}%</b><span>${esc(g.t)}</span>`}</div>${pfBar(g,1)}${g.mc!=null||g.mt!=null?`<p class="pf-kv"><span>수익률</span><b>${mgnTx(g.mc)}${g.mt!=null?` <small>목표 ${mgnTx(g.mt)}</small>`:''}</b></p>`:''}
+    <h3>${half} 목표</h3>${li(ks[0],0)}<h3>${half} 보완점</h3>${li(ks[1],1)}${edit?`<button class="btn sm" data-act="planEdit" data-id="${p.id}" data-y="${y}">목표 · 보완점 고치기</button>`:''}</section>`;
+  /* 평가 */
+  const mid=pvCyc(y,'mid'), fin=pvCyc(y,'final'), sF=pfScoreTx(fin,p,v), sM=pfScoreTx(mid,p,v), top=sF!=null?[sF,'최종 평가']:sM!=null?[sM,'중간 평가']:null;
+  const ms=getRev(mid,'self',p.id), seeSelf=ms?.status==='done'&&(ms.good||ms.bad);
+  h+=`<section><h2>평가</h2><div class="pf-big">${top?`<b>${top[0]}점</b><span>${top[1]}</span>`:`<b class="tx">아직 점수 없음</b><span>${v.mgr?'모든 단계가 끝나면 나옵니다':'평가가 마감되면 나옵니다'}</span>`}</div>
+    ${e.none?`<p class="dim">${e.none}</p>`:`<h3>${esc(c.name)}</h3><ol class="pf-ol">${e.steps.map(s=>`<li class="${s.done?'on':s===e.next?'now':''}"><b>${s.l}</b><span>${s.done?(s.at?md(s.at)+' ':'')+'제출':s===e.next?'지금 차례':s.draft?'작성 중':e.closed?'미제출':'대기'}</span></li>`).join('')}</ol>`}
+    ${seeSelf?`<h3>중간 평가 때 본인이 쓴 말</h3>${ms.good?`<p class="pf-q"><b>잘한 점</b> ${esc(ms.good)}</p>`:''}${ms.bad?`<p class="pf-q"><b>아쉬운 점</b> ${esc(ms.bad)}</p>`:''}`:''}
+    ${v.mgr&&!ui.viewAs&&c&&!e.none?`<button class="btn sm" data-act="pfDetail" data-id="${p.id}" data-k="${c.kind==='mid'?'mid':'final'}" data-y="${y}">평가 자세히 보기</button>`:''}</section>`;
+  /* 원온원: 기록 내용은 기존 원온원 화면과 같은 규칙으로만 보입니다 */
+  const ml=S.meetings.filter(x=>x.memberId===p.id&&String(x.date||'').startsWith(String(y))), dn=ml.filter(x=>x.status!=='예정'&&x.date<=t).sort((a,b)=>b.date.localeCompare(a.date)), up=S.meetings.filter(x=>x.memberId===p.id&&x.status==='예정'&&x.date>=t).sort((a,b)=>a.date.localeCompare(b.date));
+  const see=x=>v.mgr&&(ui.viewAs||hrRole()!=='a'?pfCan(v,x.memberId):mtSeeMeeting(x)), dt=x=>`${+x.date.slice(5,7)}월 ${+x.date.slice(8)}일`;
+  const row=(x,nx)=>`<div class="pf-m${nx?' next':''}"><div><b>${dt(x)}${nx?' 예정':''}</b>${edit?`<button class="link" data-act="meetEdit" data-id="${x.id}">고치기</button>`:''}</div>${see(x)?x.note?`<p>${esc(x.note)}</p>`:'':''}</div>`;
+  const imps=v.mgr&&mtSeeImprov()&&!self?improvItems(p.id):[];
+  h+=`<section><h2>원온원</h2><div class="pf-big"><b>${dn.length}회</b><span>${y}년에 한 횟수</span></div>${ml.some(x=>x.note&&!see(x))?'<p class="fine">날짜만 보입니다. 내용은 담당 조직장과 대표가 봅니다.</p>':''}${up.map(x=>row(x,1)).join('')}${dn.slice(0,3).map(x=>row(x)).join('')||(up.length?'':'<p class="dim">아직 기록이 없습니다.</p>')}${dn.length>3?`<details class="pf-old"><summary>지난 기록 ${dn.length-3}건 더 보기</summary>${dn.slice(3).map(x=>row(x)).join('')}</details>`:''}
+    ${imps.length?`<h3>개선점</h3><ul>${imps.map(it=>`<li>${esc(it.text)} ${impPill(improvState(p.id,it.key))}</li>`).join('')}</ul>`:''}</section></div></div>`;
+  return h;
+}
+
 /* ───────── 렌더와 이벤트 ───────── */
-const VIEWS={cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vComp,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
+const VIEWS={perf:vPerf,cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vComp,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
 function render(){
   if(!ME) return;
   if(!canView(ui.view)) ui.view='home';
@@ -3971,8 +4140,10 @@ function render(){
   finally{ for(const k in keep) S[k]=keep[k]; GM=new Map(); }
 }
 let raf=0; function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;render();}); }
-function route(){ const h=location.hash.slice(1); ui.view=VIEWS[h]&&h!=='pay'?h:'home'; const m=$('#main'); if(m) m.innerHTML=''; render(); scrollTo(0,0); }
+function route(){ const [h,pid]=location.hash.slice(1).split('/'); try{ ui.pfP=decodeURIComponent(pid||''); }catch(_){ ui.pfP=''; } ui.view=VIEWS[h]&&h!=='pay'?h:'home'; const m=$('#main'); if(m) m.innerHTML=''; render(); scrollTo(0,0); }
 const A={
+  pfEval:d=>{ const c=by(S.cycles,d.c); if(!c) return; ui.cycleId=c.id; if(d.st==='perf') openEval('person',d.id); else openReview(d.st,d.id); },
+  pfDetail:d=>{ const p=by(S.people,d.id); if(p){ ui.pvTab=d.k; ui.pvYear=+d.y; personView(p); } },
   close:()=>closeDlg(),
   lvReq:()=>lvReq(), flReq:()=>flReq(), exReq:()=>exReq(), certReq:()=>certReq(), meetCfg:()=>meetCfgForm(), mtReq:d=>mtReq(d.id),
   aprOk:async d=>{ try{ await selfCall('selfDecide',{sheet:d.c,id:d.id,ok:true},'승인했습니다'); }catch(_){} }, aprNo:d=>aprReject(d.c,d.id),
@@ -4036,6 +4207,7 @@ async function purge(el){ el.disabled=true; el.textContent='지우는 중…';
   try{ await replaceAll(keep); ui.cycleId=null; ui.orgId=''; ui.posId=''; ui.lvPerson=''; render(); toast('예시 데이터를 지웠습니다. 조직부터 등록하세요.'); }
   catch(e){ toast('지우지 못했습니다: '+e.message,1); if(el.isConnected){ el.disabled=false; el.textContent='예시 지우고 시작하기'; } } }
 const C={
+  pfYear:el=>{ui.pfY=+el.value;render();},
   cycle:el=>{ui.cycleId=el.value;render();},
   gYear:el=>{ui.gY=+el.value;render();},
   lvPerson:el=>{ui.lvPerson=el.value;render();},
