@@ -656,6 +656,14 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;backgrou
 @media (max-width:860px){.ex-steps{gap:6px}.ex-steps button{padding:10px;gap:0}.ex-steps i{display:none}.ex-steps b{font-size:14.5px}.ex-steps small{font-size:12px}.ex-row{grid-template-columns:22px 1fr auto;padding:8px 0}.ex-row>span:nth-of-type(1){grid-column:2;grid-row:2}.ex-row .va{grid-row:1/3;grid-column:3}.ex-gr div{flex-direction:column;gap:4px;font-size:15px}.ex-g2{grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0}.ex-g2:not(.q)>b{grid-column:1/-1}.pf-split:has(.ex-list){grid-template-columns:1fr}.ex-pt{grid-template-columns:40px 1fr 56px 66px;gap:9px}}
 .tg-row{display:grid;grid-template-columns:200px minmax(220px,1fr) minmax(0,1.4fr);gap:16px;align-items:center;padding:8px 0;border-top:1px solid var(--line2)}.panel>h2+.tg-row{border-top:0}.tg-row small{color:var(--muted)}.tg-row .pf-nm:hover b{text-decoration:none}
 @media (max-width:860px){.tg-row{grid-template-columns:1fr;gap:6px;padding:12px 0}}
+/* 개인별 결과 카드 */
+.ex-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.ex-tteam{margin:8px 0 -4px;font-size:16px}.ex-tteam small{color:var(--muted);font-weight:500}
+.ex-tile{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;color:inherit;text-decoration:none}.ex-tile:hover{border-color:var(--accent)}
+.ex-tile header{display:flex;align-items:center;gap:10px}.ex-tile header>span:nth-child(2){flex:1;min-width:0}.ex-tile header b{font-size:16px}.ex-tile header small{display:block;color:var(--muted);font-size:13px}
+.ex-ach>small,.ex-nums small{color:var(--muted);font-size:13px}.ex-ach>b,.ex-nums>div>b{display:block;font-size:32px;line-height:1.3;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ex-ach>b i,.ex-nums b i{font-style:normal;font-size:17px;margin-left:2px}.ex-ach>b.none,.ex-nums>div>b.none{font-size:18px;line-height:42px;color:var(--muted);letter-spacing:0}.ex-ach .pf-bar,.ex-nums .pf-bar{width:100%;margin-top:6px}
+.ex-tile dl{margin:0;border-top:1px solid var(--line2);padding-top:10px}.ex-tile dl>div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.ex-tile dt{color:var(--muted)}.ex-tile dd{margin:0;font-variant-numeric:tabular-nums}.ex-tile dd small{color:var(--muted)}
+.ex-nums b{white-space:nowrap}.ex-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.ex-nums>div{padding:4px 18px;border-left:1px solid var(--line2)}.ex-nums>div:first-child{border-left:0;padding-left:0}.ex-nums>div>span:not(.pf-bar){color:var(--text2);font-size:13.5px}
+@media (max-width:1240px){.ex-nums{grid-template-columns:1fr 1fr;gap:16px 0}.ex-nums>div:nth-child(odd){border-left:0;padding-left:0}}
 </style>
 </head>
 <body class="locked">
@@ -858,10 +866,10 @@ function scoreEval(ev,scope,cyc,t){
     const w=+m.weight||0;
     if(m.kind==='quant'){
       const q=ev?.quant?.[m.id]||{};
-      const pj=m.src==='proj'?projSum(q):null, au=pj==null&&(ev||m.wk||m.src==='mfRev'||m.src==='mfMgn')?autoVal(m,t,scope,cyc):null, man=pj??num(q.actual);   /* 자동 값은 평가지가 있을 때만 씁니다. 단, MARPLE WORKS 매출 · 수익률은 평가지 없이도 자동 계산(달성률을 바로 봄) */
+      const pj=m.src==='proj'?projSum(q):null, au=pj==null&&(ev||m.wk||m.src==='mfRev'||m.src==='mfMgn')?autoVal(m,t,scope,cyc):null, man=pj??(m.wk&&q.auto?null:num(q.actual));   /* 자동 값은 평가지가 있을 때만 씁니다. 단, MARPLE WORKS 매출 · 수익률은 평가지 없이도 자동 계산(달성률을 바로 봄) */
       if(man==null&&m.src&&m.src!=='mf'&&m.src!=='mfRev'&&au&&!au.n){ items[m.id]={na:1,auto:au}; continue; }   /* 기간 안에 기록이 없으면 평가에서 뺍니다 */
       count++;
-      const a=man??au?.v??null, b=bandOf(m,q,t,cyc), s=bandScore(b,a,m);
+      const a=man??au?.v??null, b=bandOf(m,q,t,cyc), s=man==null&&wkZero(m,au,cyc)?0:bandScore(b,a,m);
       items[m.id]={band:b,actual:a,auto:au,manual:man!=null,score:s};
       if(s!=null){ qs+=s*20*w; qw+=w; filled++; }
     }
@@ -2091,12 +2099,13 @@ function evidence(c,p){
     ${pa?`<p><b>디자인 (요청)</b> 요청 ${pa.n}건 · 요청 기한 ${pf(pa.leadOk)} · 시안 회신 ${pf(pa.pmOk)} · 기획 변경 수정 ${pa.fix.plan}회</p>`:''}
   </details>`;
 }
-function openEval(type,tid){
+function openEval(type,tid,force){ if(type==='person'&&!force&&curCycle()&&by(S.people,tid)&&evxAuto(curCycle(),by(S.people,tid))){ closeDlg(); ui.evOpen=false; const h='#eval/'+encodeURIComponent(tid); if(location.hash===h) render(); else location.hash=h; return; }
   const cyc=curCycle(), t=type==='person'?by(S.people,tid):by(S.orgs,tid); if(!cyc||!t) return;
   const id=evalId(cyc,type,tid), ex=by(S.evals,id), lock=!!cyc.tLock;
   const d=ex?JSON.parse(JSON.stringify(strip(ex))):{cycleId:cyc.id,type,targetId:tid,quant:{},qual:{},strengths:'',improve:'',next:'',status:'draft'};
   d.quant=d.quant||{}; d.qual=d.qual||{};
-  const ms=cycMetrics(cyc,type,t), qn=ms.filter(m=>m.kind==='quant'), ql=ms.filter(m=>m.kind==='qual');
+  const ms=cycMetrics(cyc,type,t); for(const m of ms) if(m.wk&&d.quant[m.id]?.auto){ d.quant[m.id].actual=''; delete d.quant[m.id].auto; }
+  const qn=ms.filter(m=>m.kind==='quant'), ql=ms.filter(m=>m.kind==='qual');
   const W=type==='person'?wOf(cyc,t):{quantWeight:cyc.quantWeight??60}, lv=type==='person'&&lvOnOf(cyc)?lvOf(cyc,t):null;
   const sumHTML=()=>{const s=scoreEval(d,type,cyc,t);return `<div><span>정량 (${W.quantWeight}%)</span><b>${fmt(s.quant)}</b></div><div><span>정성 (${100-W.quantWeight}%)</span><b>${fmt(s.qual)}</b></div><div><span>${+W.orgLink?`개인 성과 (조직 ${+W.orgLink}% 반영 전)`:'성과 점수'}</span><b>${fmt(s.total)}</b></div><div><span>등급 · 입력 ${s.filled}/${s.count}</span><b>${grade(s.total,cyc)||'–'}</b></div>`;};
   const inp=(m,f,ph,dis)=>`<input id="q${f}_${m.id}" aria-label="${esc(m.name)} ${({lo:'하한',target:'목표',hi:'도전',actual:'실적'})[f]}" inputmode="decimal" data-q="${m.id}" data-f="${f}" value="${esc(d.quant[m.id]?.[f]??'')}" placeholder="${esc(ph??'')}"${dis?' disabled':''}>`;
@@ -2121,7 +2130,7 @@ function openEval(type,tid){
       <label class="fld"><span>개선점</span><textarea id="ev_improve" rows="2" data-tx="improve">${esc(d.improve||'')}</textarea></label>
       <label class="fld"><span>다음 주기 목표</span><textarea id="ev_next" rows="2" data-tx="next">${esc(d.next||'')}</textarea></label></div></div>
     <p class="err" id="evErr" hidden></p>
-  </div><footer><small class="dim">${ex?.updatedAt?'마지막 저장 '+esc(ex.updatedAt):''}${qn.some(m=>m.wk||(m.src&&m.src!=='proj'))?' · 자동 집계 값은 확정할 때 고정됩니다':''}</small><span class="sp"></span><button class="btn ghost" data-act="close">닫기</button><button class="btn" data-save="draft">임시 저장</button><button class="btn primary" data-save="done">확정</button></footer></div>`,true);
+  </div><footer><small class="dim">${ex?.updatedAt?'마지막 저장 '+esc(ex.updatedAt):''}${qn.some(m=>m.wk||(m.src&&m.src!=='proj'))?' · 자동 값은 평가를 마감할 때 고정됩니다':''}</small><span class="sp"></span><button class="btn ghost" data-act="close">닫기</button><button class="btn" data-save="draft">임시 저장</button><button class="btn primary" data-save="done">확정</button></footer></div>`,true);
   const refresh=()=>{ $('#evSum').innerHTML=sumHTML();
     const s=scoreEval(d,type,cyc,t);
     qn.forEach(m=>{ const it=s.items[m.id], o=$('#r_'+m.id); if(o) o.textContent=it?.na?'제외':it?.score==null?'–':it.score.toFixed(1);
@@ -4070,9 +4079,9 @@ function pfEval(c,p){
   if(!inScope(c,p)) return {none:'평가 대상 아님',steps:[]};
   const ceo=pvReviewer(p,c)===ceoId()&&!!ceoId(), L={self:'본인',peer:'동료',up:'팀원',down:ceo?'대표':isLead(p)?'본부장':'팀장',ceo:'대표'};
   const steps=STG.filter(s=>stOn(c,s[0])&&stFor(c,s[0],p)).map(([k,full])=>{ const rv=getRev(c,k,p.id); return {k,l:L[k],full,done:rv?.status==='done',draft:!!rv&&rv.status!=='done',at:rv?.updatedAt||'',due:c.stages?.[k]?.due||'',by:rv?.reviewerId||''}; });
-  if(c.usePerf!==false){ const ev=getEval(c,'person',p.id); steps.push({k:'perf',l:'성과 평가지',full:'성과 평가지',done:ev?.status==='done',draft:!!ev&&ev.status!=='done',at:'',due:''}); }
+  if(c.usePerf!==false){ const ev=getEval(c,'person',p.id); const au=evxAuto(c,p); steps.push({k:'perf',auto:au,l:au?'실적':'성과 평가지',full:au?'실적 (자동)':'성과 평가지',done:au?personScore(c,p).sc.quant!=null:ev?.status==='done',draft:!!ev&&ev.status!=='done',at:'',due:''}); }
   if(!steps.length) return {none:'켜 둔 단계 없음',steps};
-  const next=c.status==='마감'?null:steps.find(s=>!s.done)||null, all=steps.every(s=>s.done);
+  const next=c.status==='마감'?null:steps.find(s=>!s.done&&!s.auto)||null, man=steps.filter(s=>!s.auto), all=(man.length?man:steps).every(s=>s.done);
   return {steps,next,all,closed:c.status==='마감',late:!!(next&&next.due&&next.due<today())};
 }
 function pfMeet(p){
@@ -4216,11 +4225,12 @@ function evxCols(c,rows){
   if(has('peer')||has('up')) C.push([has('peer')&&has('up')?'동료 · 팀원':has('up')?'팀원':'동료',s=>s.k==='peer'||s.k==='up']);
   if(e.some(x=>x.steps.some(s=>s.k==='down'&&s.l!=='대표'))) C.push(['팀장',s=>s.k==='down'&&s.l!=='대표']);
   if(has('ceo')||e.some(x=>x.steps.some(s=>s.k==='down'&&s.l==='대표'))) C.push(['대표',s=>s.k==='ceo'||s.k==='down'&&s.l==='대표']);
-  if(has('perf')) C.push(['성과 평가지',s=>s.k==='perf']);
+  if(has('perf')) C.push([rows.some(r=>evxAuto(c,r.p))?'매출 달성률':'성과 평가지',s=>s.k==='perf']);
   return C;
 }
 function evxCell(c,p,e,f){
   const ss=e.steps.filter(f); if(!ss.length) return '<span class="dim">–</span>';
+  if(ss[0].auto){ const n=evxNum(c,personScore(c,p)); return n?.pct!=null?`<b>${n.pct}%</b>`:`<small>${n?.wait?'완료보고 대기':n?.cur!=null?'목표 없음':'실적 없음'}</small>`; }
   const s=ss.find(x=>!x.done)||ss[0], ok=ss.every(x=>x.done), edit=evxAdm()&&!ro, now=!ok&&e.next&&ss.includes(e.next), late=!ok&&!e.closed&&s.due&&s.due<today();
   const at=`data-act="pfEval" data-c="${c.id}" data-id="${p.id}" data-st="${s.k}"`, nm=`${esc(p.name)} ${s.full}`;
   if(ok) return edit?`<button class="ex-c" ${at} aria-label="${nm} 냄, 열기" title="냈습니다. 누르면 열립니다"><i class="ex-ck on"></i></button>`:'<i class="ex-ck on" role="img" aria-label="냄"></i>';
@@ -4249,10 +4259,11 @@ function evxRes(c,rows,me){
   let h='';
   if(adm&&!mid) h+=`<div class="ex-gr">${GR(c).map(x=>`<div>${gtag(x[0])}<b>${rows.filter(r=>gm[r.p.id]?.fin===x[0]).length}명</b></div>`).join('')}</div>`;
   if(pend.length) h+=`<div class="strip"><span><b>등급을 정해야 하는 사람</b> ${pend.map(id=>esc(pName(id))).join(', ')}. 점수가 같아 등급이 비어 있습니다. 조정에서 사유를 적고 정하세요.</span></div>`;
-  const cols=(c.useComp?1:0)+(c.usePerf!==false?1:0)+(mid?1:2), srt=[...rows].sort((a,b)=>(b.sc.total??-1)-(a.sc.total??-1));
-  const act=r=>!edit?'':mid?`<button class="btn sm" data-act="taskEdit" data-id="${r.p.id}">개선 과제 ${tasksOf(c,r.p.id).length||'정하기'}</button>`:r.sc.total!=null||gm[r.p.id]?.adj?`<button class="btn sm" data-act="adjEdit" data-id="${r.p.id}">등급 조정</button>`:'';
-  h+=`<section class="panel"><h2>평가 결과 <small>${end?'확정된 점수입니다':'진행 중인 점수라 바뀔 수 있습니다'}</small></h2><div class="scroll"><table style="min-width:600px"><thead><tr><th>이름</th>${c.usePerf!==false?'<th class="r">성과</th>':''}${c.useComp?'<th class="r">역량</th>':''}<th class="r">종합</th>${mid?'':'<th>등급</th>'}${edit?'<th></th>':''}</tr></thead><tbody>${srt.map(r=>`<tr><td>${evxName(r.p,me)}</td>${evxSee(c,r.p,me)?`${c.usePerf!==false?`<td class="r n">${fmt(r.sc.perf)}</td>`:''}${c.useComp?`<td class="r n">${fmt(r.sc.comp)}</td>`:''}<td class="r n"><b>${fmt(r.sc.total)}</b></td>${mid?'':`<td>${gtag(gm[r.p.id]?.fin)}${gm[r.p.id]?.adj&&adm?' <span class="pill warn">조정</span>':''}</td>`}`:`<td colspan="${cols}"><small class="dim">본인 결과는 평가가 마감되면 보입니다</small></td>`}${edit?`<td class="r">${act(r)}</td>`:''}</tr>`).join('')}</tbody></table></div></section>`;
-  if(edit) h+=`<div class="ex-end"><span>${end?'마감한 평가입니다. 직원에게 본인 결과가 보입니다.':left?`아직 ${left}명이 끝나지 않았습니다. 마감하면 직원에게 본인 결과가 보입니다.`:'모두 끝났습니다. 마감하면 직원에게 본인 결과가 보입니다.'}</span>${end?'<button class="btn" data-act="cycleSet" data-v="진행 중">다시 열기</button>':`<button class="btn${left?'':' primary'}" data-act="cycleSet" data-v="마감">평가 마감하기</button>`}</div>`;
+  const wait=end||c.usePerf===false?0:PJ_WAIT.filter(({d})=>!d||(d>=(c.start||'')&&d<=(c.end||'9999'))).length;
+  const zero=end?0:rows.filter(r=>evxAuto(c,r.p)&&r.sc.quant===0).length;
+  h+=`<p class="fine">${end?'확정된 결과입니다.':'진행 중인 결과라 마감 전까지 바뀔 수 있습니다.'} 카드를 누르면 들어간 프로젝트와 평가 내용이 보입니다.</p>`;
+  h+=pfGroups(rows).map(([t,rs])=>`<h2 class="ex-tteam">${esc(t)} <small>${rs.length}명</small></h2><div class="ex-tiles">${[...rs].sort((a,b)=>isLead(b.p)-isLead(a.p)||(evxSee(c,b.p,me)?b.sc.total??-1:-1)-(evxSee(c,a.p,me)?a.sc.total??-1:-1)).map(r=>evxTile(c,r,gm,me)).join('')}</div>`).join('');
+  if(edit) h+=`<div class="ex-end"><span>${end?'마감한 평가입니다. 직원에게 본인 결과가 보입니다.':left?`아직 ${left}명이 끝나지 않았습니다. 마감하면 직원에게 본인 결과가 보입니다.`:'모두 끝났습니다. 마감하면 직원에게 본인 결과가 보입니다.'}${wait?` <b>완료보고가 승인되지 않은 프로젝트 ${wait}건은 빠진 채로 고정됩니다.</b>`:''}${zero?` <b>실적이 없는 ${zero}명은 개인 성과 0점으로 고정됩니다.</b>`:''}</span>${end?'<button class="btn" data-act="cycleSet" data-v="진행 중">다시 열기</button>':`<button class="btn${left?'':' primary'}" data-act="cycleSet" data-v="마감">평가 마감하기</button>`}</div>`;
   return h;
 }
 
@@ -4267,8 +4278,8 @@ function evxCard(c,r,me){
   let h=`<div class="pf-sheet"><section class="panel ex-card"><header><span class="pf-who">${pfAv(p)}<span><h1>${esc(p.name)}</h1><p>${esc(orgName(p.orgId))} ${esc(p.rank||p.title||'')}</p></span></span>${see&&r.sc.total!=null?`<span class="ex-big"><b>${fmt(r.sc.total)}</b>점 ${mid?'':gtag(gradeMap(c).by[p.id]?.fin)}${part?'':'<small>진행 중</small>'}</span>`:`<span class="ex-big"><small>${see?'아직 점수가 없습니다':'점수는 마감 뒤에 보입니다'}</small></span>`}</header>`;
   if(see) h+=(c.usePerf!==false?bar('성과',r.sc.perf,both?W:100):'')+(c.useComp?bar('역량',r.sc.comp,both?100-W:100):'');
   if(see) h+=evxTalk(r);
-  if(e.steps.length) h+=`<h3>누가 평가했나요</h3><div class="ex-who">${e.steps.map(s=>`<span><i class="ex-ck${s.done?' on':s===e.next?' now':''}"></i><b>${s.l}</b><small>${s.done?(s.at?md(s.at):'')+' 냄':s.draft?'작성 중':s===e.next?'지금 차례':'아직'}</small>${edit?`<button class="btn sm${s===e.next?' primary':''}" data-act="pfEval" data-c="${c.id}" data-id="${p.id}" data-st="${s.k}">${s.done?'보기':'쓰기'}</button>`:''}</span>`).join('')}</div>`;
-  const ab=[edit?mid?`<button class="btn sm" data-act="taskEdit" data-id="${p.id}">개선 과제 정하기</button>`:r.sc.total!=null?`<button class="btn sm" data-act="adjEdit" data-id="${p.id}">등급 조정</button>`:'':'',evxAdm()&&whyOk()?`<button class="btn sm" data-act="personWhy" data-id="${p.id}" data-k="${mid?'mid':'final'}" data-y="${cYear(c)}">점수 설명</button>`:'',`<a class="btn sm" href="${pfHref(p)}">목표 · 원온원 보기</a>`].filter(Boolean);
+  if(e.steps.some(s=>!s.auto)) h+=`<h3>누가 평가했나요</h3><div class="ex-who">${e.steps.filter(s=>!s.auto).map(s=>`<span><i class="ex-ck${s.done?' on':s===e.next?' now':''}"></i><b>${s.l}</b><small>${s.done?(s.at?md(s.at):'')+' 냄':s.draft?'작성 중':s===e.next?'지금 차례':'아직'}</small>${edit?`<button class="btn sm${s===e.next?' primary':''}" data-act="pfEval" data-c="${c.id}" data-id="${p.id}" data-st="${s.k}">${s.done?'보기':'쓰기'}</button>`:''}</span>`).join('')}</div>`;
+  const ab=[edit?mid?`<button class="btn sm" data-act="taskEdit" data-id="${p.id}">개선 과제 정하기</button>`:r.sc.total!=null?`<button class="btn sm" data-act="adjEdit" data-id="${p.id}">등급 조정</button>`:'':'',evxAdm()&&whyOk()?`<button class="btn sm" data-act="personWhy" data-id="${p.id}" data-k="${mid?'mid':'final'}" data-y="${cYear(c)}">점수 설명</button>`:'',edit&&evxAuto(c,p)&&c.status!=='마감'?`<button class="btn sm" data-act="evxFix" data-id="${p.id}">숫자 직접 고치기 · 총평</button>`:'',`<a class="btn sm" href="${pfHref(p)}">목표 · 원온원 보기</a>`].filter(Boolean);
   return h+`<div class="va ex-ab">${ab.join('')}</div></section>${evxPerf(c,r,me)}</div>`;
 }
 function evxTalk(r){ const ev=r.ev||{}, tx=[['잘한 점',ev.strengths],['더 키울 점',ev.improve],['다음 목표',ev.next]].filter(x=>String(x[1]||'').trim());
@@ -4279,7 +4290,8 @@ function evxPerf(c,r,me){
   if(c.usePerf===false) return empty('성과 평가를 쓰지 않는 평가입니다','');
   const p=r.p, see=evxSee(c,p,me), ms=cycMetrics(c,'person',p), qn=ms.filter(m=>m.kind==='quant'), ql=ms.filter(m=>m.kind==='qual'), it=r.sc.items||{};
   if(!ms.length) return empty('정해진 성과 지표가 없습니다','관리자가 지표를 정하면 여기에 보입니다.');
-  let h='';
+  if(evxAuto(c,p)) return evxNums(c,r);
+  let h=evxNums(c,r);
   if(qn.length) h+=`<section class="panel"><h2>숫자로 보는 목표</h2>${qn.map(m=>{ const x=it[m.id]||{}, tg=x.band?.tg, pc=!x.na&&tg>0&&x.actual!=null&&m.dir!=='down'?Math.round(x.actual/tg*100):null;
     return `<div class="ex-g2"><b>${esc(m.name)}</b><span>${pc==null?'':`<span class="pf-bar"><i style="width:${Math.max(0,Math.min(100,pc))}%"></i></span><b>${pc}%</b>`}</span><span>${x.na?'<span class="dim">기록 없음</span>':`${evxVal(m,x.actual)} <small class="dim">목표 ${evxVal(m,tg)}</small>`}</span>${see?`<span class="r">${x.na?'제외':x.score==null?'–':x.score.toFixed(1)+' <small class="dim">/ 5</small>'}</span>`:''}</div>`; }).join('')}</section>`;
   if(ql.length) h+=`<section class="panel"><h2>평가자가 보는 항목</h2>${ql.map(m=>{ const q=r.ev?.qual?.[m.id]||{}; return `<div class="ex-g2 q"><span><b>${esc(m.name)}</b><br><small class="dim">${esc(m.desc||'')}</small>${see&&q.note?`<br>${esc(q.note)}`:''}</span>${see?`<span class="r">${+q.score>=1?+q.score+' <small class="dim">/ 5</small>':'–'}</span>`:''}</div>`; }).join('')}</section>`;
@@ -4290,7 +4302,7 @@ function evxResult(c,r,me){
   if(!evxSee(c,r.p,me)) return empty('아직 결과가 나오지 않았습니다','평가가 마감되면 점수와 등급, 의견이 여기에 보입니다.');
   if(r.sc.total==null) return empty('점수가 없습니다','이 평가에 입력된 점수가 없습니다.');
   const both=c.useComp&&c.usePerf!==false, W=(r.sc.w?.perfWeight)??70, bar=(l,v,w)=>`<div class="ex-pt"><b>${l}</b><span class="pf-bar"><i style="width:${Math.max(0,Math.min(100,v||0))}%"></i></span><b>${v==null?'–':fmt(v)+'점'}</b><small>비중 ${w}%</small></div>`;
-  return `<section class="panel ex-card"><header><h2>종합 점수</h2><span class="ex-big"><b>${fmt(r.sc.total)}</b>점 ${c.kind==='mid'?'':gtag(gradeMap(c).by[r.p.id]?.fin)}</span></header>${c.usePerf!==false?bar('성과',r.sc.perf,both?W:100):''}${c.useComp?bar('역량',r.sc.comp,both?100-W:100):''}${evxTalk(r)}</section>`;
+  return `<section class="panel ex-card"><header><h2>종합 점수</h2><span class="ex-big"><b>${fmt(r.sc.total)}</b>점 ${c.kind==='mid'?'':gtag(gradeMap(c).by[r.p.id]?.fin)}</span></header>${c.usePerf!==false?bar('성과',r.sc.perf,both?W:100):''}${c.useComp?bar('역량',r.sc.comp,both?100-W:100):''}${evxTalk(r)}</section>${evxNums(c,r)}`;
 }
 
 /* ───────── 개발지시서 (2026-12-28) ─────────
@@ -4392,11 +4404,16 @@ const WK_UNIT = {'원':1,'만원':1e4,'백만원':1e6,'천만원':1e7,'억원':1
 const wkUnit = m=>WK_UNIT[String(m.unit||'').replace(/\s/g,'')]||0;
 function wkOf(m){ if(!m||m.src||m.scope!=='person'||m.kind!=='quant') return ''; const n=String(m.name||'').replace(/\s/g,'');
   if(/^담당(행사|프로젝트)매출/.test(n)&&wkUnit(m)) return 'rev'; return /^담당(행사|프로젝트)(수익률|이익률)/.test(n)&&String(m.unit||'').trim()==='%'?'mgn':''; }
-const wkOn = (m,c,t)=>!useWorks()||c?.status==='마감'||num(goalLink(m,t,c)?.kCurrent)!=null?'':wkOf(m);
+const wkOn = (m,c,t)=>c?.status==='마감'?(c.fz?.[t?.id]?.[m.id]?wkOf(m):''):!useWorks()||num(goalLink(m,t,c)?.kCurrent)!=null?'':wkOf(m);
 const wkK = m=>m.wk==='rev'?REV_UNIT/wkUnit(m):1;
-function wkVal(m,t,c){ const a=m.wk==='rev'?revSum(c,t):mgnSum(c,t); return a?{...a,v:a.n&&a.v!=null?Math.round(a.v*wkK(m)*100)/100:null}:null; }
+/* 승인된 완료보고가 하나도 없으면 0점 (2026-12-28 결정). 아직 시작하지 않은 평가는 비워 둡니다 */
+const wkZero = (m,au,c)=>!!(m.wk&&au&&!au.n)&&String(c?.start||'')<=today();
+const wkFz = (m,t,c)=>c?.status==='마감'?c.fz?.[t?.id]?.[m.id]:null;
+function wkVal(m,t,c){ const z=wkFz(m,t,c); if(z) return {v:num(z.v),n:+z.n||0,rows:[]};
+  const a=m.wk==='rev'?revSum(c,t):mgnSum(c,t); return a?{...a,v:a.n&&a.v!=null?Math.round(a.v*wkK(m)*100)/100:null}:null; }
 /* 기준: 평가지에 적은 목표 → 연결한 목표 → 팀 목표 메뉴(팀장 = 팀 목표, 팀원 = 분배) → 지표 기본값 */
-function wkBand(m,q,t,c){ const k=wkK(m), own=num(q?.target)??num(goalLink(m,t,c)?.kTarget);
+function wkBand(m,q,t,c){ const z=wkFz(m,t,c); if(z) return {lo:num(z.lo),tg:num(z.tg),hi:num(z.hi)};
+  const k=wkK(m), own=num(q?.target)??num(goalLink(m,t,c)?.kTarget);
   const au=own!=null?null:m.wk==='mgn'?mgnBand(c,t,{},{}).tg:isLead(t)?revGoalTg(c,t):revMemberBand(c,t,m).tg;
   const tg=own??(au==null?null:Math.round(au*k*100)/100)??num(m.tg), pc=(v,d)=>tg==null?null:Math.round(tg*(m.rel==='on'&&num(v)!=null?num(v):d))/100, abs=v=>m.rel==='on'?null:num(v), w=m.wk==='rev'?30:20;
   return {lo:num(q?.lo)??abs(m.lo)??pc(m.lo,100-w),tg,hi:m.mode==='gate'?null:num(q?.hi)??abs(m.hi)??pc(m.hi,100+w)}; }
@@ -4405,8 +4422,43 @@ const wkWait = (t,c)=>{ const n=new Set((isLead(t)?teamOf(t):[t]).map(x=>x.name)
 function wkNote(m,t,c,it,b){ const au=it?.auto||wkVal(m,t,c)||{n:0}, L=new Map(), w=wkWait(t,c);
   for(const x of (au.rows||[]).flatMap(r=>r.list||[r])){ const r=x.r, o=L.get(r)||{r,s:0}; o.s+=x.m?x.m.share:x.share; L.set(r,o); }
   const l=[...L.values()].filter(x=>x.s>0);
-  return [l.length?`승인된 완료보고 ${l.length}건${isLead(t)?' (팀 전체)':''}: `+l.slice(0,6).map(x=>`${esc(x.r.name)} ${m.wk==='rev'?pfEok(Math.round((pjAmt(x.r)||0)/1e5)/100):mgnTx(pjMgn(x.r))} × 기여도 ${pctTx(x.s)}%`).join(', ')+(l.length>6?' 외':''):'이 평가 기간에 승인된 완료보고가 없습니다',
+  return [l.length?`승인된 완료보고 ${l.length}건${isLead(t)?' (팀 전체)':''}: `+l.slice(0,6).map(x=>`${esc(x.r.name)} ${m.wk==='rev'?pfEok(Math.round((pjAmt(x.r)||0)/1e5)/100):mgnTx(pjMgn(x.r))} × 기여도 ${pctTx(x.s)}%`).join(', ')+(l.length>6?' 외':''):it?.score===0?'이 평가 기간에 승인된 완료보고가 없어 0점입니다':'이 평가 기간에 승인된 완료보고가 없습니다',
     w?`완료보고가 아직 승인되지 않은 프로젝트 ${w}건은 빠져 있습니다`:'', it?.manual?'<b>실적 칸에 적힌 값이 우선합니다</b>':'', b.tg==null?'<b>목표가 없습니다.</b> 목표·역량의 팀 목표에서 정하면 하한, 목표, 도전이 채워집니다':''].filter(Boolean).join(' · '); }
+
+/* ───────── 개인별 결과 카드 (2026-12-28) ─────────
+   매출 · 수익률처럼 자동으로 채워지는 지표만 쓰는 사람은 성과 평가지를 쓰지 않습니다.
+   승인된 완료보고 → 실적 → 달성률 → 점수까지 자동이고, 평가를 마감할 때 그 값을 평가(c.fz)에 고정합니다. 다시 열면 고정이 풀립니다. */
+const evxAutoM = m=>m.kind==='quant'&&!!(m.wk||['mfRev','mfMgn'].includes(m.src));
+const evxAuto = (c,p)=>{ if(!c||c.usePerf===false) return false; const ms=cycMetrics(c,'person',p); return ms.length>0&&ms.every(evxAutoM); };
+/* 마감할 때 고정할 값 */
+function evxFreeze(c){ const fz={}; for(const {p,sc} of personRows(c)) for(const m of cycMetrics(c,'person',p)){ const x=m.wk&&sc.items?.[m.id]; if(!x) continue;
+    (fz[p.id]=fz[p.id]||{})[m.id]={lo:x.band?.lo??null,tg:x.band?.tg??null,hi:x.band?.hi??null,v:x.actual??null,n:x.auto?.n||0}; } return fz; }
+/* 카드에 쓰는 숫자. 매출은 천만 원 단위 */
+function evxNum(c,r){
+  const ms=cycMetrics(c,'person',r.p), it=r.sc.items||{}, rv=ms.find(m=>m.wk==='rev'||m.src==='mfRev'), mg=ms.find(m=>m.wk==='mgn'||m.src==='mfMgn'); if(!rv&&!mg) return null;
+  const x=rv?it[rv.id]||{}:{}, y=mg?it[mg.id]||{}:{}, k=rv?wkK(rv):1, d=v=>v==null?null:v/k, L=new Map();
+  for(const q of isLead(r.p)?teamOf(r.p):[r.p]) for(const z of revFor(c,q)){ if(!z.m.share) continue; const o=L.get(z.r)||{r:z.r,s:0}; o.s+=z.m.share; L.set(z.r,o); }
+  const list=[...L.values()].sort((a,b)=>pjDate(b.r).localeCompare(pjDate(a.r))), tg=d(x.band?.tg), cur=list.length||x.manual?d(x.actual):null;
+  return {rv,mg,cur,tg,pct:cur!=null&&tg>0?Math.round(cur/tg*100):null,mgn:y.na?null:y.actual??null,mt:y.band?.tg??null,list,wait:c.status==='마감'?0:wkWait(r.p,c),part:perFrac(c)<1&&num(r.ev?.quant?.[rv?.id]?.target)==null?Math.round(perFrac(c)*12):0,team:isLead(r.p)};
+}
+const evxPct = n=>n.pct==null?`<b class="none">${n.cur==null?'실적 없음':'목표 없음'}</b>`:`<b>${n.pct}<i>%</i></b>`;
+const evxFill = v=>`<span class="pf-bar"><i style="width:${Math.max(0,Math.min(100,v||0))}%"></i></span>`;
+/* 결과 화면의 카드 한 장 */
+function evxTile(c,r,gm,me){
+  const p=r.p, n=evxNum(c,r), see=evxSee(c,p,me), kv=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;
+  return `<a class="ex-tile" href="${evxHref(p)}"><header>${pfAv(p)}<span><b>${esc(p.name)}</b><small>${esc(p.rank||p.title||'')}${!evxAdm()&&p.id===me?.id?' (본인)':''}</small></span>${see&&c.kind!=='mid'?gtag(gm[p.id]?.fin):''}</header>
+    ${n?`<div class="ex-ach"><small>${n.team?'팀 매출 달성률':'매출 달성률'}</small>${evxPct(n)}${evxFill(n.pct)}</div>`:''}
+    <dl>${n?kv('매출',`${n.cur==null?'–':pfEok(n.cur)}${n.tg!=null?` <small>/ ${pfEok(n.tg)}</small>`:''}`)+kv('수익률',`${mgnTx(n.mgn)}${n.mt!=null?` <small>/ ${mgnTx(n.mt)}</small>`:''}`)+kv('프로젝트',`${n.list.length}건${n.wait?` <small>대기 ${n.wait}건</small>`:''}`):''}${see?(c.usePerf!==false?kv('성과',fmt(r.sc.perf)):'')+(c.useComp?kv('역량',fmt(r.sc.comp)):'')+kv('종합',`<b>${fmt(r.sc.total)}</b>`):kv('점수','<small>마감 뒤 공개</small>')}</dl></a>`;
+}
+/* 한 사람 화면: 큰 숫자 넷과 들어간 프로젝트 */
+function evxNums(c,r){
+  const n=evxNum(c,r); if(!n) return '';
+  const box=(l,v,s)=>`<div><small>${l}</small>${v}<span>${s||''}</span></div>`, tw=n.team?'팀 ':'';
+  let h=`<section class="panel"><h2>${n.team?'팀 실적':'실적'} <small>${c.status==='마감'?'마감할 때 고정된 값입니다':'승인된 완료보고에서 자동으로 계산합니다'}</small></h2><div class="ex-nums">${box(tw+'매출 달성률',evxPct(n),evxFill(n.pct))}${box(tw+'매출',`<b>${n.cur==null?'–':pfEok(n.cur)}</b>`,n.tg!=null?`목표 ${pfEok(n.tg)}${n.part?` (연간 목표의 ${n.part}/12)`:''}`:'목표 없음')}${box(tw+'수익률',`<b>${mgnTx(n.mgn)}</b>`,n.mt!=null?`목표 ${mgnTx(n.mt)}`:'목표 없음')}${box('프로젝트',`<b>${n.list.length}<i>건</i></b>`,n.wait?`완료보고 대기 ${n.wait}건`:'')}</div>`;
+  if(n.list.length) h+=`<div class="scroll"><table style="min-width:520px"><thead><tr><th>프로젝트</th><th>날짜</th><th class="r">매출</th><th class="r">수익률</th><th class="r">${n.team?'팀 ':''}기여도</th></tr></thead><tbody>${n.list.map(({r:q,s})=>`<tr><td><b>${esc(q.name)}</b></td><td class="n">${esc(pjDate(q))}</td><td class="r n">${pjAmt(q)==null?'–':pfEok(Math.round(pjAmt(q)/1e5)/100)}</td><td class="r n">${mgnTx(pjMgn(q))}</td><td class="r n">${pctTx(s)}%</td></tr>`).join('')}</tbody></table></div>`;
+  else h+=`<p class="dim">이 평가 기간(${esc(c.start||'')} ~ ${esc(c.end||'')})에 승인된 완료보고가 없어 개인 성과는 0점입니다.${c.status==='마감'?'':' 팀장이 승인하면 자동으로 다시 계산합니다.'}</p>`;
+  return h+'</section>';
+}
 /* ───────── 렌더와 이벤트 ───────── */
 const VIEWS={perf:vPerf,proj:vProj,cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vCompAll,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
 function render(){
@@ -4426,7 +4478,7 @@ function render(){
 let raf=0; function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;render();}); }
 function route(){ const [h,pid]=location.hash.slice(1).split('/'); try{ ui.pfP=decodeURIComponent(pid||''); }catch(_){ ui.pfP=''; } ui.view=VIEWS[h]&&h!=='pay'?h:'home'; if(h!=='eval'||pid) ui.evOpen=false; const m=$('#main'); if(m) m.innerHTML=''; render(); scrollTo(0,0); }
 const A={
-  yrSet:()=>yrDlg(), cpUsed:()=>{ ui.cpTab='used'; if(location.hash==='#comp') render(); else location.hash='comp'; },
+  yrSet:()=>yrDlg(), evxFix:d=>openEval('person',d.id,1), cpUsed:()=>{ ui.cpTab='used'; if(location.hash==='#comp') render(); else location.hash='comp'; },
   evxStep:d=>{ ui.evStep=d.v; render(); }, evxOld:d=>{ ui.evOpen=true; ui.evTab=d.v; render(); scrollTo(0,0); },
   pfEval:d=>{ const c=by(S.cycles,d.c); if(!c) return; ui.cycleId=c.id; if(d.st==='perf') openEval('person',d.id); else openReview(d.st,d.id); },
   pfDetail:d=>{ const p=by(S.people,d.id); if(p){ ui.pvTab=d.k; ui.pvYear=+d.y; personView(p); } },
@@ -4448,7 +4500,7 @@ const A={
   evGo:d=>{ui.evOpen=true;ui.evTab=d.v; if(location.hash!=='#eval') location.hash='eval'; else render();},
   revOpen:d=>openReview(d.st,d.id),
   stageSet:d=>{const c=curCycle(); if(c) patch('cycles',c.id,{stages:{[d.k]:{state:d.v}}});},
-  cycleSet:d=>{const c=curCycle(); if(!c) return; const o={status:d.v,closedAt:d.v==='마감'?today():''}; if(d.v==='마감'&&!c.ms) o.ms=liveMs();  patch('cycles',c.id,o);},
+  cycleSet:d=>{const c=curCycle(); if(!c) return; const o={status:d.v,closedAt:d.v==='마감'?today():'',fz:d.v==='마감'?evxFreeze(c):null}; if(d.v==='마감'&&!c.ms) o.ms=liveMs();  patch('cycles',c.id,o);},
   tLock:d=>{const c=curCycle(); if(c) patch('cycles',c.id,{tLock:d.v?today():''});},
   adjEdit:d=>adjForm(d.id), taskEdit:d=>taskForm(d.id), metricSeedNew:(d,el)=>metricSeed(el), mfList:()=>mfList(), mfSyncNew:()=>mfSync(), viewAsEnd:()=>{ui.viewAs='';render();}, compSeed2New:(d,el)=>compSeed2(el), pjEdit:d=>pjForm(d.id), evPerfOf:d=>{ ui.cycleId=d.id; ui.evOpen=true; ui.evTab='perf'; render(); }, pjDiffOk:d=>pjDiffOk(d.id), pjDiffNo:d=>pjDiffNo(d.id), pjSupOk:d=>pjSupOk(d.id,d.pid), pjSupNo:d=>pjSupNo(d.id,d.pid),
   testSet:d=>{ CFG.test=!!d.v; saveCfg(); location.hash='home'; location.reload(); },
