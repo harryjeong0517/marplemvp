@@ -679,68 +679,58 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;backgrou
 .sx-me{display:flex;align-items:center;gap:10px;border-top:1px solid #2a2f38;margin-top:10px;padding:14px 6px 0}
 .sx-me .user-avatar{background:var(--accent-soft);color:#00608f}
 .sx-me button{border:0;background:none;color:#9aa3b2;font:inherit;font-size:12.5px;padding:0;margin-left:auto;cursor:pointer;white-space:nowrap}.sx-me button:hover{color:#fff}
-body.sx:not(.sx-home) .main{background:#fff}
-.sx .content{padding:0 40px 60px;gap:0}
-.sx #main{font-size:16px}
-.sx #main .vh{position:static;margin:0;padding:28px 0 16px;min-height:0;background:none;border:0;gap:16px}
-.sx #main .vh h1{font-size:28px;line-height:1.3}
-.sx #main .vh small{color:var(--muted);font-size:15px;display:block}
-.sx #main .btn{min-height:40px;padding:0 16px;font-size:15px;font-weight:600;border-color:var(--border2)}
+.sx .content{padding:0 32px 60px;gap:16px}
+.sx #main{font-size:15px}
+/* 제목과 탭은 흰 띠, 내용은 회색 바탕 위 카드 */
+.sx #main .vh{position:static;margin:0 -32px;padding:20px 32px 16px;min-height:0;background:#fff;border-bottom:1px solid var(--line);gap:16px}
+.sx #main .vh.tb{border:0;padding-bottom:8px;margin-bottom:-16px}
+.sx #main .vh h1{font-size:25px;line-height:1.35}
+.sx #main .vh small{color:var(--muted);font-size:14.5px;display:block}
+.sx #main .btn{min-height:38px;padding:0 15px;font-size:14.5px;font-weight:600;border-color:var(--border2)}
 .sx #main .btn.primary{border-color:var(--btn)}
-.sx #main .btn.sm{min-height:34px;padding:0 12px;font-size:14px}
-.sx #main select{font-size:15px;min-height:40px}
-.sx #main .strip{margin:0 0 16px}
+.sx #main .btn.sm{min-height:32px;padding:0 11px;font-size:13.5px}
+.sx #main select{font-size:14.5px;min-height:38px}
 .sx-t{display:flex;align-items:center;gap:14px;min-width:0}.sx-t .pf-av{width:48px;height:48px;font-size:15px}
-.sx-back{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;font-size:18px;cursor:pointer;flex:none}.sx-back:hover{background:var(--bg3)}
-.sx-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-x:auto}
-.sx-tabs a{padding:10px 0 12px;font-size:17px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
-.sx-tabs a:hover{color:var(--ink)}.sx-tabs a[aria-current]{color:var(--ink);border-color:var(--ink)}
-.sx-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
-.sx-seg{display:inline-flex;gap:2px;background:var(--sunken);border-radius:9px;padding:3px}
-.sx-seg>*{border:0;background:none;padding:7px 14px;border-radius:7px;font-size:15px;font-weight:600;color:var(--muted);text-decoration:none;cursor:pointer;white-space:nowrap}
+.sx-back{display:inline-grid;place-items:center;width:38px;height:38px;border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;font-size:18px;flex:none}.sx-back:hover{background:var(--bg3)}
+.sx-tabs{display:flex;gap:26px;background:#fff;border-bottom:1px solid var(--line);margin:0 -32px;padding:0 32px;overflow-x:auto}
+.sx-tabs a{padding:9px 0 11px;font-size:16.5px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+.sx-tabs a:hover{color:var(--ink)}.sx-tabs a[aria-current]{color:var(--accent-ink);border-color:var(--accent-ink)}
+.sx-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sx-seg{display:inline-flex;gap:2px;background:#e3e7ed;border-radius:9px;padding:3px}
+.sx-seg>*{border:0;background:none;padding:7px 14px;border-radius:7px;font-size:14.5px;font-weight:600;color:var(--text2);text-decoration:none;cursor:pointer;white-space:nowrap}
 .sx-seg>*:hover{color:var(--ink)}.sx-seg>[aria-current],.sx-seg>[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
-.sx-row{display:flex;align-items:center;gap:18px;width:100%;min-height:66px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:16px;color:inherit;text-align:left;text-decoration:none}
-.sx-row small{display:block;font-size:14.5px;color:var(--muted);font-weight:400}
-.sx-row b{font-size:16.5px;font-weight:600}
-.sx-row>.va{flex-wrap:nowrap;justify-content:flex-end;flex:none}
-.sx-lk{cursor:pointer}.sx-lk:hover{background:var(--bg3)}.sx-lk:hover b:first-of-type{color:var(--accent-ink)}
-.sx-k{width:88px;flex:none;color:var(--muted)}.sx-n{width:120px;flex:none}.sx-m{flex:1 1 0;min-width:0}.sx-r{flex:none;text-align:right;color:var(--text2);max-width:46%}
-.sx-e{width:110px;flex:none;text-align:right}.sx-c{margin-top:4px}
-.sx-p{display:flex;align-items:center;gap:12px;width:230px;flex:none}.sx-p small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sx-m>.pf-bar{width:100%;max-width:420px}
-.sx-l{border:0;background:none;padding:0;font:inherit;color:var(--accent-ink);font-weight:600;cursor:pointer;text-align:left}.sx-l:hover{text-decoration:underline}
-.sx-ok{color:var(--good)!important;font-weight:600}.sx-wait{color:#a85500!important;font-weight:600}.sx-bad{color:var(--bad)!important;font-weight:600}
-.sx-now{background:var(--accent-soft);box-shadow:-10px 0 0 var(--accent-soft),10px 0 0 var(--accent-soft)}
-.sx-g{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0 6px;font-size:15px;font-weight:600;color:var(--muted)}.sx-g .sx-l{font-size:14px;font-weight:500;color:var(--muted)}
-.sx-none{color:var(--muted);padding:28px 0}
-.sx-sum{padding:12px 0;font-size:16px}.sx-sum b{margin-right:12px}
-.sx-more{display:flex;gap:20px;flex-wrap:wrap;padding:24px 0;font-size:15px;color:var(--muted)}.sx-more a{color:var(--text2);font-weight:600}
-.sx-who{display:flex;align-items:center;gap:12px;padding:12px 0}.sx-who b{font-size:19px}.sx-who small{display:block;color:var(--muted);font-size:14.5px}
-.sx #main .kpis,.sx-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-block:1px solid var(--line);margin:8px 0 14px}
-.sx #main .kpi,.sx-nums>div{border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;background:none;padding:16px 20px}.sx #main .kpi:first-child,.sx-nums>div:first-child{border-left:0;padding-left:0}
-.sx-nums span,.sx #main .kpi span{color:var(--muted);font-size:15px}.sx-nums b{display:block;font-size:24px;letter-spacing:-.01em}.sx #main .kpi small{font-size:14px}
-.sx-d{border-bottom:1px solid var(--line);padding:0}.sx-d summary{padding:18px 0;font-size:16px;font-weight:600;cursor:pointer}.sx-ul{margin:0 0 18px;padding-left:20px;color:var(--text2)}.sx-ul li{padding:3px 0}
-.sx-pol{border-bottom:1px solid var(--line);padding:0}.sx-pol summary{display:flex;align-items:center;gap:12px;min-height:66px;cursor:pointer;font-size:16px;list-style:none}.sx-pol summary::-webkit-details-marker{display:none}.sx-pol summary:after{content:'펼치기';margin-left:auto;color:var(--accent-ink);font-weight:600;font-size:15px}.sx-pol[open] summary:after{content:'접기'}.sx-pol small{color:var(--muted);font-size:14.5px}.sx-pol p{white-space:pre-wrap;max-width:75ch;padding:0 0 14px}.sx-pol .btn{margin-bottom:16px}
-.sx-miss{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--warn-soft);border-radius:10px;margin-bottom:6px}
-.sx-info{padding:26px 0 8px}.sx-info h2{font-size:18px;margin-bottom:12px}.sx-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 48px}.sx-kv>div{display:flex;gap:16px}.sx-kv span{width:88px;flex:none;color:var(--muted)}.sx-kv b{font-weight:500;overflow-wrap:anywhere}
-/* 기존 표와 카드를 선만 남긴 모양으로 */
-.sx:not(.sx-home) #main .panel{border:0;border-radius:0;box-shadow:none;background:none;padding:16px 0}
-.sx #main .panel>h2{font-size:18px}
-.sx #main thead th{background:none;color:var(--muted);font-size:14px;font-weight:500;padding:10px;border-bottom:1px solid var(--line);border-radius:0}
-.sx #main td{padding:13px 10px;font-size:15px;border-bottom:1px solid var(--line)}.sx #main td:first-child,.sx #main thead th:first-child{padding-left:0}
-.sx #main .sh td,.sx #main .sh thead th{padding:6px 2px}.sx #main .sh thead th.we{background:var(--bg3)}
-.sx #main .pill{font-size:13px;padding:3px 9px}
-.sx #main .fine{font-size:14px;margin-top:12px}
-.sx #main .ptabs{border:0;gap:6px;padding:8px 0;background:none;margin:0}.sx #main .ptabs button{border:0;border-radius:99px;padding:7px 14px;font-size:15px;background:var(--sunken);color:var(--muted);margin:0}.sx #main .ptabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.sx #main .todo small{font-size:14px}
-.sx #main .cal .dc{min-height:104px;font-size:14px}.sx #main .hc-chip{font-size:13px}.sx #main .hc-legend{padding:0 0 10px}
-.sx #main .pf-tbl{border:0;border-radius:0}.sx #main .pf-tr{padding:0;min-height:64px}.sx #main .pf-g{background:none;color:var(--muted);padding:20px 0 6px;font-size:15px}
-.sx #main .pf-split{margin-top:4px}
-.sx-perf #main .vh .btn+.va{margin-left:auto}
-.sx #main .panel>h2 small,.sx #main .strip,.sx #main .inl{font-size:14px}.sx #main .tabs button{font-size:14px;padding:7px 13px}.sx #main .board{margin-top:14px}.sx #main .cols{gap:32px}
+.sx-sub{color:var(--muted);font-size:14.5px;max-width:110ch}
+.sx-bad{color:var(--bad)!important;font-weight:600}.sx-none{color:var(--muted);padding:20px 0}
+/* 카드 */
+.sx:not(.sx-home) #main .panel{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:#fff}
+.sx #main .panel>h2{font-size:17px;margin-bottom:14px}.sx #main .panel>h2 small,.sx #main .strip,.sx #main .inl{font-size:13.5px}
+.sx #main .kpi{padding:16px 20px;border-radius:12px;background:#fff}.sx #main .kpi span{font-size:14px;color:var(--text2)}.sx #main .kpi b{font-size:25px}.sx #main .kpi small{font-size:13.5px;color:var(--muted)}
+/* 표: 평가 화면과 같은 남색 머리줄, 한 줄 건너 옅은 바탕 */
+.sx #main thead th{padding:13px 12px;font-size:14px;font-weight:600}
+.sx #main td{padding:12px;font-size:14.5px;border-bottom:1px solid var(--line)}
+.sx #main table:not(.sh) tbody tr:nth-child(even) td{background:#f8f9fb}.sx #main table:not(.sh) tbody tr:hover td{background:#eef7fc}
+.sx #main td small{font-size:13px}.sx #main td .va{flex-wrap:nowrap;justify-content:flex-end}
+.sx #main .sh thead th{padding:7px 2px;font-size:13px}.sx #main .sh thead th:first-child{padding-left:12px}.sx #main .sh td{padding:7px 2px}.sx #main .sh td:first-child{padding-left:12px}
+.sx #main td .pf-nm{padding:0}.sx #main td .pf-nm small{display:block;color:var(--muted)}
+.sx #main .pill{font-size:12.5px;padding:3px 9px}
+.sx #main .fine{font-size:13.5px;color:var(--muted)}
+.sx #main .ptabs{border:0;gap:6px;padding:0;background:none;margin:0}.sx #main .ptabs button{border:1px solid var(--border2);border-radius:99px;padding:6px 15px;font-size:14.5px;font-weight:600;background:#fff;color:var(--text2);margin:0}.sx #main .ptabs button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.sx #main .tabs button{font-size:14px;padding:7px 13px}
+.sx #main .todo b{font-size:15px}.sx #main .todo small{font-size:13.5px}
+.sx #main .cal .dh{background:var(--navy);color:#fff;font-size:14px;padding:9px 10px}.sx #main .cal .dc{min-height:104px}.sx #main .dn{font-size:14px}.sx #main .hc-chip,.sx #main .cal .lv{font-size:12.5px}
+.sx #main .pf-th{background:var(--navy);color:#fff;font-size:14px;font-weight:600;min-height:46px}.sx #main .pf-tr{min-height:60px}.sx #main .pf-g{font-size:14.5px}
+.sx #main .panel:has(>.phase){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.sx #main .panel>.ob-head{grid-column:1/-1}.sx #main .panel>.phase{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0}
+.sx-ln{margin-top:5px}
+.sx #main .wla span{white-space:nowrap}.sx #main .fine{max-width:110ch}.sx #main .sh td.sct{border-left:1px solid var(--line2)}
+/* 결재 구분 색 */
+.sx-kd{display:inline-block;min-width:56px;text-align:center;padding:4px 9px;border-radius:6px;font-size:13px;font-weight:700}
+.k1{background:#efe5f9;color:#6b3aa0}.k2{background:#e3f0fb;color:#0b5c93}.k3{background:#fff0d9;color:#8f4a00}.k4{background:#e0f3ea;color:#11643a}.k5{background:#eceef2;color:#414b5a}
+.sx-more{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sx-more b{margin-right:6px}
+.sx-kv{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}.sx-kv>div{display:flex;border-bottom:1px solid var(--line)}.sx-kv>div:nth-last-child(-n+2){border-bottom:0}.sx-kv>div>span{width:120px;flex:none;background:var(--sunken);color:var(--text2);padding:11px 14px;font-weight:600}.sx-kv>div>b{font-weight:500;padding:11px 14px;overflow-wrap:anywhere}
 /* 홈 */
-.sx-home .content{padding:0 36px 24px}
-.sx-home #main .vh{padding:18px 0 12px}
+.sx-home #main .strip{margin-bottom:12px}
+.sx-home .content{padding:0 36px 24px;gap:0}
+.sx-home #main .vh{margin:0;padding:18px 0 12px;background:none;border:0}
 .sx-home #main .vh select{font-weight:600}
 .sx-home .hm-hero{padding:20px 26px 22px;border-radius:16px;background:radial-gradient(circle at 96% 30%,#0b8fd0 0,#0a76b0 14%,transparent 48%),linear-gradient(100deg,#0d0f13 20%,#16203a 62%,#0a5f91);box-shadow:none}
 .sx-home .hm-hero::after{display:none}.sx-home .hm-hero .hm-d{color:#35b6f0}.sx-home .hm-hero h2{font-size:25px;font-weight:700;margin:2px 0}
@@ -762,10 +752,9 @@ body.sx:not(.sx-home) .main{background:#fff}
 .sx-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sx-pick{text-align:left;border:1px solid var(--border2);background:#fff;border-radius:10px;padding:14px 16px;font:inherit;cursor:pointer}.sx-pick:hover{border-color:var(--accent-ink);background:var(--accent-soft)}.sx-pick b{display:block;font-size:16px}.sx-pick small{color:var(--muted);font-size:13.5px}.sx-ph{margin:18px 0 8px;color:var(--muted)}
 @media (max-width:1100px){.sx-3{grid-template-columns:1fr 1fr}.sx-3>:first-child{grid-column:1/-1}}
 @media (max-width:860px){
-  .sx .content,.sx-home .content{padding:0 16px 40px}
-  .sx-hk,.sx-nums,.sx #main .kpis{grid-template-columns:1fr 1fr}.sx-nums>div:nth-child(odd),.sx #main .kpi:nth-child(odd){border-left:0;padding-left:0}.sx-3{grid-template-columns:minmax(0,1fr)}
-  .sx-row{flex-wrap:wrap;gap:4px 12px;padding:14px 0}.sx-k,.sx-n{width:auto}.sx-m{flex-basis:100%;order:3}.sx-r{order:4}.sx-row>.va{order:5;margin-left:auto}.sx-e{order:2;margin-left:auto}.sx-p{width:auto}.sx-kv{grid-template-columns:1fr}
-  .sx-lk .sx-r{order:4}.sx-tabs{gap:20px}
+  .sx .content,.sx-home .content{padding:0 14px 40px}.sx:not(.sx-home) #main .vh,.sx-tabs{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}.sx-tabs{gap:20px}
+  .sx-hk{grid-template-columns:1fr 1fr}.sx-3,.sx-kv{grid-template-columns:minmax(0,1fr)}.sx-kv>div:nth-last-child(2){border-bottom:1px solid var(--line)}
+  .sx:not(.sx-home) #main .panel{padding:16px 14px}.sx #main .panel:has(>.phase){grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:760px){.nav-item{height:40px;font-size:15px;padding:0 12px}.sidebar-footer{margin:0;flex:none}.sx-foot{flex-direction:row}.sx-foot .nav-item{width:auto}.sx-me{border:0;margin:0;padding:0 6px}.sx-me .user-avatar,.sx-me>div:not(.x){display:none}}
 </style>
@@ -1351,7 +1340,7 @@ function formModal({title,sub,fields,values={},onSave,onDelete,self}){
 }
 
 /* ───────── 공통 조각 ───────── */
-const head = (t,sub,act='')=>{ const x=HEAD_X; HEAD_X=''; if(ui.view!=='eval') return sxHead(t,act)+x; return `<div class="vh"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="va">${act}</div></div>`+x; };
+const head = (t,sub,act='')=>{ const x=HEAD_X; HEAD_X=''; if(ui.view!=='eval') return sxHead(t,sub,act)+x; return `<div class="vh"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="va">${act}</div></div>`+x; };
 function statusStrip(){
   if(CFG.test) return '<div class="strip info"><span><b>테스트용 파일</b> · 구글 시트와 연결되지 않습니다. 개편 내용을 예시 데이터(실제 직원 13명)로 보여 주고, 입력한 내용은 이 브라우저에만 저장됩니다.</span><span class="sp"></span><button class="btn sm" data-act="testReset">예시 다시 넣기</button></div>';
   if(!gasUrl()) return '';
@@ -1372,6 +1361,26 @@ const empty = (t,d,btn='')=>`<div class="empty"><b>${t}</b><span>${d}</span>${bt
 const ptabs = (k,items,cur)=>`<div class="ptabs">${items.map(([v,l])=>`<button data-act="tab" data-k="${k}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
 const who = (p,sub)=>`<span class="who"><span class="av" aria-hidden="true">${esc(String(p.name||'?').slice(-2))}</span><span><button class="link" data-act="personView" data-id="${p.id}">${esc(p.name)}</button>${exTag(p)}${sub?`<small>${sub}</small>`:''}</span></span>`;
 const posOf = p=>esc(orgName(p.orgId))+(p.title?' · '+esc(p.title):'');
+function vOrg(){
+  const sc=hrRole()==='a'?null:mtScope(hrMe()), pick=ui.pfP&&(!sc||sc.has(ui.pfP))?by(S.people,ui.pfP):null; if(pick) return sxPerson(pick);
+  const cyc=hrRole()==='a'?curCycle():null, pr=cyc?personRows(cyc):[];
+  let h=head('구성원',useWorks()?'이름 · 소속(본부 · 팀) · 직책 · 이메일 · 재직 여부는 MARPLE WORKS에서 가져옵니다. 입사일 · 사번 · 직군처럼 HR에서만 쓰는 값은 [수정]에서 넣습니다.':'조직과 구성원 정보는 평가, 휴가, 채용, 온보딩의 기준입니다. 이름을 누르면 목표 수립 · 중간 평가 · 최종 평가가 열립니다.',(hrRole()==='a'?'<a class="btn" href="#contract">계약</a>':'')+(useWorks()?`<a class="btn" href="${WK.HOME}" target="marple_works">MARPLE WORKS에서 관리</a>`:'<button class="btn" data-act="orgNew">조직 추가</button><button class="btn primary" data-act="personNew">구성원 추가</button>'))+statusStrip()+orphanHTML();
+  if(!S.orgs.length&&!S.people.length) return h+empty('아직 등록된 조직과 구성원이 없습니다','조직을 먼저 만들고 구성원을 추가하세요. 평가, 채용, 온보딩이 모두 이 정보를 기준으로 움직입니다.','<button class="btn primary" data-act="orgNew">첫 조직 만들기</button>');
+  if(ui.orgTab==='chart') return h+orgChart();
+  if(ui.orgTab==='appoint') return h+appointList();
+  const cnt=s=>S.people.filter(p=>(p.status||'재직')===s).length;
+  h+=`<div class="tabs" style="align-self:flex-start">${[['','전체',S.people.length],['재직','재직',cnt('재직')],['휴직','휴직',cnt('휴직')],['퇴사','퇴사',cnt('퇴사')]].map(([v,l,n])=>`<button data-act="tab" data-k="pStatus" data-v="${v}" aria-pressed="${ui.pStatus===v}">${l} ${n}</button>`).join('')}</div>`;
+  h+=`<div class="ocards"><button class="ocard" data-act="orgPick" data-id="" aria-pressed="${ui.orgId===''}"><b>전체 조직</b><small>${S.people.length}명</small></button>`+S.orgs.map(o=>{
+    const mem=S.people.filter(p=>p.orgId===o.id&&p.status!=='퇴사'); const lead=by(S.people,o.lead);
+    return `<button class="ocard" data-act="orgPick" data-id="${o.id}" aria-pressed="${ui.orgId===o.id}"><b>${esc(o.name)}${exTag(o)}</b><small>${o.parent?esc(orgName(o.parent))+' 소속 · ':''}${mem.length}명${lead?' · 조직장 '+esc(lead.name):''}</small></button>`;}).join('')+'</div>';
+  const o=by(S.orgs,ui.orgId);
+  const list=S.people.filter(p=>(!ui.orgId||p.orgId===ui.orgId)&&(!ui.pStatus||(p.status||'재직')===ui.pStatus)).sort((a,b)=>String(a.joined||'').localeCompare(String(b.joined||'')));
+  h+=`<section class="panel"><h2>${o?esc(o.name):'전체 구성원'} <small>${list.length}명</small><span>${o?`<button class="btn sm" data-act="orgEdit" data-id="${o.id}">조직 수정</button>`:''}</span></h2>`;
+  if(!list.length) h+='<p class="dim">조건에 맞는 구성원이 없습니다.</p>';
+  else h+=`<div class="scroll"><table style="min-width:980px"><thead><tr><th>이름</th><th>사번</th><th>주조직 · 직책</th><th>직위</th><th>직군</th><th>입사일</th><th>근속 기간</th><th>근로 계약 유형</th><th>재직 상태</th><th>${cyc?esc(cyc.name):'평가'}</th><th></th></tr></thead><tbody>`+list.map(p=>{const r=pr.find(x=>x.p.id===p.id); const d=v=>v?esc(v):'<span class="dim">–</span>';
+    return `<tr><td><a class="pf-nm" href="#org/${encodeURIComponent(p.id)}">${pfAv(p)}<span><b>${esc(p.name)}</b>${exTag(p)}${p.email?`<small>${esc(p.email)}</small>`:''}</span></a></td><td class="n">${d(p.empNo)}</td><td>${posOf(p)}</td><td>${d([p.rank,p.level].filter(Boolean).join(' · '))}</td><td>${d(p.jobGroup)}</td><td class="n">${esc(p.joined||'')}</td><td>${tenure(p.joined)}</td><td>${d(p.contract)}</td><td><span class="pill${(p.status||'재직')==='재직'?' good':p.status==='휴직'?' warn':''}">${esc(p.status||'재직')}</span></td><td>${r?`<span class="n">${fmt(r.sc.total)}</span> ${gtag(finGrade(cyc,p.id))}`:'<span class="dim">–</span>'}</td><td class="r"><button class="btn sm" data-act="personEdit" data-id="${p.id}">수정</button></td></tr>`;}).join('')+'</tbody></table></div>';
+  return h+'</section>';
+}
 function orgChart(){
   const kids=id=>S.orgs.filter(o=>o.parent===id);
   const card=p=>who(p,esc(p.title||'')+(S.orgs.some(o=>o.lead===p.id&&o.id===p.orgId)?' · 조직장':''));
@@ -1758,6 +1767,45 @@ function personView(p){
 
 
 /* ───────── 화면: 휴가 ───────── */
+function vLeave(){
+  const t=today(), act=activePeople(), p=by(S.people,ui.lvPerson), mon=ui.lvMonth||t.slice(0,7);
+  let h=head('휴가','연차는 입사일 기준으로 자동 계산합니다. 휴가를 등록해 승인하면 잔여 일수와 달력에 바로 반영됩니다.',`<label class="inl">구성원<select id="lvSel" data-chg="lvPerson"><option value="">전체</option>${act.map(x=>`<option value="${x.id}"${p?.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn primary" data-act="leaveNew">휴가 등록</button>`)+statusStrip();
+  if(!act.length) return h+empty('구성원이 없습니다','구성원 메뉴에서 구성원과 입사일을 등록하면 연차가 계산됩니다.','<a class="btn primary" href="#org">구성원 등록하기</a>');
+  const stats=act.map(x=>({p:x,s:leaveStat(x)}));
+  if(p){ const s=leaveStat(p);
+    h+=`<div class="kpis"><div class="kpi"><span>발생 연차</span><b>${dnum(s.total)}<i>일</i></b><small>${s.adj?`기본 ${s.accr} ${s.adj>0?'+':'−'} 조정 ${dnum(Math.abs(s.adj))}`:s.years<1?'입사 1년 미만 · 매월 1일':'근속 '+s.years+'년'}</small></div>
+    <div class="kpi"><span>사용</span><b>${dnum(s.used)}<i>일</i></b><small>${s.ps?esc(s.ps)+' ~ '+esc(s.pe):'입사일을 입력하세요'}</small></div>
+    <div class="kpi"><span>사용 예정</span><b>${dnum(s.sched)}<i>일</i></b><small>승인 대기 ${dnum(s.pend)}일</small></div>
+    <div class="kpi"><span>잔여</span><b>${dnum(s.left)}<i>일</i></b><small>${s.left<0?'잔여를 넘겨 사용했습니다':s.total?'소진율 '+Math.round((s.used+s.sched)/s.total*100)+'%':''}</small></div></div>`;
+  } else { const off=onLeave(t).filter(()=>dow(t)%6!==0), pend=S.leaves.filter(l=>l.status==='신청');
+    const mdays=S.leaves.filter(l=>l.status==='승인'&&l.start.slice(0,7)===t.slice(0,7)).reduce((a,l)=>a+(+l.days||0),0);
+    h+=`<div class="kpis"><div class="kpi"><span>오늘 휴가</span><b>${off.length}<i>명</i></b><small>${off.map(l=>esc(by(S.people,l.personId)?.name||'')).join(', ')||'없음'}</small></div>
+    <div class="kpi"><span>승인 대기</span><b>${pend.length}<i>건</i></b><small>아래에서 승인하거나 반려합니다</small></div>
+    <div class="kpi"><span>이번 달 휴가</span><b>${dnum(mdays)}<i>일</i></b><small>승인된 휴가 합계</small></div>
+    <div class="kpi"><span>평균 잔여 연차</span><b>${fmt(mean(stats.map(x=>x.s.left)))}<i>일</i></b><small>재직 ${act.length}명 기준</small></div></div>`; }
+  const pend=S.leaves.filter(l=>l.status==='신청'&&(!p||l.personId===p.id)).sort((a,b)=>a.start.localeCompare(b.start));
+  if(pend.length) h+=`<section class="panel"><h2>승인 대기 <small>${pend.length}건</small></h2><ul class="todo">${pend.map(l=>`<li><div class="t"><b>${esc(by(S.people,l.personId)?.name||'?')}${exTag(l)}</b> · ${esc(l.type)} ${dnum(+l.days||0)}일<small>${esc(l.start)}${l.end&&l.end!==l.start?' ~ '+esc(l.end):''}${l.reason?' · '+esc(l.reason):''}</small></div><div class="va"><button class="btn sm" data-act="leaveSet" data-id="${l.id}" data-v="반려">반려</button><button class="btn sm primary" data-act="leaveSet" data-id="${l.id}" data-v="승인">승인</button></div></li>`).join('')}</ul></section>`;
+  /* 달력 */
+  const first=mon+'-01', lead=dow(first), dim=+addDays(addMonths(first,1),-1).slice(8);
+  let cells=''; for(let i=0;i<lead;i++) cells+='<div class="dc out"></div>';
+  for(let d=1;d<=dim;d++){ const iso=mon+'-'+String(d).padStart(2,'0'), w=dow(iso), we=w===0||w===6;
+    const ls=we?[]:S.leaves.filter(l=>l.status!=='반려'&&(!p||l.personId===p.id)&&l.start<=iso&&(l.end||l.start)>=iso);
+    cells+=`<div class="dc${we?' we':''}${iso===t?' td':''}"><span class="dn">${d}</span>${ls.map(l=>`<span class="lv${l.status==='신청'?' pd':deducts(l.type)?'':' etc'}" title="${esc(l.type)}">${esc(by(S.people,l.personId)?.name||'?')}${l.type.includes('반차')?' '+l.type.slice(0,2):l.type==='연차'?'':' '+esc(l.type.slice(0,2))}</span>`).join('')}</div>`; }
+  const tail=(7-(lead+dim)%7)%7; for(let i=0;i<tail;i++) cells+='<div class="dc out"></div>';
+  h+=`<section class="panel"><h2>휴가 달력 <span class="calnav"><button class="btn sm" data-act="lvMon" data-d="-1" aria-label="이전 달">←</button><b>${mon.replace('-','년 ')}월</b><button class="btn sm" data-act="lvMon" data-d="1" aria-label="다음 달">→</button><button class="btn sm" data-act="lvMon" data-d="0">이번 달</button></span></h2><div class="scroll"><div class="cal">${['일','월','화','수','목','금','토'].map(x=>`<div class="dh">${x}</div>`).join('')}${cells}</div></div><div class="legend" style="margin-top:10px"><span><i style="background:var(--accent-soft)"></i>연차·반차</span><span><i style="background:var(--sunken)"></i>그 밖의 휴가</span><span><i style="background:transparent;border:1px dashed var(--muted)"></i>승인 대기</span></div></section>`;
+  if(!p) h+=`<section class="panel"><h2>구성원별 연차 <small>입사일 기준 연차 기간</small></h2><div class="scroll"><table><thead><tr><th>구성원</th><th>입사일</th><th class="r">발생</th><th class="r">사용</th><th class="r">예정</th><th class="r">잔여</th><th>소진율</th></tr></thead><tbody>${stats.map(({p:x,s})=>`<tr><td><button class="link" data-act="lvPick" data-id="${x.id}">${esc(x.name)}</button>${exTag(x)}<br><small class="dim">${esc(orgName(x.orgId))}</small></td><td class="n">${esc(x.joined||'미입력')}</td><td class="r n">${dnum(s.total)}</td><td class="r n">${dnum(s.used)}</td><td class="r n">${dnum(s.sched)}</td><td class="r n"><b>${dnum(s.left)}</b></td><td>${s.total?`<span class="sbar"><span class="bar"><i style="width:${Math.min(100,(s.used+s.sched)/s.total*100).toFixed(0)}%"></i></span><b>${Math.round((s.used+s.sched)/s.total*100)}%</b></span>`:'<span class="dim">–</span>'}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const hist=S.leaves.filter(l=>!p||l.personId===p.id).sort((a,b)=>b.start.localeCompare(a.start));
+  h+=`<section class="panel"><h2>${p?esc(p.name)+' 휴가 내역':'휴가 내역'} <small>${hist.length}건</small></h2>${hist.length?`<div class="scroll"><table><thead><tr><th>기간</th>${p?'':'<th>구성원</th>'}<th>종류</th><th class="r">일수</th><th>사유</th><th>상태</th><th></th></tr></thead><tbody>${hist.slice(0,60).map(l=>`<tr><td class="n">${esc(l.start)}${l.end&&l.end!==l.start?' ~ '+esc(l.end.slice(5)):''}</td>${p?'':`<td>${esc(by(S.people,l.personId)?.name||'?')}${exTag(l)}</td>`}<td>${esc(l.type)}</td><td class="r n">${dnum(+l.days||0)}</td><td>${esc(l.reason||'')}</td><td><span class="pill${l.status==='승인'?' good':l.status==='신청'?' warn':' bad'}">${esc(l.status)}</span></td><td class="r"><button class="btn sm" data-act="leaveEdit" data-id="${l.id}">수정</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="dim">등록된 휴가가 없습니다. 오른쪽 위의 휴가 등록으로 시작하세요.</p>'}</section>`;
+  if(!p){ const yr=t.slice(0,4), u=(x,ty)=>S.leaves.filter(l=>l.personId===x.id&&l.type===ty&&l.status==='승인'&&String(l.start).slice(0,4)===yr).reduce((a,l)=>a+(+l.days||0),0);
+    h+=`<section class="panel"><h2>휴가 종류별 사용 현황 <small>${yr}년 승인 기준 · 단위 일</small></h2><div class="scroll"><table style="min-width:680px"><thead><tr><th>구성원</th>${LTYPES.map(x=>`<th class="r">${x[0]}</th>`).join('')}</tr></thead><tbody>${act.map(x=>`<tr><td>${esc(x.name)}${exTag(x)}</td>${LTYPES.map(ty=>{const v=u(x,ty[0]);return `<td class="r n${v?'':' dim'}">${v?dnum(v):'–'}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div></section>`; }
+  h+=`<section class="panel"><h2>연차 계산 기준</h2><div class="scroll"><table style="min-width:420px"><tbody>
+    <tr><td style="width:120px"><b>입사 1년 미만</b></td><td>한 달을 채울 때마다 1일, 최대 11일</td></tr>
+    <tr><td><b>입사 1년 이상</b></td><td>15일. 3년 차부터 2년마다 1일씩 늘어 최대 25일</td></tr>
+    <tr><td><b>연차 기간</b></td><td>입사일부터 1년 단위. 이월이나 추가 부여는 구성원 수정의 연차 조정 일수로 반영</td></tr>
+    <tr><td><b>차감되는 휴가</b></td><td>${LTYPES.filter(x=>x[1]).map(x=>x[0]).join(', ')}. ${LTYPES.filter(x=>!x[1]).map(x=>x[0]).join(', ')}는 잔여 연차에서 빼지 않습니다</td></tr>
+    <tr><td><b>일수</b></td><td>주말을 뺀 일수로 자동 계산합니다. 공휴일이 끼면 일수를 직접 고쳐 주세요</td></tr></tbody></table></div></section>`;
+  return h;
+}
 function leaveForm(l){
   formModal({title:l?'휴가 수정':'휴가 등록',sub:'승인으로 저장하면 잔여 연차에서 바로 빠집니다',values:l||{personId:ui.lvPerson||'',type:'연차',start:today(),end:today(),status:'신청'},fields:[
     {k:'personId',label:'구성원',type:'select',options:[['','선택하세요'],...S.people.filter(x=>x.status!=='퇴사'||x.id===l?.personId).map(x=>[x.id,x.name])],half:1},
@@ -2290,8 +2338,8 @@ function vHire(){
       return `<div class="stage"><h3><span>${s}</span><span class="n">${cs.length}</span></h3>${cs.map(c=>{const a=candAvg(c);const pass=a&&a.n===COMP.length?(a.avg>=3&&a.min>1):null;
         return `<div class="cand"><div><button class="link" data-act="candEdit" data-id="${c.id}">${esc(c.name)}</button>${exTag(c)}<br><small class="dim">${esc(by(S.positions,c.positionId)?.title||'포지션 미정')}</small></div><div>${a?`<span class="n">면접 ${a.avg.toFixed(1)}</span> <small class="dim">/ 4 (${a.n}개 채점)</small> ${pass===null?'':pass?'<span class="pill good">기준 통과</span>':'<span class="pill bad">기준 미달</span>'}`:'<small class="dim">채점 전</small>'}</div><div class="mv"><button class="btn sm" data-act="candMove" data-id="${c.id}" data-d="-1"${i===0?' disabled':''} aria-label="이전 단계로">←</button><button class="btn sm" data-act="candMove" data-id="${c.id}" data-d="1"${i>=4?' disabled':''}>${i>=4?'완료':'다음 단계 →'}</button></div></div>`;}).join('')}</div>`;}).join('')+'</div>';
   }
-  h+=`<details class="sx-d"><summary>면접 질문 은행</summary>${COMP.map(c=>`<details><summary>${c[1]} <small class="dim" style="font-weight:400">${c[2]}</small></summary><ul>${c[3].map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`).join('')}</details>
-  <details class="sx-d"><summary>면접 채점 기준</summary><p class="dim">평균 3점 이상이고 1점인 역량이 없으면 통과입니다.</p><div class="scroll"><table style="min-width:420px"><tbody><tr><td class="n" style="width:32px"><b>4</b></td><td>구체적인 사례와 수치로 본인의 역할과 결과를 설명하고, 배운 점을 이후 업무에 적용했다</td></tr><tr><td class="n"><b>3</b></td><td>구체적인 사례가 있고 본인의 역할이 분명하다</td></tr><tr><td class="n"><b>2</b></td><td>사례는 있으나 본인의 역할이나 결과가 불분명하다</td></tr><tr><td class="n"><b>1</b></td><td>사례가 없거나 일반론만 말한다</td></tr></tbody></table></div></details>`;
+  h+=`<section class="panel"><h2>면접 질문 은행 <small>행사 운영 매니저 기준 · 모든 지원자에게 같은 질문을 합니다</small></h2>${COMP.map(c=>`<details><summary>${c[1]} <small class="dim" style="font-weight:400">${c[2]}</small></summary><ul>${c[3].map(q=>`<li><span>${q[0]}</span>${q[1]}</li>`).join('')}</ul></details>`).join('')}</section>
+  <section class="panel"><h2>면접 채점 기준</h2><div class="scroll"><table style="min-width:420px"><tbody><tr><td class="n" style="width:32px"><b>4</b></td><td>구체적인 사례와 수치로 본인의 역할과 결과를 설명하고, 배운 점을 이후 업무에 적용했다</td></tr><tr><td class="n"><b>3</b></td><td>구체적인 사례가 있고 본인의 역할이 분명하다</td></tr><tr><td class="n"><b>2</b></td><td>사례는 있으나 본인의 역할이나 결과가 불분명하다</td></tr><tr><td class="n"><b>1</b></td><td>사례가 없거나 일반론만 말한다</td></tr></tbody></table></div></section>`;
   return h;
 }
 function posForm(p){ formModal({title:p?'포지션 수정':'포지션 추가',values:p||{status:'진행 중'},fields:[{k:'title',label:'포지션 이름',required:1,hint:'예: 행사 운영 매니저 (경력)'},{k:'orgId',label:'배치 조직',type:'select',options:orgOpts(),half:1},{k:'status',label:'상태',type:'select',options:[['진행 중','진행 중'],['마감','마감']],half:1}],
@@ -2319,11 +2367,11 @@ const obCan = o=>!ro||!!obMine(o);
 function vOnboard(){
   let h=head('온보딩','입사자마다 입사 전부터 90일까지의 체크리스트를 관리합니다. 기한은 입사일 기준으로 자동 계산됩니다. 당사자와 버디는 자기 온보딩의 항목을 직접 체크하고 해제할 수 있습니다.',ro?'':'<button class="btn primary" data-act="obNew">입사자 추가</button>')+statusStrip();
   if(!S.onboard.length) return h+empty('진행 중인 온보딩이 없습니다','입사자를 추가하면 '+OB_KEYS.length+'개 항목의 체크리스트가 만들어집니다.',ro?'':'<button class="btn primary" data-act="obNew">입사자 추가</button>');
-  const t=today(), rank=o=>obMine(o)?0:1, open=ui.obOpen??(S.onboard.length===1?S.onboard[0].id:S.onboard.find(obMine)?.id||'');
+  const t=today(), rank=o=>obMine(o)?0:1;
   return h+[...S.onboard].sort((a,b)=>rank(a)-rank(b)||String(b.start||'').localeCompare(String(a.start||''))).map(o=>{const pg=obProg(o), late=obLate(o), mine=obMine(o), can=obCan(o), p=obPerson(o), bn=obBuddyName(o);
     const sub=[p?orgName(p.orgId):'',o.role||p?.title||'',(o.start||'입사일 미정')+' 입사',bn?'버디 '+bn:'버디 미정'].filter(Boolean).join(' · ');
-    return `<section class="panel"><div class="ob-head"><div><h2>${esc(obName(o))}${exTag(o)}${mine?` <span class="pill acc">${mine==='self'?'내 온보딩':'내가 버디'}</span>`:''}${!o.personId&&useWorks()?' <span class="pill warn" title="수정에서 구성원을 고르면 당사자가 직접 체크할 수 있습니다">구성원 미연결</span>':''}</h2><small class="dim">${esc(sub)}</small></div><div class="va"><div class="prog"><span class="bar"><i style="width:${(pg*100).toFixed(0)}%"></i></span><b class="n">${Math.round(pg*100)}%</b></div>${late?`<span class="pill bad">지연 ${late}건</span>`:pg>=1?'<span class="pill good">완료</span>':''}${ro?'':`<button class="btn sm" data-act="obEdit" data-id="${o.id}">수정</button>`}<button class="btn" data-act="tab" data-k="obOpen" data-v="${open===o.id?'':o.id}" aria-expanded="${open===o.id}">${open===o.id?'접기':'체크리스트'}</button></div></div>
-    ${open!==o.id?'':OB.map(p=>{const due=o.start?addDays(o.start,p[1]):'';const left=p[2].filter(i=>!o.done?.[i[0]]).length;
+    return `<section class="panel"><div class="ob-head"><div><h2>${esc(obName(o))}${exTag(o)}${mine?` <span class="pill acc">${mine==='self'?'내 온보딩':'내가 버디'}</span>`:''}${!o.personId&&useWorks()?' <span class="pill warn" title="수정에서 구성원을 고르면 당사자가 직접 체크할 수 있습니다">구성원 미연결</span>':''}</h2><small class="dim">${esc(sub)}</small></div><div class="va"><div class="prog"><span class="bar"><i style="width:${(pg*100).toFixed(0)}%"></i></span><b class="n">${Math.round(pg*100)}%</b></div>${late?`<span class="pill bad">지연 ${late}건</span>`:pg>=1?'<span class="pill good">완료</span>':''}${ro?'':`<button class="btn sm" data-act="obEdit" data-id="${o.id}">수정</button>`}</div></div>
+    ${OB.map(p=>{const due=o.start?addDays(o.start,p[1]):'';const left=p[2].filter(i=>!o.done?.[i[0]]).length;
       return `<div class="phase"><h3><span>${p[0]}</span><span>${due?`기한 ${md(due)}`:''} ${left&&due&&due<t?'<span class="pill bad">지남</span>':left?`<span class="n">${p[2].length-left}/${p[2].length}</span>`:'<span class="pill good">완료</span>'}</span></h3>${p[2].map(i=>`<label class="chk${o.done?.[i[0]]?' on':''}${can?'':' locked'}"><input type="checkbox" id="ob_${o.id}_${i[0]}" data-chg="obTick" data-id="${o.id}" data-k="${i[0]}"${o.done?.[i[0]]?' checked':''}${can?'':' disabled'}><span>${i[1]}</span></label>`).join('')}</div>`;}).join('')}</section>`;}).join('');
 }
 function obForm(o){
@@ -2354,6 +2402,11 @@ async function obTickSelf(el){
 }
 
 /* ───────── 화면: 규정 ───────── */
+function vPolicy(){
+  let h=head('규정','회사의 인사·운영 규칙을 모아 둡니다. AI 인사팀장은 여기에 적힌 내용을 근거로 답합니다.','<button class="btn primary" data-act="polNew">규정 추가</button>')+statusStrip();
+  if(!S.policies.length) return h+empty('등록된 규정이 없습니다','휴가, 비용 처리, 근무 시간처럼 자주 묻는 규칙부터 적어 두세요.','<button class="btn primary" data-act="polNew">규정 추가</button>');
+  return h+'<div class="pol">'+[...S.policies].sort((a,b)=>String(a.cat||'').localeCompare(String(b.cat||''))).map(p=>`<article><div class="va" style="justify-content:space-between"><span class="pill">${esc(p.cat||'일반')}</span><button class="btn sm" data-act="polEdit" data-id="${p.id}">수정</button></div><h2>${esc(p.title)}</h2><p>${esc(p.body)}</p></article>`).join('')+'</div>';
+}
 function polForm(p){ formModal({title:p?'규정 수정':'규정 추가',values:p||{},fields:[{k:'title',label:'제목',required:1},{k:'cat',label:'분류',hint:'예: 비용, 휴가, 평가, 채용'},{k:'body',label:'내용',type:'textarea',rows:6}],
   onSave:v=>put('policies',p?.id||('r'+uid()),{...strip(p||{}),...v}),onDelete:p?()=>del('policies',p.id):null}); }
 
@@ -2447,10 +2500,9 @@ const gCycle = g=>by(S.cycles,g.cycleId)?.name||g.term||g.cycle||'';
 function vGoal(){
   const y=pfYear(), c=pvCyc(y,'final'), dis=ro?' disabled':'';
   const sc=hrRole()==='a'?null:mtScope(hrMe()), inS=p=>!sc||sc.has(p.id);
-  let h=head('팀 목표','대표와 관리자가 팀 목표와 팀원별 목표를 정합니다. 팀장은 본인 팀을 봅니다.',pfYearSel())+statusStrip(), out={};
+  let h=head('팀 목표','대표와 관리자가 팀 목표와 팀원별 목표를 정합니다. 팀장은 본인 팀을 봅니다.',pfYearSel())+statusStrip()+procHTML();
   const teams=gTeams().filter(t=>inS(t.L));
-  const hd=h; h='';
-  h+=`<section class="panel"><h2>${y}년 팀 목표 <small>매출 단위 천만원 (80 = 8억) · 수익률 % · 현재값은 MARPLE WORKS 자동</small></h2>`;
+  h+=`<section class="panel"><h2>① ${y}년 팀 목표 <small>매출 단위 천만원 (80 = 8억) · 수익률 % · 현재값은 MARPLE WORKS 자동</small></h2>`;
   if(!teams.length) h+='<p class="dim">조직장이 지정된 팀이 없습니다. 구성원 메뉴에서 조직장을 지정하세요.</p>';
   else{ let tT=0,tC=0,hasT=false;
     h+=`<div class="scroll"><table style="min-width:860px"><thead><tr><th>팀</th><th>조직장</th><th class="r">인원</th><th>매출 목표</th><th>수익률 목표</th><th class="r">현재 인정 매출</th><th class="r">매출 진행률</th><th class="r">현재 수익률</th></tr></thead><tbody>${teams.map(({o,L,n,top})=>{ const tg=teamGoal(y,o.id,'rev'), tm=teamGoal(y,o.id,'mgn'), cur=c?revSum(c,L)?.v??0:null, mc=c?mgnSum(c,L)?.v:null, ed=alCanEdit(L)?'':' disabled';
@@ -2459,17 +2511,16 @@ function vGoal(){
       <tr${sc?' hidden':''}><td colspan="3"><b>회사 합계</b></td><td class="n"><b>${hasT?revTx(tT):'–'}</b></td><td></td><td class="r n"><b>${c?revTx(tC):'–'}</b></td><td class="r n">${hasT&&tT?Math.round(tC/tT*100)+'%':'–'}</td><td></td></tr></tbody></table></div>
       <p class="fine">현재 인정 매출 = 팀원들의 (계산서 발행액 × 팀장이 정한 배분 %) 합계 · 현재 수익률 = (발행액 − 원가) ÷ 발행액, 배분 % 가중 · ${c?esc(c.name):'평가'} 기간 기준. 중간 평가는 매출 목표의 6/12를 기준으로 달성률을 봅니다.</p>
       ${ro?'':'<div style="text-align:right;margin-top:8px"><button class="btn primary" data-act="gtSave">팀 목표 저장</button></div>'}`; }
-  out['']=h+'</section>'; h='';
-  h+=`<section class="panel"><h2>${y}년 팀원별 기대 매출 · 수익률 분배 <small>승인 전에는 기본안(팀 목표 × 기대 몫, 팀 수익률)으로 계산</small></h2>${teams.length?`<p class="fine">기대 몫은 참고용 기본값입니다. 직위 가중(${esc(c?.revW??REV_W_DEF)}, 그 밖의 직위 1) × 올해 재직 기간을 팀 전체(팀장 포함)의 합으로 나눈 비율입니다. 기대 매출을 적고 승인하면 기대 몫은 쓰지 않고 적은 금액이 평가 목표가 됩니다.</p>`:''}${teams.map(t=>allocHTML(y,c,t)).join('')||'<p class="dim">팀이 없습니다.</p>'}</section>`;
-  out.alloc=h; h='';
+  h+='</section>';
+  h+=`<section class="panel"><h2>② ${y}년 팀원별 기대 매출 · 수익률 분배 <small>승인 전에는 기본안(팀 목표 × 기대 몫, 팀 수익률)으로 계산</small></h2>${teams.length?`<p class="fine">기대 몫은 참고용 기본값입니다. 직위 가중(${esc(c?.revW??REV_W_DEF)}, 그 밖의 직위 1) × 올해 재직 기간을 팀 전체(팀장 포함)의 합으로 나눈 비율입니다. 기대 매출을 적고 승인하면 기대 몫은 쓰지 않고 적은 금액이 평가 목표가 됩니다.</p>`:''}${teams.map(t=>allocHTML(y,c,t)).join('')||'<p class="dim">팀이 없습니다.</p>'}</section>`;
   const oi=p=>{ const i=S.orgs.findIndex(o=>o.id===p.orgId); return i<0?999:i; }, ps=activePeople().filter(p=>p.wapr!=='ceo'&&inS(p)).sort((a,b)=>oi(a)-oi(b)||(by(S.orgs,b.orgId)?.lead===b.id)-(by(S.orgs,a.orgId)?.lead===a.id)||a.name.localeCompare(b.name));
   const cell=l=>{ const t=(l||[]).map(x=>String(x.text||'').trim()).filter(Boolean); return t.length?`${esc(t[0].length>22?t[0].slice(0,22)+'…':t[0])}${t.length>1?` <small class="dim">외 ${t.length-1}</small>`:''}`:'<span class="dim">–</span>'; };
-  h+=`<section class="panel"><h2>${y}년 구성원별 반기 목표 · 보완점 <small>상반기는 중간 평가, 하반기는 최종 평가에서 셀프 · 하향으로 매깁니다 · 대표 미팅은 중간 평가 후 기록</small></h2><div class="scroll"><table style="min-width:980px"><thead><tr><th>구성원</th><th>상반기 목표</th><th>상반기 보완점</th><th>하반기 목표</th><th>하반기 보완점</th><th>대표 미팅</th><th></th></tr></thead><tbody>${ps.map(p=>{ const pl=planOf(y,p.id), cm=pl?.ceoMeet;
+  h+=`<section class="panel"><h2>③ ${y}년 구성원별 반기 목표 · 보완점 <small>상반기는 중간 평가, 하반기는 최종 평가에서 셀프 · 하향으로 매깁니다 · 대표 미팅은 중간 평가 후 기록</small></h2><div class="scroll"><table style="min-width:980px"><thead><tr><th>구성원</th><th>상반기 목표</th><th>상반기 보완점</th><th>하반기 목표</th><th>하반기 보완점</th><th>대표 미팅</th><th></th></tr></thead><tbody>${ps.map(p=>{ const pl=planOf(y,p.id), cm=pl?.ceoMeet;
     return `<tr><td>${esc(p.name)} <small class="dim">${esc(orgName(p.orgId))} · ${esc(p.rank||'')}</small></td><td>${cell(pl?.goals)}</td><td>${cell(pl?.fixes)}</td><td>${cell(pl?.mGoals)}</td><td>${cell(pl?.mFixes)}</td><td>${cm&&(cm.date||cm.note)?`<span class="pill good">${esc(cm.date||'기록')}</span>`:'<span class="dim">–</span>'}</td><td class="r"><button class="btn sm" data-act="planEdit" data-id="${p.id}" data-y="${y}">${ro?'보기':'입력'}</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
-  out.half=h; return hd+(out[ui.gSub||'']??out[''])+procHTML();
+  return h;
 }
 /* 평가 진행 순서 (연초 → 중간 → 최종) */
-const PROC=[['연초',['팀장: 팀 목표액 · 수익률 기입 → 팀원별 기대 매출 · 수익률 분배 및 승인','전 조직원: 개별 목표 · 보완점 기입']],
+const PROC=[['연초',['팀장: 팀 목표액 · 수익률 기입 → 팀원별 기대 매출 · 수익률 분배 및 승인 (목표 ① ②)','전 조직원: 개별 목표 · 보완점 기입 (목표 ③)']],
   ['중간 평가',['기존 평가 항목(팀장 / 팀원 구분) + 본인 목표 · 보완점 평가','팀원: 셀프 · 동료 평가 · 하향 평가(팀장, 대표) / 팀장: 셀프 · 상향 평가(팀원) · 하향 평가(대표)','MARPLE WORKS 연동: 팀 목표 · 수익률 자동 계산 및 달성률 평가 (테스트 중에는 예시 프로젝트)','최종 평가까지의 개별 목표 · 보완점 기입','대표 개별 미팅 반영 (구성원 \'중간 결과 · 면담\')']],
   ['최종 평가',['기존 평가 항목(팀장 / 팀원 구분) + 본인 목표 · 보완점 평가','팀원: 셀프 · 동료 평가 · 하향 평가(팀장, 대표) / 팀장: 셀프 · 상향 평가(팀원) · 하향 평가(대표)','MARPLE WORKS 연동: 팀 목표 · 수익률 자동 계산 및 달성률 평가','대표: 최종 평가 자료(점수 산정 등) 개별 확인 · 중간 대비 상승 / 하락 비교 (구성원 \'최종 결과\')']]];
 function procHTML(open){ return `<details class="evid" style="margin-bottom:12px"${open?' open':''}><summary><b>평가 진행 순서</b> <small class="dim">연초 → 중간 평가 → 최종 평가</small></summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:8px">${PROC.map(([t,xs],i)=>`<div><h4 style="margin:0 0 6px">${t}</h4><ol start="${PROC.slice(0,i).reduce((a,x)=>a+x[1].length,1)}" style="margin:0;padding-left:22px">${xs.map(x=>`<li>${x}</li>`).join('')}</ol></div>`).join('')}</div></details>`; }
@@ -2548,9 +2599,14 @@ function vMeet(){
   if(!tg.length&&!S.meetings.some(mtSeeMeeting)) return h+empty('원온원 대상이 없습니다','조직에 조직장을 지정하면 그 조직의 구성원이 원온원 대상이 됩니다.','<a class="btn primary" href="#org">조직장 지정하기</a>');
   const had=tg.filter(p=>doneIn(p).length), miss=tg.filter(p=>!doneIn(p).length), tot=tg.reduce((a,p)=>a+doneIn(p).length,0);
   const up=S.meetings.filter(m=>mtSeeMeeting(m)&&m.status==='예정'&&m.date>=t).sort((a,b)=>a.date.localeCompare(b.date));
+  h+=`<div class="kpis"><div class="kpi"><span>원온원 진행률</span><b>${tg.length?Math.round(had.length/tg.length*100):0}<i>%</i></b><small>최근 2개월 · 대상 ${tg.length}명</small></div>
+    <div class="kpi"><span>미진행 구성원</span><b>${miss.length}<i>명</i></b><small>${miss.slice(0,3).map(p=>esc(p.name)).join(', ')||'없음'}${miss.length>3?' 외':''}</small></div>
+    <div class="kpi"><span>평균 원온원 횟수</span><b>${tg.length?(tot/tg.length).toFixed(1):'–'}<i>회</i></b><small>1인당 · 최근 2개월</small></div>
+    <div class="kpi"><span>예정된 미팅</span><b>${up.length}<i>건</i></b><small>${up[0]?'다음 '+esc(up[0].date):'잡힌 일정 없음'}</small></div></div>`;
   const orgs=S.orgs.map(o=>{ const ms=tg.filter(p=>p.orgId===o.id); return {o,n:ms.length,d:ms.filter(p=>doneIn(p).length).length}; }).filter(x=>x.n);
-  h+=`<section class="panel"><h2>구성원별 현황</h2><div class="scroll"><table style="min-width:520px"><thead><tr><th>구성원</th><th>이전 미팅</th><th>다음 미팅</th><th class="r">횟수</th><th></th></tr></thead><tbody>${tg.map(p=>{ const mine=S.meetings.filter(m=>m.memberId===p.id), last=mine.filter(m=>m.status==='완료'&&m.date<=t).sort((a,b)=>b.date.localeCompare(a.date))[0], next=mine.filter(m=>m.status==='예정'&&m.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
-      return `<tr><td>${who(p,'조직장 '+esc(leadOf(p).name))}</td><td class="n">${last?esc(last.date):'<span class="pill warn">없음</span>'}</td><td class="n">${next?esc(next.date):'<span class="dim">–</span>'}</td><td class="r n">${doneIn(p).length}회</td><td class="r"><button class="btn sm" data-act="meetNew" data-id="${p.id}">기록</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
+  h+=`<div class="cols"><section class="panel"><h2>조직별 진행률 <small>최근 2개월</small></h2>${orgs.map(x=>`<div class="orow"><div><b>${esc(x.o.name)}</b><br><small class="dim">조직장 ${esc(by(S.people,x.o.lead)?.name||'미정')}</small></div><div>${pbar(x.d,x.n)}</div></div>`).join('')||'<p class="dim">조직장이 지정된 조직이 없습니다.</p>'}</section>
+    <section class="panel"><h2>구성원별 현황</h2><div class="scroll"><table style="min-width:520px"><thead><tr><th>구성원</th><th>이전 미팅</th><th>다음 미팅</th><th class="r">횟수</th><th></th></tr></thead><tbody>${tg.map(p=>{ const mine=S.meetings.filter(m=>m.memberId===p.id), last=mine.filter(m=>m.status==='완료'&&m.date<=t).sort((a,b)=>b.date.localeCompare(a.date))[0], next=mine.filter(m=>m.status==='예정'&&m.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
+      return `<tr><td>${who(p,'조직장 '+esc(leadOf(p).name))}</td><td class="n">${last?esc(last.date):'<span class="pill warn">없음</span>'}</td><td class="n">${next?esc(next.date):'<span class="dim">–</span>'}</td><td class="r n">${doneIn(p).length}회</td><td class="r"><button class="btn sm" data-act="meetNew" data-id="${p.id}">기록</button></td></tr>`; }).join('')}</tbody></table></div></section></div>`;
   h+=improvPanel(tg);
   const hist=[...S.meetings].filter(mtSeeMeeting).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   h+=`<section class="panel"><h2>미팅 기록 <small>${hist.length}건</small></h2>${hist.length?`<div class="scroll"><table style="min-width:640px"><thead><tr><th>날짜</th><th>구성원</th><th>조직장</th><th>상태</th><th>메모</th><th></th></tr></thead><tbody>${hist.slice(0,60).map(m=>`<tr><td class="n">${esc(m.date||'')}</td><td>${esc(by(S.people,m.memberId)?.name||'?')}${exTag(m)}</td><td>${esc(by(S.people,m.leadId)?.name||'')}</td><td><span class="pill${m.status==='완료'?' good':' acc'}">${esc(m.status||'완료')}</span></td><td>${esc(m.note||'')}</td><td class="r"><button class="btn sm" data-act="meetEdit" data-id="${m.id}">수정</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="dim">기록된 미팅이 없습니다.</p>'}</section>`;
@@ -2610,6 +2666,7 @@ function vPraise(){
   if(!S.praises.length) return h+empty('아직 보낸 인정이 없습니다','누가 어떤 일을 어떻게 도왔는지 한두 문장으로 남겨 보세요.','<button class="btn primary" data-act="praiseNew">첫 인정 보내기</button>');
   const inQ=S.praises.filter(x=>(x.date||'')>=qs), top=k=>{ const c={}; inQ.forEach(x=>{ if(x[k]) c[x[k]]=(c[x[k]]||0)+1; }); const e=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e?[pn(e[0]),e[1]]:null; };
   const tr=top('toId'), ts=top('fromId');
+  h+=`<div class="kpis"><div class="kpi"><span>이번 분기 인정</span><b>${inQ.length}<i>건</i></b><small>${esc(qs)} 이후 · 전체 ${S.praises.length}건</small></div><div class="kpi"><span>가장 많이 받은 사람</span><b style="font-family:var(--font);font-size:20px">${tr?tr[0]:'–'}</b><small>${tr?tr[1]+'건':'이번 분기 기록 없음'}</small></div><div class="kpi"><span>가장 많이 보낸 사람</span><b style="font-family:var(--font);font-size:20px">${ts?ts[0]:'–'}</b><small>${ts?ts[1]+'건':'이번 분기 기록 없음'}</small></div></div>`;
   return h+[...S.praises].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(x=>{ const p=by(S.people,x.toId);
     return `<section class="panel"><div class="va" style="justify-content:space-between"><div class="va"><span class="av" aria-hidden="true">${esc(String(p?.name||'?').slice(-2))}</span><span><b>${pn(x.toId)}</b>${exTag(x)}<small class="dim" style="display:block">${pn(x.fromId)} 보냄 · ${esc(x.date||'')}</small></span>${x.tag?`<span class="pill acc">${esc(x.tag)}</span>`:''}</div><button class="btn sm" data-act="praiseEdit" data-id="${x.id}">수정</button></div><p style="margin-top:10px;white-space:pre-wrap;max-width:70ch">${esc(x.msg||'')}</p></section>`; }).join('');
 }
@@ -2648,6 +2705,38 @@ function wkStat(p,wk){
     else if(!wkend&&!off&&iso<=t&&(!p.joined||p.joined<=iso)) miss++; }
   return {tot,rec,late,rest,we,miss,lv,in:mean(ins),out:mean(outs)};
 }
+function vWork(){
+  const cur=monOf(today()), wk=ui.wkWeek||cur, act=activePeople();
+  const nav=`<span class="calnav"><button class="btn sm" data-act="wkMove" data-d="-1"${wk<=wkCut()?' disabled':''} aria-label="이전 주">←</button><b style="min-width:124px">${md(wk)} – ${md(addDays(wk,6))}</b><button class="btn sm" data-act="wkMove" data-d="1" aria-label="다음 주">→</button><button class="btn sm" data-act="wkMove" data-d="0">이번 주</button></span>`;
+  let h=head('근무','출퇴근 기록을 주 단위로 남기고, 근태 대시보드에서 전체 현황을 확인합니다.',nav)+statusStrip();
+  if(!act.length) return h+empty('구성원이 없습니다','구성원 메뉴에서 구성원을 등록하면 근무를 기록할 수 있습니다.','<a class="btn primary" href="#org">구성원 등록하기</a>');
+  h+=ptabs('wkTab',[['','근무 기록'],['dash','근태 대시보드']],ui.wkTab);
+  return h+(ui.wkTab==='dash'?workDash(wk,act):workLog(wk,act));
+}
+function workLog(wk,act){
+  const p=by(act,ui.wkPerson)||act[0], t=today(), st=wkStat(p,wk), days=wlDoc(p.id,wk)?.days||{};
+  const T0=360,T1=1440, pos=m=>(Math.max(T0,Math.min(T1,m))-T0)/(T1-T0)*100;
+  let h=`<div class="va" style="justify-content:space-between"><label class="inl">구성원<select id="wkSel" data-chg="wkPerson">${act.map(x=>`<option value="${x.id}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn" data-act="wlFill" data-p="${p.id}" data-wr>평일 기본 근무 채우기</button></div>`;
+  h+=`<div class="kpis"><div class="kpi"><span>주간 근무 시간</span><b style="font-size:24px">${dur(st.tot)}</b><small>소정 40시간${st.tot>STD.week?' · 연장 '+dur(st.tot-STD.week):''}</small></div>
+    <div class="kpi"><span>기록한 날</span><b>${st.rec}<i>일</i></b><small>${st.miss?'평일 누락 '+st.miss+'일':'누락 없음'}${st.lv?' · 휴가 '+st.lv+'일':''}</small></div>
+    <div class="kpi"><span>평균 출근</span><b>${hhmm(st.in)}</b><small>기준 ${STD.in}${st.late?' · 지각 '+st.late+'일':''}</small></div>
+    <div class="kpi"><span>주 52시간까지</span><b style="font-size:24px">${st.tot>STD.cap?'초과':dur(STD.cap-st.tot)}</b><small>${st.tot>STD.cap?dur(st.tot-STD.cap)+' 넘었습니다':'연장 근로 포함 한도'}</small></div></div>`;
+  let rows='';
+  for(let i=0;i<7;i++){ const iso=addDays(wk,i), x=days[iso], w=dow(iso), n=netMin(x), off=offOn(p.id,iso);
+    rows+=`<div class="wlr${iso===t?' td':''}${w===0||w===6?' we':''}"><div class="wld"><span class="n">${md(iso)}</span> ${DOWK[w]}</div><div class="wlt">${n>0?`<i class="wlb" style="left:${pos(tmin(x.s)).toFixed(2)}%;width:${(pos(tmin(x.e))-pos(tmin(x.s))).toFixed(2)}%" data-tip="${esc(x.s)} – ${esc(x.e)} · 휴게 ${+x.r||0}분"></i>`:''}${off&&w!==0&&w!==6?`<span class="lv wll">${esc(off.type)}</span>`:''}</div><div class="wlh">${n>0?`<b class="n">${dur(n)}</b><small class="n">${esc(x.s)}–${esc(x.e)}</small>`:'<span class="dim">기록 없음</span>'}</div><div><button class="btn sm" data-act="wlEdit" data-p="${p.id}" data-d="${iso}">${n>0?'수정':'기록'}</button></div></div>`; }
+  h+=`<section class="panel"><h2>${esc(p.name)} 주간 근무${exTag(wlDoc(p.id,wk))} <small>06시 – 24시</small></h2><div class="scroll"><div class="wl"><div class="wlr ax"><div></div><div class="wla">${[6,9,12,15,18,21,24].map((x,i)=>`<span style="left:${(i/6*100).toFixed(2)}%">${x}</span>`).join('')}</div><div></div><div></div></div>${rows}</div></div><p class="fine" style="margin-top:10px">근무 시간은 퇴근에서 출근과 휴게를 뺀 시간입니다. 4시간 근무에는 30분, 8시간 근무에는 1시간 이상 휴게가 필요합니다.</p></section>`;
+  return h;
+}
+function workDash(wk,act){
+  const rows=act.map(p=>({p,s:wkStat(p,wk)})), avg=k=>mean(rows.map(r=>r.s[k]).filter(x=>x!=null));
+  const tot=sumBy(rows,r=>r.s.tot), rec=sumBy(rows,r=>r.s.rec), names=f=>rows.filter(f).map(r=>esc(r.p.name));
+  let h=`<div class="kpis"><div class="kpi"><span>평균 출근</span><b>${hhmm(avg('in'))}</b><small>기준 ${STD.in}</small></div><div class="kpi"><span>평균 퇴근</span><b>${hhmm(avg('out'))}</b><small>기록이 있는 구성원 평균</small></div><div class="kpi"><span>일 평균 근무</span><b style="font-size:24px">${rec?dur(tot/rec):'–'}</b><small>기록 ${rec}일 기준</small></div></div>`;
+  const chk=[['근무 기록 누락','오늘까지 평일인데 근무도 휴가도 없는 구성원',r=>r.s.miss>0,'warn'],['주 40시간 초과','소정 근무 시간을 넘긴 구성원',r=>r.s.tot>STD.week&&r.s.tot<=STD.cap,'warn'],['주 52시간 초과','연장 근로를 포함한 법정 한도를 넘긴 구성원',r=>r.s.tot>STD.cap,'bad'],['휴게 시간 부족','법정 휴게 기준에 못 미친 날이 있는 구성원',r=>r.s.rest>0,'warn'],['지각',STD.in+' 이후에 근무를 시작한 구성원',r=>r.s.late>0,'warn'],['휴일 근무','토요일이나 일요일에 근무한 구성원',r=>r.s.we>0,'acc'],['휴가 사용','승인된 휴가가 있는 구성원',r=>r.s.lv>0,'acc']];
+  h+=`<section class="panel"><h2>근태 현황 <small>${md(wk)} – ${md(addDays(wk,6))}</small></h2><ul class="todo">${chk.map(([l,d,f,c])=>{ const ns=names(f); return `<li><div class="t"><b>${l}</b><small>${ns.length?ns.join(', '):d}</small></div><span class="pill${ns.length?' '+c:''}">${ns.length}명</span></li>`; }).join('')}</ul></section>`;
+  h+=`<section class="panel"><h2>구성원별 근무 시간 <small>막대 끝은 52시간, 세로선은 40시간</small></h2><div class="scroll"><table style="min-width:640px"><thead><tr><th>구성원</th><th>주간 근무 시간</th><th class="r">기록일</th><th>평균 출근</th><th>평균 퇴근</th><th>확인할 점</th></tr></thead><tbody>${rows.map(({p,s})=>{ const f=[]; if(s.tot>STD.cap) f.push('<span class="pill bad">52시간 초과</span>'); else if(s.tot>STD.week) f.push('<span class="pill warn">연장 '+dur(s.tot-STD.week)+'</span>'); if(s.miss) f.push('<span class="pill warn">누락 '+s.miss+'일</span>'); if(s.late) f.push('<span class="pill">지각 '+s.late+'일</span>'); if(s.rest) f.push('<span class="pill">휴게 부족</span>'); if(s.we) f.push('<span class="pill acc">휴일 근무 '+s.we+'일</span>');
+    return `<tr><td>${who(p,posOf(p))}</td><td><span class="sbar"><span class="bar t40"><i class="${s.tot>STD.cap?'bd':s.tot>STD.week?'wn':''}" style="width:${Math.min(100,s.tot/STD.cap*100).toFixed(1)}%"></i></span><b style="width:74px">${dur(s.tot)}</b></span></td><td class="r n">${s.rec}일</td><td class="n">${hhmm(s.in)}</td><td class="n">${hhmm(s.out)}</td><td>${f.join(' ')||'<span class="dim">–</span>'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+  return h;
+}
 async function saveDays(pid,wk,days){ const doc=wlDoc(pid,wk); const ok=await save('worklogs',pid+'_'+wk,{...strip(doc||{}),personId:pid,week:wk,days}); if(!ok) throw 0; }
 function dayForm(pid,iso){
   const wk=monOf(iso), days=wlDoc(pid,wk)?.days||{}, cur=days[iso];
@@ -2678,9 +2767,10 @@ function vShift(){
       return `<td class="sct${we?' we':''}${iso===t?' td':''}">${lv?`<span class="sc lvc" title="${esc(lv.type)}">${lv.type.includes('반차')?'반':esc(lv.type.slice(0,1))}</span>`:`<button class="sc${s?' '+s[2]:''}" data-act="shCycle" data-p="${p.id}" data-k="${k}" aria-label="${esc(p.name)} ${+k}일 ${v||'근무'}">${s?s[1]:''}</button>`}</td>`; }).join('');
     return {p,cells,fd,wf,hm}; });
   const subs=S.leaves.filter(l=>l.type==='대체 휴무'&&l.status==='승인'&&String(l.start).slice(0,7)===ym);
-  h+=`<section class="panel"><h2>${ym.replace('-','년 ')}월 근무표 <small>${act.length}명 · 현장 ${sumBy(rows,r=>r.fd)}일, 주말 현장 ${sumBy(rows,r=>r.wf)}일, 대체 휴무 ${dnum(sumBy(subs,l=>l.days))}일, 재택 ${sumBy(rows,r=>r.hm)}일</small></h2><div class="scroll"><table class="sh" style="min-width:${190+dim*28}px"><thead><tr><th>이름</th>${dd.map(k=>`<th class="${isWe(k)?'we':''}">${+k}<small>${DOWK[dow(ym+'-'+k)]}</small></th>`).join('')}<th class="r">현장</th><th class="r">주말</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.p.name)}</b>${exTag(shDoc(r.p.id,ym))}<small class="dim" style="display:block">${esc(orgName(r.p.orgId))}</small></td>${r.cells}<td class="r n">${r.fd}</td><td class="r n">${r.wf||'<span class="dim">0</span>'}</td></tr>`).join('')}</tbody></table></div>
+  h+=`<div class="kpis"><div class="kpi"><span>현장 근무</span><b>${sumBy(rows,r=>r.fd)}<i>일</i></b><small>구성원 합계</small></div><div class="kpi"><span>주말 현장</span><b>${sumBy(rows,r=>r.wf)}<i>일</i></b><small>대체 휴무를 줄 대상입니다</small></div><div class="kpi"><span>대체 휴무 사용</span><b>${dnum(sumBy(subs,l=>l.days))}<i>일</i></b><small>이번 달 승인된 휴가 기준</small></div><div class="kpi"><span>재택</span><b>${sumBy(rows,r=>r.hm)}<i>일</i></b><small>구성원 합계</small></div></div>`;
+  h+=`<section class="panel"><h2>${ym.replace('-','년 ')}월 근무표 <small>${act.length}명</small></h2><div class="scroll"><table class="sh" style="min-width:${190+dim*28}px"><thead><tr><th>이름</th>${dd.map(k=>`<th class="${isWe(k)?'we':''}">${+k}<small>${DOWK[dow(ym+'-'+k)]}</small></th>`).join('')}<th class="r">현장</th><th class="r">주말</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.p.name)}</b>${exTag(shDoc(r.p.id,ym))}<small class="dim" style="display:block">${esc(orgName(r.p.orgId))}</small></td>${r.cells}<td class="r n">${r.fd}</td><td class="r n">${r.wf||'<span class="dim">0</span>'}</td></tr>`).join('')}</tbody></table></div>
   <div class="legend" style="margin-top:12px"><span><span class="sc fd">현</span> 행사 현장</span><span><span class="sc ot">외</span> 외근</span><span><span class="sc hm">재</span> 재택</span><span><span class="sc of">휴</span> 휴무</span><span><span class="sc lvc">연</span> 승인된 휴가</span></div>
-  <p class="fine" style="margin-top:8px">칸을 누르면 근무, 현장, 외근, 재택, 휴무 순서로 바뀝니다. 빈칸은 평일 기본 근무, 색이 옅은 열은 주말입니다. 주말 현장 근무 뒤의 쉬는 날은 연차 화면에서 대체 휴무로 등록하면 연차에서 빠지지 않습니다.</p></section>`;
+  <p class="fine" style="margin-top:8px">빈칸은 평일 기본 근무, 색이 옅은 열은 주말입니다. 주말 현장 근무 뒤의 쉬는 날은 휴가 메뉴에서 대체 휴무로 등록하면 연차에서 빠지지 않습니다.</p></section>`;
   return h;
 }
 
@@ -2723,7 +2813,7 @@ function vContract(){
   const need=activePeople().filter(p=>!done.some(c=>c.personId===p.id&&c.type==='근로계약서'));
   if(!S.contracts.length) return h+empty('등록된 계약이 없습니다','구성원별 근로계약서부터 등록하세요. 체결하지 않은 사람이 자동으로 표시됩니다.','<button class="btn primary" data-act="ctNew">계약 추가</button>');
   const exp=done.filter(c=>c.end&&c.end>=t&&c.end<=soon);
-  if(need.length||exp.length) h+=`<div class="strip"><span>${[need.length?`근로계약서 미체결 ${need.length}명 (${sxNames(need,p=>esc(p.name))})`:'',exp.length?`60일 안에 만료 ${exp.length}건 (${sxNames(exp,ctWho)})`:''].filter(Boolean).join(', ')}</span></div>`;
+  h+=`<div class="kpis"><div class="kpi"><span>체결 완료</span><b>${done.length}<i>건</i></b><small>전체 ${S.contracts.length}건</small></div><div class="kpi"><span>서명 대기</span><b>${S.contracts.filter(c=>c.status==='서명 요청').length}<i>건</i></b><small>작성 중 ${S.contracts.filter(c=>c.status==='작성 중').length}건</small></div><div class="kpi"><span>60일 안에 만료</span><b>${exp.length}<i>건</i></b><small>${exp.slice(0,3).map(ctWho).join(', ')||'없음'}</small></div><div class="kpi"><span>근로계약서 미체결</span><b>${need.length}<i>명</i></b><small>${need.slice(0,4).map(p=>esc(p.name)).join(', ')||'모두 체결했습니다'}${need.length>4?' 외':''}</small></div></div>`;
   const list=[...S.contracts].sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));
   h+=`<section class="panel"><div class="scroll"><table style="min-width:820px"><thead><tr><th>대상자</th><th>계약 종류</th><th>계약 기간</th><th>상태</th><th>메모</th><th>보관 위치</th><th></th></tr></thead><tbody>${list.map(c=>{ const over=c.status==='체결 완료'&&c.end&&c.end<t;
     return `<tr><td><b>${ctWho(c)}</b>${exTag(c)}${c.personId?'':'<small class="dim" style="display:block">외부</small>'}</td><td>${esc(c.type||'')}</td><td class="n">${esc(c.start||'')}${c.end?' ~ '+esc(c.end):c.start?' ~ 기한 없음':''}${!over&&c.status==='체결 완료'&&c.end&&c.end<=soon?' <span class="pill warn">만료 임박</span>':''}</td><td><span class="pill${over?'':CST[c.status]||''}">${over?'만료':esc(c.status||'작성 중')}</span></td><td>${esc(c.note||'')}</td><td>${linkCell(c.link)}</td><td class="r"><button class="btn sm" data-act="ctEdit" data-id="${c.id}">수정</button></td></tr>`; }).join('')}</tbody></table></div><p class="fine" style="margin-top:10px">전자서명 기능은 없습니다. 서명은 기존 방식으로 받고, 여기에는 진행 상태와 보관 위치만 남깁니다.</p></section>`;
@@ -2739,6 +2829,18 @@ function ctForm(c,pre){ formModal({title:c?'계약 수정':'계약 추가',value
 
 /* ───────── 화면: 문서·증명서 ───────── */
 const BASIC=['사업자등록증','취업규칙'], DCAT=['기본 문서','규정','양식','기타'], CERT=['재직증명서','경력증명서','원천징수영수증','기타'];
+function vDocs(){
+  const docs=S.docs.filter(d=>d.kind!=='cert'), certs=S.docs.filter(d=>d.kind==='cert');
+  let h=head('문서·증명서','회사 문서의 보관 위치를 모아 두고, 증명서 발급 요청과 내역을 관리합니다.',ui.dcTab==='cert'?'<button class="btn primary" data-act="certNew">발급 요청 추가</button>':'<button class="btn primary" data-act="docNew">문서 추가</button>')+statusStrip();
+  h+=ptabs('dcTab',[['','회사 문서 '+docs.length],['cert','증명서 발급 '+certs.length]],ui.dcTab);
+  if(ui.dcTab==='cert'){
+    if(!certs.length) return h+empty('발급 요청이 없습니다','재직증명서나 경력증명서 요청을 기록하면 문구를 바로 만들어 복사할 수 있습니다.','<button class="btn primary" data-act="certNew">발급 요청 추가</button>');
+    return h+`<section class="panel"><div class="scroll"><table style="min-width:760px"><thead><tr><th>요청일</th><th>대상자</th><th>증명서</th><th>용도</th><th>제출처</th><th>상태</th><th></th></tr></thead><tbody>${[...certs].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(c=>`<tr><td class="n">${esc(c.date||'')}</td><td>${pn(c.personId)}${exTag(c)}</td><td>${esc(c.type||'')}</td><td>${esc(c.purpose||'')}</td><td>${esc(c.to||'')}</td><td><span class="pill${c.status==='발급 완료'?' good':' warn'}">${esc(c.status||'요청')}</span></td><td class="r"><div class="va" style="justify-content:flex-end;flex-wrap:nowrap">${c.type==='재직증명서'||c.type==='경력증명서'?`<button class="btn sm" data-act="certView" data-id="${c.id}">문구 보기</button>`:''}<button class="btn sm" data-act="certEdit" data-id="${c.id}">수정</button></div></td></tr>`).join('')}</tbody></table></div><p class="fine" style="margin-top:10px">생년월일과 주민등록번호는 이 사이트에 저장하지 않습니다. 필요한 서류에는 출력본에 직접 적어 주세요.</p></section>`;
+  }
+  h+=`<section class="panel"><h2>기본 문서 <small>${BASIC.length}종</small></h2><ul class="todo">${BASIC.map(n=>{ const d=docs.find(x=>String(x.title||'').includes(n)); return `<li><div class="t"><b>${n}</b><small>${d?'수정일 '+esc(d.updated||'미입력'):n==='취업규칙'?'구성원이 쉽게 찾아볼 수 있게 등록해 두세요':'우리 회사 사업자등록증의 보관 위치를 등록하세요'}</small></div><div class="va">${d?`<span class="pill good">등록됨</span>${linkCell(d.link)}`:`<span class="pill warn">미등록</span><button class="btn sm" data-act="docNew" data-t="${n}">등록</button>`}</div></li>`; }).join('')}</ul></section>`;
+  h+=`<section class="panel"><h2>문서 <small>${docs.length}건</small></h2>${docs.length?`<div class="scroll"><table style="min-width:640px"><thead><tr><th>문서</th><th>분류</th><th>수정일</th><th>메모</th><th>보관 위치</th><th></th></tr></thead><tbody>${[...docs].sort((a,b)=>DCAT.indexOf(a.cat)-DCAT.indexOf(b.cat)||String(a.title||'').localeCompare(String(b.title||''))).map(d=>`<tr><td><b>${esc(d.title)}</b>${exTag(d)}</td><td><span class="pill">${esc(d.cat||'기타')}</span></td><td class="n">${esc(d.updated||'')}</td><td>${esc(d.note||'')}</td><td>${linkCell(d.link)}</td><td class="r"><button class="btn sm" data-act="docEdit" data-id="${d.id}">수정</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="dim">등록된 문서가 없습니다. 문서를 추가하면 구성원이 필요한 문서를 쉽게 찾을 수 있습니다.</p>'}</section>`;
+  return h;
+}
 function docForm(d,preset){ formModal({title:d?'문서 수정':'문서 추가',values:d||{title:preset||'',cat:preset?'기본 문서':'규정',updated:today()},fields:[
   {k:'title',label:'문서 이름',required:1},{k:'cat',label:'분류',type:'select',options:DCAT.map(x=>[x,x]),half:1},{k:'updated',label:'수정일',type:'date',half:1},
   {k:'link',label:'보관 위치 링크',hint:'https://로 시작하는 드라이브 링크. 파일 자체는 올리지 않습니다'},{k:'note',label:'메모'}],
@@ -2812,7 +2914,7 @@ function vExpense(){
   }
   if(!S.expenses.length) return h+empty('작성한 지출결의서가 없습니다','지급처, 금액, 지급 예정일을 적어 결재에 올리세요. 지급 예정일은 다가오는 금요일로 채워집니다.','<button class="btn primary" data-act="exNew">지출결의서 작성</button>');
   const due=S.expenses.filter(e=>e.payDate===fri&&(e.status==='승인'||e.status==='결재 중')), paid=S.expenses.filter(e=>e.status==='지급 완료'&&String(e.payDate||'').slice(0,7)===ym), noev=S.expenses.filter(e=>e.status!=='반려'&&(!e.evidence||e.evidence==='증빙 없음'));
-  h+=`<p class="sx-sum">${md(fri)} 금요일 지급 예정 <b>${won(sumBy(due,e=>e.amount))}</b> 이번 달 지급 완료 <b>${won(sumBy(paid,e=>e.amount))}</b> 증빙 없음 <b>${noev.length}건</b></p>`;
+  h+=`<div class="kpis"><div class="kpi"><span>${md(fri)} 금요일 지급 예정</span><b>${due.length}<i>건</i></b><small>${won(sumBy(due,e=>e.amount))}${due.some(e=>e.status==='결재 중')?' · 결재가 남은 건 있음':''}</small></div><div class="kpi"><span>결재 대기</span><b>${S.expenses.filter(e=>e.status==='결재 중').length}<i>건</i></b><small>작성 중 ${S.expenses.filter(e=>(e.status||'작성')==='작성').length}건</small></div><div class="kpi"><span>이번 달 지급 완료</span><b style="font-size:22px">${won(sumBy(paid,e=>e.amount))}</b><small>${paid.length}건</small></div><div class="kpi"><span>증빙 없는 결의서</span><b>${noev.length}<i>건</i></b><small>${noev.slice(0,2).map(e=>esc(e.title)).join(', ')||'모두 증빙이 있습니다'}</small></div></div>`;
   const list=[...S.expenses].sort((a,b)=>String(b.payDate||'').localeCompare(String(a.payDate||'')));
   h+=`<section class="panel"><div class="scroll"><table style="min-width:920px"><thead><tr><th>지출결의서</th><th>작성자</th><th>지급처</th><th class="r">금액</th><th>지급 예정일</th><th>증빙</th><th>상태</th><th></th></tr></thead><tbody>${list.map(e=>{ const s=e.status||'작성', nx=EXN[s];
     return `<tr><td><b>${esc(e.title)}</b>${exTag(e)}${e.project?`<small class="dim" style="display:block">${esc(e.project)}</small>`:''}</td><td>${pn(e.personId)}</td><td>${esc(e.payee||'')}</td><td class="r n">${won(e.amount)}</td><td class="n">${esc(e.payDate||'')}${e.payDate&&dow(e.payDate)!==5?' <span class="pill warn">금요일 아님</span>':''}</td><td>${e.evidence&&e.evidence!=='증빙 없음'?esc(e.evidence):'<span class="pill warn">없음</span>'}</td><td>${exPill(s)}</td><td class="r"><div class="va" style="justify-content:flex-end;flex-wrap:nowrap">${nx?`<button class="btn sm primary" data-act="exNext" data-id="${e.id}" data-v="${nx[0]}" data-wr>${nx[1]}</button>`:''}<button class="btn sm" data-act="exEdit" data-id="${e.id}">수정</button></div></td></tr>`; }).join('')}</tbody></table></div></section>`;
@@ -3810,12 +3912,12 @@ async function wkLink(id){ const r=rawOf('people',id), wid=$('#wl_'+CSS.escape(i
 const MENU=[
   ['','home','홈','home',[['home','홈','ate'],['todo','할 일','ate','home'],['praise','인정','ate','home'],['notice','공지','ate','home']]],
   ['','att','근태·결재','ok',[['apr','결재할 것','at'],['cal','휴가·근무표','ate','','','달력'],['shift','근무표','at','cal',1],['work','근무 기록','ate','cal',1],['leave','연차','ate','cal',1],['mine','내 신청','ate'],
-    ['flow','문서','at','apr'],['expense','비용 · 영수증','at','apr'],['flow','문서','e','mine'],['expense','비용 · 영수증','e','mine'],['cert','증명서','a','apr']]],
+    ['flow','문서','at','apr'],['expense','비용 · 영수증','at','apr'],['flow','문서','e','mine'],['expense','비용 · 영수증','e','mine']]],
   ['','perf','목표·역량','goal',[['perf','팀원별','ate'],['goal','팀 목표','at'],['proj','프로젝트 실적','ate'],['comp','역량 항목','at'],['meet','원온원','at','perf']]],
   ['','eval','평가','bars',[['eval','평가','ate']]],
   ['','myob','온보딩','lib',[['onboard','온보딩','n']]],            /* 신규 입사자 · 버디 (관리 권한 없는 사람) */
   ['','org','구성원','me',[['org','구성원','at'],['hire','채용·온보딩','a','','','채용'],['onboard','온보딩','a','hire',1],['onboard','온보딩','t'],['insight','숫자로 보기','a'],['contract','계약','a','org']]],
-  ['foot','docs','회사 문서','doc',[['docs','회사 문서','ate'],['policy','규정','ate','docs']]],
+  ['foot','docs','회사 문서','doc',[['docs','문서 · 증명서','ate'],['policy','규정','ate']]],
 ];
 function hrRole(){ if(CFG.test||wkAdmin()) return 'a'; return ME&&['deptHead','teamLead'].includes(ME.approvalRole)?'t':'e'; }
 const hrMe = ()=>obMe();
@@ -4389,7 +4491,7 @@ function evxNums(c,r){
 }
 /* ───────── 화면 단순화 (2026-12-28, 시안 1 메뉴 + 시안 2 홈) ─────────
    왼쪽 메뉴 5개: 홈 · 근태·결재 · 목표·역량 · 평가 · 구성원. 아래에 회사 문서 · 설정.
-   평가(#eval)는 머리글과 화면을 그대로 둡니다. 나머지는 제목 → 탭 한 줄 → 목록 순서로 통일합니다.
+   평가(#eval)는 머리글과 화면을 그대로 둡니다. 나머지는 제목 → 탭 한 줄 → 내용 순서로 통일하고, 표 · 카드 · 숫자는 그대로 둡니다.
    저장 방식과 권한은 바꾸지 않았고, 기존 양식(data-act)을 그대로 엽니다. */
 const sxKids = v=>{ const g=menuOf(v); return g?menuTabs(g):[]; };
 const sxTab = v=>sxKids(v).find(t=>t[0]===v);
@@ -4401,20 +4503,19 @@ function sxSegs(){
   if(sub.length>1) return `<nav class="sx-seg" aria-label="보기">${sub.map(t=>`<a href="#${t[0]}"${t[0]===v?' aria-current="page"':''}>${t[5]||t[1]}</a>`).join('')}</nav>`;
   const st=(k,items,cur)=>`<div class="sx-seg" role="group" aria-label="보기">${items.map(([x,l])=>`<button data-act="tab" data-k="${k}" data-v="${x}" aria-pressed="${cur===x}">${l}</button>`).join('')}</div>`;
   if(v==='comp') return st('cpTab',[['','역량'],['metric','성과 지표'],['used','평가에 쓰는 항목']],ui.cpTab||'');
-  if(v==='goal') return st('gSub',[['','팀 목표'],['alloc','팀원별 분배'],['half','개인 목표 · 보완점']],ui.gSub||'');
-  if(v==='org') return st('orgTab',[['list','목록'],['chart','조직도'],['appoint','인사 발령']],ui.orgTab)+(['chart','appoint'].includes(ui.orgTab)?'':sxStatus());
+  if(v==='org') return st('orgTab',[['list','구성원 관리'],['chart','조직도'],['appoint','인사 발령']],ui.orgTab);
   return '';
 }
-function sxHead(t,act){
+function sxHead(t,sub,act){
+  const p=sub?`<p class="sx-sub">${sub}</p>`:'';
   const v=ui.view, g=menuOf(v), tb=sxTab(v), back=tb&&tb[3]&&!tb[4];
-  if(back) return `<div class="vh"><div class="sx-t"><a class="sx-back" href="#${tb[3]}" aria-label="뒤로">←</a><h1>${t}</h1></div><div class="va">${act}</div></div>`;
+  if(back) return `<div class="vh"><div class="sx-t"><a class="sx-back" href="#${tb[3]}" aria-label="뒤로">←</a><h1>${t}</h1></div><div class="va">${act}</div></div>${p}`;
   const tabs=g?menuTabs(g).filter(x=>!x[3]):[], cur=tb?.[4]?tb[3]:v, bar=/calnav|<label/.test(act), segs=sxSegs(), n=g?.[1]==='att'?aprItems().length:0;
-  let h=`<div class="vh"><h1>${tabs.length>1?g[2]:t}</h1><div class="va">${bar?'':act}${g?.[1]==='att'?sxBtn:''}</div></div>`;
+  let h=`<div class="vh${tabs.length>1?' tb':''}"><h1>${tabs.length>1?g[2]:t}</h1><div class="va">${v==='docs'&&hrMe()?'<button class="btn" data-act="certReq">증명서 발급 요청</button>':''}${bar?'':act}${g?.[1]==='att'?sxBtn:''}</div></div>`;
   if(tabs.length>1) h+=`<nav class="sx-tabs" aria-label="${esc(g[2])}">${tabs.map(x=>`<a href="#${x[0]}"${x[0]===cur?' aria-current="page"':''}>${x[0]==='perf'&&hrRole()==='e'?'내 목표':x[1]}${x[0]==='apr'&&n?` ${n}`:''}</a>`).join('')}</nav>`;
   if(segs||bar) h+=`<div class="sx-bar">${segs}<span class="sp"></span>${bar?act:''}</div>`;
-  return h;
+  return h+p;
 }
-const sxGrp = (t,x='')=>`<div class="sx-g"><span>${t}</span>${x}</div>`;
 const sxDay = d=>d?`${+d.slice(5,7)}월 ${+d.slice(8,10)}일`:'';
 const sxSpan = (a,b)=>sxDay(a)+(b&&b!==a?' ~ '+sxDay(b):'');
 const sxNone = t=>`<p class="sx-none">${t}</p>`;
@@ -4427,129 +4528,65 @@ function aprItems(){
   return out;
 }
 const sxOwner = (col,x)=>esc(x.ownerName||by(S.people,x[SELFC[col]?.own||'personId'])?.name||'–');
+/* 내 신청: 내가 올린 휴가 · 문서 · 비용 · 증명서 */
+/* 결재 표 한 줄에 들어갈 내용: [내용, 덧붙임, 기간 · 금액, 신청일] */
 function sxWhat(col,x){
-  if(col==='leaves') return [`${esc(x.type||'휴가')} ${dnum(+x.days||0)}일`,esc(x.reason||''),sxSpan(x.start,x.end)];
-  if(col==='approvals') return [`<button class="sx-l" data-act="flView" data-id="${x.id}">${esc(x.title||'')}</button>`,esc(x.form||''),x.amount?won(x.amount):''];
-  if(col==='expenses') return [esc(x.title||''),[esc(x.payee||''),x.payDate?'지급 '+sxDay(x.payDate):''].filter(Boolean).join(', '),won(x.amount)];
-  return [esc(x.type||'증명서'),x.no?'발급 번호 '+esc(x.no):'',esc([x.purpose,x.to].filter(Boolean).join(', '))];
-}
-const sxRow = (k,name,[t,sub,r],btn,chain='')=>`<div class="sx-row"><span class="sx-k">${k}</span>${name!=null?`<b class="sx-n">${name}</b>`:''}<span class="sx-m">${t}${sub?`<small>${sub}</small>`:''}${chain?`<small class="sx-c">${chain}</small>`:''}</span><span class="sx-r">${r}</span><span class="va">${btn}</span></div>`;
+  if(col==='leaves') return [`<b>${esc(x.type||'휴가')} ${dnum(+x.days||0)}일</b>`,esc(x.reason||''),sxSpan(x.start,x.end),x.created];
+  if(col==='approvals') return [`<button class="link" data-act="flView" data-id="${x.id}">${esc(x.title||'')}</button>`,esc(x.form||''),x.amount?won(x.amount):'',x.created];
+  if(col==='expenses') return [`<b>${esc(x.title||'')}</b>`,[esc(x.payee||''),x.payDate?'지급 '+sxDay(x.payDate):''].filter(Boolean).join(', '),won(x.amount),x.created];
+  return [`<b>${esc(x.type||'증명서')}</b>`,esc([x.purpose,x.to].filter(Boolean).join(', ')),x.no?'번호 '+esc(x.no):'',x.date]; }
+const SX_K={'휴가':'k1','문서':'k2','비용':'k3','증명서':'k4','지급':'k3','영수증':'k5'}, sxKind=k=>`<span class="sx-kd ${SX_K[k]}">${k}</span>`, sxDash='<span class="dim">–</span>';
+const sxTd = (k,name,[t,sub,r,d],mid,btn)=>`<tr><td>${sxKind(k)}</td>${name!=null?`<td><b>${name}</b></td>`:''}<td>${t}${sub?`<small class="dim" style="display:block">${sub}</small>`:''}</td><td class="r n">${r||sxDash}</td><td class="n">${esc(d||'')||sxDash}</td><td>${mid||sxDash}</td><td class="r"><div class="va">${btn}</div></td></tr>`;
+const sxTable = (title,sub,heads,rows,none)=>`<section class="panel"><h2>${title} <small>${sub}</small></h2>${rows.length?`<div class="scroll"><table style="min-width:900px"><thead><tr>${heads.map(h=>`<th${/^>/.test(h)?' class="r"':''}>${h.replace(/^>/,'')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:`<p class="dim">${none}</p>`}</section>`;
 function vApr(){
-  const L=aprItems(), a=hrRole()==='a', t=today();
-  let h=head('결재할 것')+statusStrip();
-  const btn=({col,x,can})=>{ const w=(act,v,l,p)=>`<button class="btn${p?' primary':''}" data-act="${act}" data-id="${x.id}"${v?` data-v="${v}"`:''} data-wr>${l}</button>`;
-    if(can) return `<button class="btn" data-act="aprNo" data-c="${col}" data-id="${x.id}">반려</button><button class="btn primary" data-act="aprOk" data-c="${col}" data-id="${x.id}">승인</button>`;
+  const L=aprItems(), a=hrRole()==='a', t=today(), fri=nextFri(t), n=k=>L.filter(i=>i.k===k).length, kp=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}<i>건</i></b><small>${s}</small></div>`;
+  let h=head('결재할 것','휴가, 문서, 비용, 증명서를 여기서 한 번에 처리합니다.')+statusStrip();
+  const btn=({col,x,can})=>{ const w=(act,v,l,p)=>`<button class="btn sm${p?' primary':''}" data-act="${act}" data-id="${x.id}"${v?` data-v="${v}"`:''} data-wr>${l}</button>`;
+    if(can) return `<button class="btn sm" data-act="aprNo" data-c="${col}" data-id="${x.id}">반려</button><button class="btn sm primary" data-act="aprOk" data-c="${col}" data-id="${x.id}">승인</button>`;
     if(col==='leaves') return w('leaveSet','반려','반려')+w('leaveSet','승인','승인',1);
     if(col==='approvals') return w('flStep','no','반려')+w('flStep','ok','승인',1);
     if(col==='expenses') return w('exNext','반려','반려')+w('exNext','승인','승인',1);
-    return `<button class="btn" data-act="certView" data-id="${x.id}">출력</button>`+w('certDone','','발급',1); };
-  h+=L.length?L.map(i=>sxRow(i.k,sxOwner(i.col,i.x),sxWhat(i.col,i.x),btn(i),i.x.apr?aprChain(i.x):i.col==='approvals'?flLine(i.x):'')).join(''):sxNone('지금 결재할 것이 없습니다.');
+    return `<button class="btn sm" data-act="certView" data-id="${x.id}">문구 보기 · 출력</button>`+w('certDone','','발급 완료',1); };
+  h+=`<div class="kpis">${kp('휴가',n('휴가'),'승인 대기')}${kp('문서',n('문서'),'결재 대기')}${kp('비용',n('비용'),'결재 대기')}${a?kp('증명서',n('증명서'),'발급 대기'):''}</div>`;
+  h+=sxTable('결재할 것',L.length+'건',['구분','신청자','내용','>기간 · 금액','신청일','결재선','>처리'],L.map(i=>sxTd(i.k,sxOwner(i.col,i.x),sxWhat(i.col,i.x),i.x.apr?aprChain(i.x):i.col==='approvals'?flLine(i.x):'',btn(i))),'지금 결재할 것이 없습니다.');
   if(a){ const pay=S.expenses.filter(e=>e.status==='승인').sort((x,y)=>String(x.payDate||'').localeCompare(String(y.payDate||''))), rc=S.receipts.filter(r=>r.status==='제출');
-    if(pay.length||rc.length) h+=sxGrp('지급 · 확인할 것',`<span>${pay.length?`${md(nextFri(t))} 금요일 지급 예정 ${won(sumBy(pay.filter(e=>e.payDate===nextFri(t)),e=>e.amount))}`:''}</span>`)
-      +pay.map(e=>sxRow('지급',sxOwner('expenses',e),sxWhat('expenses',e),`<button class="btn" data-act="exNext" data-id="${e.id}" data-v="지급 완료" data-wr>지급 완료</button>`)).join('')
-      +rc.map(r=>sxRow('영수증',pn(r.personId),[esc(r.vendor||''),esc(r.purpose||''),won(r.amount)],`<button class="btn" data-act="rcNext" data-id="${r.id}" data-v="확정" data-wr>확정</button>`)).join(''); }
-  const n=f=>S.docs.filter(f).length;
-  return h+`<nav class="sx-more" aria-label="지난 기록"><span>지난 기록</span><a href="#leave">휴가</a><a href="#flow">문서 ${S.approvals.length}</a><a href="#expense">비용 · 영수증 ${S.expenses.length+S.receipts.length}</a>${a?`<a href="#cert">증명서 ${n(d=>d.kind==='cert')}</a>`:''}</nav>`;
+    if(pay.length||rc.length) h+=sxTable('지급 · 확인할 것',`${md(fri)} 금요일 지급 예정 ${won(sumBy(pay.filter(e=>e.payDate===fri),e=>e.amount))}`,['구분','신청자','내용','>금액','신청일','상태','>처리'],
+      pay.map(e=>sxTd('지급',sxOwner('expenses',e),sxWhat('expenses',e),exPill(e.status),`<button class="btn sm primary" data-act="exNext" data-id="${e.id}" data-v="지급 완료" data-wr>지급 완료</button>`))
+      .concat(rc.map(r=>sxTd('영수증',pn(r.personId),[`<b>${esc(r.vendor||'')}</b>`,esc(r.purpose||''),won(r.amount),r.date],'<span class="pill acc">제출</span>',`<button class="btn sm primary" data-act="rcNext" data-id="${r.id}" data-v="확정" data-wr>확정</button>`))),''); }
+  return h+`<nav class="sx-more" aria-label="지난 기록"><b>지난 기록 보기</b><a class="btn" href="#leave">휴가</a><a class="btn" href="#flow">문서 ${S.approvals.length}</a><a class="btn" href="#expense">비용 · 영수증 ${S.expenses.length+S.receipts.length}</a>${a?`<button class="btn" data-act="certGo">증명서 ${S.docs.filter(d=>d.kind==='cert').length}</button>`:''}</nav>`;
 }
 /* 내 신청: 내가 올린 휴가 · 문서 · 비용 · 증명서 */
 function vMine(){
-  const m=hrMe(); let h=head('내 신청')+statusStrip();
+  const m=hrMe(); let h=head('내 신청','내가 올린 신청의 진행 상태입니다. 결재가 시작되기 전에는 취소할 수 있습니다.')+statusStrip();
   const L=[['휴가','leaves'],['문서','approvals'],['비용','expenses']].flatMap(([k,col])=>S[col].filter(x=>isMine(col,x)).map(x=>({k,col,x,d:x.created||x.start||''})));
   S.docs.forEach(x=>{ if(x.kind==='cert'&&(x.ownerWid===ME?.id||(m&&x.personId===m.id))) L.push({k:'증명서',col:'docs',x,d:x.date||''}); });
   L.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
-  if(m){ const s=leaveStat(m); h+=`<p class="sx-sum">남은 연차 <b>${dnum(s.left)}일</b> <span class="dim">발생 ${dnum(s.total)}일, 사용 ${dnum(s.used)}일, 예정 ${dnum(s.sched)}일</span></p>`; }
-  const st=({col,x})=>{ const s=col==='docs'?x.status||'요청':x[SELFC[col].state]||(col==='approvals'?'진행 중':''), can=col==='docs'?s==='요청'&&x.ownerWid===ME?.id:x.apr&&!aprTouched(x.apr)&&aprCur(x.apr)&&!aprCur(x.apr).rej;
-    return `<span class="${/반려/.test(s)?'sx-bad':/승인|완료/.test(s)?'sx-ok':'sx-wait'}">${esc(s)}</span>${can?`<button class="btn" data-act="selfCancel" data-c="${col}" data-id="${x.id}">취소</button>`:''}`; };
-  h+=L.length?L.slice(0,60).map(i=>sxRow(i.k,null,sxWhat(i.col,i.x),st(i),i.x.apr?aprChain(i.x):'')).join(''):sxNone('아직 신청한 것이 없습니다. 위의 새로 신청을 누르세요.');
-  return h+(hrRole()==='e'?`<nav class="sx-more" aria-label="더 보기"><span>더 보기</span><a href="#flow">문서</a><a href="#expense">비용 · 영수증</a></nav>`:'');
+  if(m){ const s=leaveStat(m); h+=`<div class="kpis">${[['남은 연차',s.left,'쓸 수 있는 연차'],['발생',s.total,s.ps?`${s.ps} ~ ${s.pe}`:'입사일 미입력'],['사용',s.used,'이번 연차 기간'],['사용 예정',s.sched,`승인 대기 ${dnum(s.pend)}일`]].map(x=>`<div class="kpi"><span>${x[0]}</span><b>${dnum(x[1])}<i>일</i></b><small>${x[2]}</small></div>`).join('')}</div>`; }
+  const st=({col,x})=>col==='docs'?x.status||'요청':x[SELFC[col].state]||(col==='approvals'?'진행 중':''), pill=s=>`<span class="pill${/반려/.test(s)?' bad':/승인|완료/.test(s)?' good':' warn'}">${esc(s)}</span>`;
+  const no=({col,x})=>(col==='docs'?(x.status||'요청')==='요청'&&x.ownerWid===ME?.id:x.apr&&!aprTouched(x.apr)&&aprCur(x.apr)&&!aprCur(x.apr).rej)?`<button class="btn sm" data-act="selfCancel" data-c="${col}" data-id="${x.id}">취소</button>`:'';
+  h+=sxTable('내 신청',L.length+'건',['구분','내용','>기간 · 금액','신청일','진행 상태','>'],L.slice(0,60).map(i=>sxTd(i.k,null,sxWhat(i.col,i.x),pill(st(i))+(i.x.apr?`<div class="sx-ln">${aprChain(i.x)}</div>`:''),no(i))),'아직 신청한 것이 없습니다. 위의 새로 신청을 누르세요.');
+  return h+(hrRole()==='e'?`<nav class="sx-more" aria-label="더 보기"><b>더 보기</b><a class="btn" href="#flow">문서</a><a class="btn" href="#expense">비용 · 영수증</a></nav>`:'');
+}
+/* 구성원 한 장: 이름을 누르면 목표 · 평가 · 원온원 · 인사 정보 */
+function sxPerson(p){
+  const a=hrRole()==='a', v=pfView(), y=pfYear(), c=pfCycle(y), ok=pfCan(v,p.id), gone=p.status==='퇴사', s=leaveStat(p), t=today(), d=x=>x||sxDash;
+  const cts=a?S.contracts.filter(x=>x.personId===p.id):[], aps=S.appointments.filter(x=>x.personId===p.id).sort((m,n)=>String(n.date||'').localeCompare(String(m.date||'')));
+  let h=`<div class="vh"><div class="sx-t"><a class="sx-back" href="#org" aria-label="뒤로">←</a>${pfAv(p)}<div><h1>${esc(p.name)}</h1><small>${esc([orgName(p.orgId),p.rank||p.title].filter(Boolean).join(' '))}</small></div></div><div class="va">${pfYearSel()}<button class="btn" data-act="personEdit" data-id="${p.id}">정보 수정</button></div></div>`+statusStrip();
+  if(ok&&!gone) h+=pfSheet(p,y,c,v).replace(/<header class="pf-who">[\s\S]*?<\/header>/,'');
+  const kv=[['입사일',p.joined?`${kdate(p.joined)} (${tenure(p.joined)})`:''],gone?['퇴사일',kdate(p.left)]:['남은 연차',`${dnum(s.left)}일 / ${dnum(s.total)}일`],['사번',esc(p.empNo||'')],['직위 · 직책',esc([...new Set([p.rank,p.title].filter(Boolean))].join(' · '))],['직군',esc(p.jobGroup||'')],['계약 유형',esc(p.contract||'')],['재직 상태',esc(p.status||'재직')],['이메일',esc(p.email||'')]];
+  h+=`<section class="panel"><h2>인사 정보</h2><div class="sx-kv">${kv.map(([k,x])=>`<div><span>${k}</span><b>${d(x)}</b></div>`).join('')}</div></section>`;
+  if(a) h+=`<section class="panel"><h2>계약 <small>${cts.length}건</small><span><button class="btn sm" data-act="ctForNew" data-id="${p.id}">계약 추가</button></span></h2>${cts.length?`<div class="scroll"><table><thead><tr><th>계약 종류</th><th>계약 기간</th><th>상태</th><th>보관 위치</th><th></th></tr></thead><tbody>${cts.map(x=>{ const over=x.status==='체결 완료'&&x.end&&x.end<t; return `<tr><td><b>${esc(x.type||'')}</b></td><td class="n">${esc(x.start||'')}${x.end?' ~ '+esc(x.end):' ~ 기한 없음'}</td><td><span class="pill${over?'':CST[x.status]||''}">${over?'만료':esc(x.status||'작성 중')}</span></td><td>${linkCell(x.link)}</td><td class="r"><button class="btn sm" data-act="ctEdit" data-id="${x.id}">수정</button></td></tr>`; }).join('')}</tbody></table></div>`:'<p class="dim">등록된 계약이 없습니다.</p>'}</section>`;
+  if(aps.length) h+=`<section class="panel"><h2>인사 발령 <small>${aps.length}건</small></h2><div class="scroll"><table><thead><tr><th>발령일</th><th>유형</th><th>내용</th><th></th></tr></thead><tbody>${aps.map(x=>`<tr><td class="n">${esc(x.date||'')}</td><td><span class="pill">${esc(x.type||'')}</span></td><td>${esc(x.detail||'')}</td><td class="r"><button class="btn sm" data-act="apEdit" data-id="${x.id}">수정</button></td></tr>`).join('')}</tbody></table></div></section>`;
+  return h;
 }
 function reqOpen(){
   const b=(act,l,d)=>`<button type="button" class="sx-pick" data-act="${act}"><b>${l}</b><small>${d}</small></button>`, me=!!hrMe();
   openDlg(`<div class="form"><header><div><h2>새로 신청</h2></div><button type="button" class="x" data-act="close" aria-label="닫기">×</button></header><div class="body">${me?`<div class="sx-picks">${b('lvReq','휴가','연차, 반차, 경조 휴가')}${b('flReq','문서','품의, 구매, 출장')}${b('exReq','비용','지출결의서')}${b('certReq','증명서','재직 · 경력증명서')}</div>`:'<p class="dim">내 구성원 정보가 연결되지 않아 직접 신청할 수 없습니다.</p>'}${hrRole()==='a'&&!ro?`<h3 class="sx-ph">관리자가 대신 등록</h3><div class="va">${[['leaveNew','휴가'],['flNew','문서'],['exNew','지출결의서'],['rcNew','영수증'],['certNew','증명서']].map(x=>`<button type="button" class="btn" data-act="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div></div>`);
 }
-function vCert(){
-  const L=S.docs.filter(d=>d.kind==='cert').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  return head('증명서','','<button class="btn" data-act="certNew">직접 등록</button>')+statusStrip()+(L.length?L.map(c=>`<div class="sx-row"><span class="sx-k">${sxDay(c.date)}</span><b class="sx-n">${pn(c.personId)}</b><span class="sx-m">${esc(c.type||'')}<small>${esc([c.no?'발급 번호 '+c.no:'',c.purpose,c.to].filter(Boolean).join(', '))}</small></span><span class="sx-r ${c.status==='발급 완료'?'sx-ok':'sx-wait'}">${esc(c.status||'요청')}</span><span class="va">${['재직증명서','경력증명서'].includes(c.type)?`<button class="btn" data-act="certView" data-id="${c.id}">출력</button>`:''}<button class="btn" data-act="certEdit" data-id="${c.id}">수정</button></span></div>`).join(''):sxNone('발급한 증명서가 없습니다.'));
-}
 
-/* 연차: 한 사람 한 줄, 이름을 누르면 그 사람의 휴가 내역 */
-function vLeave(){
-  const act=activePeople(), one=act.length===1&&hrRole()==='e', p=one?act[0]:by(S.people,ui.lvPerson), t=today();
-  const hist=S.leaves.filter(l=>!p||l.personId===p.id).sort((a,b)=>b.start.localeCompare(a.start)), adm=hrRole()==='a'&&!ro;
-  let h=head('연차')+statusStrip();
-  if(!act.length) return h+sxNone('구성원이 없습니다. 구성원 메뉴에서 입사일을 등록하면 연차가 계산됩니다.');
-  const hrow=l=>`<div class="sx-row"><span class="sx-k">${esc(l.type)}</span>${p?'':`<b class="sx-n">${esc(by(S.people,l.personId)?.name||'?')}</b>`}<span class="sx-m">${sxSpan(l.start,l.end)}, ${dnum(+l.days||0)}일${l.reason?`<small>${esc(l.reason)}</small>`:''}</span><span class="sx-r ${l.status==='승인'?'sx-ok':l.status==='반려'?'sx-bad':'sx-wait'}">${esc(l.status)}</span><span class="va"><button class="btn" data-act="leaveEdit" data-id="${l.id}">수정</button></span></div>`;
-  if(p){ const s=leaveStat(p);
-    h+=`<div class="sx-who">${one?'':'<button class="sx-back" data-act="lvPick" data-id="" aria-label="전체 보기">←</button>'}${pfAv(p)}<div><b>${esc(p.name)}</b><small>${esc(orgName(p.orgId))}, ${esc(p.joined||'입사일 미입력')} 입사</small></div><span class="sp"></span>${adm?'<button class="btn" data-act="leaveNew">휴가 등록</button>':''}</div>
-    <div class="sx-nums"><div><span>남은 연차</span><b>${dnum(s.left)}일</b></div><div><span>발생</span><b>${dnum(s.total)}일</b></div><div><span>사용</span><b>${dnum(s.used)}일</b></div><div><span>예정</span><b>${dnum(s.sched)}일</b></div></div>${s.ps?`<p class="fine">연차 기간 ${esc(s.ps)} ~ ${esc(s.pe)}${s.adj?`, 조정 ${s.adj>0?'+':'−'}${dnum(Math.abs(s.adj))}일`:''}${s.pend?`, 승인 대기 ${dnum(s.pend)}일`:''}</p>`:''}`;
-    h+=sxGrp('휴가 내역')+(hist.length?hist.slice(0,60).map(hrow).join(''):sxNone('등록된 휴가가 없습니다.')); }
-  else{ h+=sxGrp('구성원',adm?'<button class="btn" data-act="leaveNew">휴가 등록</button>':'')+act.map(x=>{ const s=leaveStat(x), u=s.total?Math.min(100,(s.used+s.sched)/s.total*100):0;
-      return `<button class="sx-row sx-lk" data-act="lvPick" data-id="${x.id}"><span class="sx-p">${pfAv(x)}<b>${esc(x.name)}</b><small>${esc(orgName(x.orgId))}</small></span><span class="sx-m"><span class="pf-bar"><i style="width:${u.toFixed(0)}%"></i></span></span><span class="sx-r">${dnum(s.used+s.sched)} / ${dnum(s.total)}일 사용</span><b class="sx-e${s.left<0?' sx-bad':''}">${dnum(s.left)}일 남음</b></button>`; }).join('');
-    const yr=t.slice(0,4), u=(x,ty)=>S.leaves.filter(l=>l.personId===x.id&&l.type===ty&&l.status==='승인'&&String(l.start).slice(0,4)===yr).reduce((a,l)=>a+(+l.days||0),0);
-    h+=`<details class="sx-d"><summary>휴가 내역 ${hist.length}건</summary>${hist.slice(0,100).map(hrow).join('')||sxNone('등록된 휴가가 없습니다.')}</details>
-    <details class="sx-d"><summary>종류별 사용 일수 (${yr}년)</summary><div class="scroll"><table style="min-width:680px"><thead><tr><th>구성원</th>${LTYPES.map(x=>`<th class="r">${x[0]}</th>`).join('')}</tr></thead><tbody>${act.map(x=>`<tr><td>${esc(x.name)}</td>${LTYPES.map(ty=>{ const v=u(x,ty[0]); return `<td class="r n${v?'':' dim'}">${v?dnum(v):'–'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`; }
-  return h+`<details class="sx-d"><summary>연차 계산 기준</summary><ul class="sx-ul"><li>입사 1년 미만은 한 달을 채울 때마다 1일, 최대 11일입니다.</li><li>입사 1년 이상은 15일이고, 3년 차부터 2년마다 1일씩 늘어 최대 25일입니다.</li><li>연차 기간은 입사일부터 1년입니다. 이월이나 추가 부여는 구성원 수정의 연차 조정 일수에 적습니다.</li><li>${LTYPES.filter(x=>!x[1]).map(x=>x[0]).join(', ')}는 연차에서 빼지 않습니다.</li><li>일수는 주말을 빼고 계산합니다. 공휴일이 끼면 일수를 직접 고칩니다.</li></ul></details>`;
-}
 
-/* 근무 기록: 한 사람 한 줄, 이름을 누르면 그 주의 기록 */
-function vWork(){
-  const cur=monOf(today()), wk=ui.wkWeek||cur, act=activePeople(), one=act.length===1&&hrRole()==='e', p=one?act[0]:by(act,ui.wkPerson);
-  const nav=`<span class="calnav"><button class="btn sm" data-act="wkMove" data-d="-1"${wk<=wkCut()?' disabled':''} aria-label="이전 주">←</button><b style="min-width:124px">${md(wk)} – ${md(addDays(wk,6))}</b><button class="btn sm" data-act="wkMove" data-d="1" aria-label="다음 주">→</button><button class="btn sm" data-act="wkMove" data-d="0">이번 주</button></span>`;
-  let h=head('근무 기록','',nav)+statusStrip();
-  if(!act.length) return h+sxNone('구성원이 없습니다.');
-  if(p) return h+workLog(wk,act,p,one);
-  const rows=act.map(x=>({p:x,s:wkStat(x,wk)})), avg=k=>mean(rows.map(r=>r.s[k]).filter(x=>x!=null)), rec=sumBy(rows,r=>r.s.rec);
-  h+=`<p class="sx-sum">${rec?`평균 출근 <b>${hhmm(avg('in'))}</b> 퇴근 <b>${hhmm(avg('out'))}</b> 하루 <b>${dur(sumBy(rows,r=>r.s.tot)/rec)}</b>`:'<span class="dim">이번 주에 기록된 근무가 없습니다.</span>'}</p>`;
-  return h+rows.map(({p:x,s})=>{ const f=[]; if(s.tot>STD.cap) f.push('<span class="sx-bad">52시간 초과</span>'); else if(s.tot>STD.week) f.push(`<span class="sx-wait">연장 ${dur(s.tot-STD.week)}</span>`); if(s.miss) f.push(`<span class="sx-wait">누락 ${s.miss}일</span>`); if(s.late) f.push(`지각 ${s.late}일`); if(s.rest) f.push('휴게 부족'); if(s.we) f.push(`휴일 근무 ${s.we}일`); if(s.lv) f.push(`휴가 ${s.lv}일`);
-    return `<button class="sx-row sx-lk" data-act="wkPick" data-id="${x.id}"><span class="sx-p">${pfAv(x)}<b>${esc(x.name)}</b><small>${esc(orgName(x.orgId))}</small></span><span class="sx-m"><span class="pf-bar"><i class="${s.tot>STD.week?'late':''}" style="width:${Math.min(100,s.tot/STD.cap*100).toFixed(0)}%"></i></span></span><span class="sx-r">${f.join(', ')}</span><b class="sx-e">${dur(s.tot)}</b></button>`; }).join('');
-}
-function workLog(wk,act,p,one){
-  const t=today(), st=wkStat(p,wk), days=wlDoc(p.id,wk)?.days||{}, over=st.tot>STD.cap; let rows='';
-  for(let i=0;i<7;i++){ const iso=addDays(wk,i), x=days[iso], w=dow(iso), n=netMin(x), off=offOn(p.id,iso), we=w===0||w===6;
-    rows+=`<div class="sx-row${iso===t?' sx-now':''}"><span class="sx-k${we?' sx-bad':''}">${md(iso)} ${DOWK[w]}</span><span class="sx-m">${n>0?`${esc(x.s)} ~ ${esc(x.e)}<small>휴게 ${+x.r||0}분</small>`:off&&!we?esc(off.type):'<span class="dim">기록 없음</span>'}</span><span class="sx-r">${n>0?dur(n):''}</span><span class="va"><button class="btn" data-act="wlEdit" data-p="${p.id}" data-d="${iso}">${n>0?'수정':'기록'}</button></span></div>`; }
-  return `<div class="sx-who">${one?'':'<button class="sx-back" data-act="wkPick" data-id="" aria-label="전체 보기">←</button>'}${pfAv(p)}<div><b>${esc(p.name)}</b><small>${esc(orgName(p.orgId))}</small></div><span class="sp"></span><button class="btn" data-act="wlFill" data-p="${p.id}" data-wr>평일 기본 근무 채우기</button></div>
-  <div class="sx-nums"><div><span>이번 주 근무</span><b>${dur(st.tot)}</b></div><div><span>주 52시간까지</span><b class="${over?'sx-bad':''}">${over?dur(st.tot-STD.cap)+' 초과':dur(STD.cap-st.tot)}</b></div><div><span>평균 출근</span><b>${hhmm(st.in)}</b></div><div><span>누락 · 지각</span><b>${st.miss}일 · ${st.late}일</b></div></div>${rows}<p class="fine">4시간 근무에는 30분, 8시간 근무에는 1시간 이상 휴게가 필요합니다.</p>`;
-}
 
-/* 구성원: 팀별 한 줄 목록. 이름을 누르면 한 장(목표 · 평가 · 원온원 · 인사 정보) */
-const sxStatus = ()=>{ const cnt=s=>S.people.filter(p=>s==='all'||(s?(p.status||'재직')===s:p.status!=='퇴사')).length;
-  return `<select data-chg="sxPick" data-k="pStatus" aria-label="재직 상태">${[['','재직 중'],['휴직','휴직'],['퇴사','퇴사'],['all','전체']].map(([v,l])=>`<option value="${v}"${(ui.pStatus||'')===v?' selected':''}>${l} ${cnt(v)}</option>`).join('')}</select>`; };
-function vOrg(){
-  const sc=hrRole()==='a'?null:mtScope(hrMe()), pick=ui.pfP&&(!sc||sc.has(ui.pfP))?by(S.people,ui.pfP):null; if(pick) return sxPerson(pick);
-  const works=useWorks(), tb=ui.orgTab, a=hrRole()==='a';
-  let h=head('구성원','',(tb==='appoint'?'<button class="btn primary" data-act="apNew">인사 발령하기</button>':`${a?'<a class="btn" href="#contract">계약</a>':''}${works?(a?`<a class="btn" href="${WK.HOME}" target="marple_works">WORKS에서 추가</a>`:''):'<button class="btn" data-act="orgNew">조직 추가</button><button class="btn primary" data-act="personNew">구성원 추가</button>'}`))+statusStrip()+orphanHTML();
-  if(!S.orgs.length&&!S.people.length) return h+sxNone('아직 등록된 조직과 구성원이 없습니다.');
-  if(tb==='chart') return h+orgChart();
-  if(tb==='appoint') return h+appointList();
-  const ps=ui.pStatus||'', L=S.people.filter(p=>ps==='all'||(ps?(p.status||'재직')===ps:p.status!=='퇴사'));
-  const oi=id=>{ const i=S.orgs.findIndex(o=>o.id===id); return i<0?999:i; }, G=new Map();
-  [...L].sort((x,y)=>oi(x.orgId)-oi(y.orgId)||(by(S.orgs,y.orgId)?.lead===y.id)-(by(S.orgs,x.orgId)?.lead===x.id)||String(x.joined||'').localeCompare(String(y.joined||''))).forEach(p=>{ const k=by(S.orgs,p.orgId)?p.orgId:''; if(!G.has(k)) G.set(k,[]); G.get(k).push(p); });
-  if(!L.length) return h+sxNone('조건에 맞는 구성원이 없습니다.');
-  return h+[...G].map(([k,ms])=>sxGrp(k?esc(orgName(k)):'미배정',k?`<button class="sx-l" data-act="orgEdit" data-id="${k}">조직 수정</button>`:'')+ms.map(p=>{ const s=p.status==='퇴사'?null:leaveStat(p), st=p.status||'재직';
-    return `<a class="sx-row sx-lk" href="#org/${encodeURIComponent(p.id)}"><span class="sx-p">${pfAv(p)}<b>${esc(p.name)}</b></span><span class="sx-m">${esc([p.rank,p.title].filter((x,i,q)=>x&&q.indexOf(x)===i).join(' · '))}${st!=='재직'?` <span class="${st==='휴직'?'sx-wait':'dim'}">${esc(st)}</span>`:''}</span><span class="sx-m">${s?`<span class="dim">남은 연차 ${dnum(s.left)}일</span>`:''}</span><span class="sx-r">${p.joined?`${+p.joined.slice(0,4)}년 ${+p.joined.slice(5,7)}월 입사`:''}</span></a>`; }).join('')).join('');
-}
-function sxPerson(p){
-  const a=hrRole()==='a', v=pfView(), y=pfYear(), c=pfCycle(y), ok=pfCan(v,p.id), gone=p.status==='퇴사', s=leaveStat(p), t=today();
-  const kv=(k,x)=>x?`<div><span>${k}</span><b>${x}</b></div>`:'', cts=a?S.contracts.filter(x=>x.personId===p.id):[], aps=S.appointments.filter(x=>x.personId===p.id).sort((m,n)=>String(n.date||'').localeCompare(String(m.date||'')));
-  let h=`<div class="vh"><div class="sx-t"><a class="sx-back" href="#org" aria-label="뒤로">←</a>${pfAv(p)}<div><h1>${esc(p.name)}</h1><small>${esc([orgName(p.orgId),p.rank||p.title].filter(Boolean).join(' '))}</small></div></div><div class="va">${pfYearSel()}<button class="btn" data-act="personEdit" data-id="${p.id}">정보 수정</button></div></div>`+statusStrip();
-  if(ok&&!gone) h+=pfSheet(p,y,c,v).replace(/<header class="pf-who">[\s\S]*?<\/header>/,'');
-  h+=`<section class="sx-info"><h2>인사 정보</h2><div class="sx-kv">${kv('입사일',p.joined?`${kdate(p.joined)} (${tenure(p.joined)})`:'')}${gone?kv('퇴사일',kdate(p.left)):kv('남은 연차',`${dnum(s.left)}일`)}${kv('사번',esc(p.empNo||''))}${kv('직군',esc(p.jobGroup||''))}${kv('계약 유형',esc(p.contract||''))}${kv('이메일',esc(p.email||''))}</div></section>`;
-  if(a) h+=sxGrp('계약',`<button class="btn" data-act="ctForNew" data-id="${p.id}">계약 추가</button>`)+(cts.length?cts.map(x=>`<div class="sx-row"><span class="sx-m">${esc(x.type||'')}<small>${esc(x.start||'')}${x.end?' ~ '+esc(x.end):''}</small></span><span class="sx-r">${esc(x.status==='체결 완료'&&x.end&&x.end<t?'만료':x.status||'작성 중')}</span><span class="va">${safeUrl(x.link)?linkCell(x.link):''}<button class="btn" data-act="ctEdit" data-id="${x.id}">수정</button></span></div>`).join(''):sxNone('등록된 계약이 없습니다.'));
-  if(aps.length) h+=sxGrp('인사 발령')+aps.map(x=>`<div class="sx-row"><span class="sx-k">${esc(x.date||'')}</span><span class="sx-m">${esc(x.type||'')}${x.detail?', '+esc(x.detail):''}</span><span class="va"><button class="btn" data-act="apEdit" data-id="${x.id}">수정</button></span></div>`).join('');
-  return h;
-}
 
-/* 회사 문서: 문서와 규정을 한 목록으로. 규정은 누르면 본문이 펼쳐집니다 */
-function vDocs(){
-  const docs=S.docs.filter(d=>d.kind!=='cert'), miss=BASIC.filter(n=>!docs.some(x=>String(x.title||'').includes(n))), ed=!ro;
-  let h=head('회사 문서','','<button class="btn" data-act="polNew">규정 쓰기</button><button class="btn primary" data-act="docNew">문서 추가</button>')+statusStrip();
-  if(!docs.length&&!S.policies.length&&!ed) return h+sxNone('등록된 문서가 없습니다.');
-  if(miss.length&&hrRole()==='a'&&ed) h+=`<div class="sx-miss"><span>아직 등록하지 않은 기본 문서</span>${miss.map(n=>`<button class="btn" data-act="docNew" data-t="${n}">${n} 등록</button>`).join('')}</div>`;
-  const G=[...DCAT.filter(c=>c!=='규정'),'규정'], cat=d=>DCAT.includes(d.cat)?d.cat:'기타';
-  return h+G.map(c=>{ const ds=docs.filter(d=>cat(d)===c).sort((x,y)=>String(x.title||'').localeCompare(String(y.title||''))), ps=c==='규정'?[...S.policies].sort((x,y)=>String(x.cat||'').localeCompare(String(y.cat||''))):[]; if(!ds.length&&!ps.length) return '';
-    return sxGrp(c)+ds.map(d=>`<div class="sx-row"><b class="sx-m">${esc(d.title)}${d.note?`<small>${esc(d.note)}</small>`:''}</b><span class="sx-r">${d.updated?esc(d.updated)+' 수정':''}</span><span class="va">${safeUrl(d.link)?linkCell(d.link):''}<button class="btn" data-act="docEdit" data-id="${d.id}">수정</button></span></div>`).join('')
-      +ps.map(p=>`<details class="sx-pol"><summary><b>${esc(p.title)}</b><small>${esc(p.cat||'일반')}</small></summary><p>${esc(p.body)}</p><button class="btn" data-act="polEdit" data-id="${p.id}">수정</button></details>`).join(''); }).join('');
-}
 
 /* 홈: 배너 안에 숫자 4개, 아래 카드 3장 (시안 2) */
 const sxHero = (t,sub,ks)=>`<section class="hm-hero"><div class="hm-d">${kdate(today())} ${DOWK[dow(today())]}요일</div><h2>${t}</h2><p>${sub}</p><div class="sx-hk">${ks.map(([l,b,s,go])=>`<a href="#${go}"><span>${l}</span><b>${b}</b><small>${s}</small></a>`).join('')}</div></section>`;
@@ -4603,7 +4640,7 @@ function vHomeMe(){
 }
 
 /* ───────── 렌더와 이벤트 ───────── */
-const VIEWS={perf:vPerf,proj:vProj,cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vCompAll,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vDocs,apr:vApr,mine:vMine,cert:vCert,todo:vTodo,praise:vPraise,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
+const VIEWS={perf:vPerf,proj:vProj,cal:vCal,home:vHome,notice:vNotice,org:vOrg,goal:vGoal,meet:vMeet,comp:vCompAll,leave:vLeave,eval:vEval,metrics:vMetrics,hire:vHire,onboard:vOnboard,policy:vPolicy,apr:vApr,mine:vMine,todo:vTodo,praise:vPraise,work:vWork,shift:vShift,flow:vFlow,contract:vContract,docs:vDocs,pay:vPay,expense:vExpense,insight:vInsight};
 function render(){
   if(!ME) return; typed=false;
   if(!canView(ui.view)) ui.view='home';
@@ -4611,7 +4648,7 @@ function render(){
   const g=menuOf(ui.view); if(g){ ui.lastTab=ui.lastTab||{}; ui.lastTab[g[1]]=ui.view; }
   GM=new Map(); paintSide(); document.body.classList.toggle('sx',ui.view!=='eval'); document.body.classList.toggle('sx-home',ui.view==='home');
   HEAD_X=ui.view==='meet'?meetPanel():'';
-  const sc=hrScope(ui.view==='org'&&ui.pfP?'perf':ui.view), keep={};
+  const sc=hrScope(ui.view==='org'&&ui.pfP&&(hrRole()==='a'||(s=>!s||s.has(ui.pfP))(mtScope(hrMe())))?'perf':ui.view), keep={};
   if(sc) for(const k in sc){ keep[k]=S[k]; S[k]=sc[k]; }
   try{ GM=new Map();
     const body=VIEWS[ui.view](); HEAD_X='';
@@ -4627,7 +4664,7 @@ const A={
   evxStep:d=>{ ui.evStep=d.v; render(); }, evxOld:d=>{ ui.evOpen=true; ui.evTab=d.v; render(); scrollTo(0,0); },
   pfEval:d=>{ const c=by(S.cycles,d.c); if(!c) return; ui.cycleId=c.id; if(d.st==='perf') openEval('person',d.id); else openReview(d.st,d.id); },
   pfDetail:d=>{ const p=by(S.people,d.id); if(p){ ui.pvTab=d.k; ui.pvYear=+d.y; personView(p); } },
-  close:()=>closeDlg(), reqOpen:()=>reqOpen(), cpMetric:()=>{ ui.cpTab='metric'; location.hash='comp'; }, wkPick:d=>{ ui.wkPerson=d.id; render(); scrollTo(0,0); }, ctForNew:d=>ctForm(null,{personId:d.id}),
+  close:()=>closeDlg(), reqOpen:()=>reqOpen(), cpMetric:()=>{ ui.cpTab='metric'; location.hash='comp'; }, certGo:()=>{ ui.dcTab='cert'; location.hash='docs'; }, ctForNew:d=>ctForm(null,{personId:d.id}),
   lvReq:()=>lvReq(), flReq:()=>flReq(), exReq:()=>exReq(), certReq:()=>certReq(), meetCfg:()=>meetCfgForm(), mtReq:d=>mtReq(d.id),
   aprOk:async d=>{ try{ await selfCall('selfDecide',{sheet:d.c,id:d.id,ok:true},'승인했습니다'); }catch(_){} }, aprNo:d=>aprReject(d.c,d.id),
   selfCancel:async d=>{ try{ await selfCall('selfCancel',{sheet:d.c,id:d.id},'취소했습니다'); }catch(_){} },
@@ -4690,7 +4727,6 @@ async function purge(el){ el.disabled=true; el.textContent='지우는 중…';
   try{ await replaceAll(keep); ui.cycleId=null; ui.orgId=''; ui.posId=''; ui.lvPerson=''; render(); toast('예시 데이터를 지웠습니다. 조직부터 등록하세요.'); }
   catch(e){ toast('지우지 못했습니다: '+e.message,1); if(el.isConnected){ el.disabled=false; el.textContent='예시 지우고 시작하기'; } } }
 const C={
-  sxPick:el=>{ui[el.dataset.k]=el.value;render();},
   evxCyc:el=>{ui.cycleId=el.value;ui.evStep='';render();},
   pfYear:el=>yrPick(el.value),
   cycle:el=>{ui.cycleId=el.value;render();},
