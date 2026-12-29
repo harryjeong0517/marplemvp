@@ -219,7 +219,8 @@ dialog::backdrop{background:rgba(8,16,26,.55)}
 .calnav{display:flex;align-items:center;gap:8px}
 .calnav b{font-family:var(--num);font-size:15px;min-width:86px;text-align:center}
 .ro [data-act="stageSet"],.ro [data-act="cycleSet"],.ro [data-act="compSeed"],.ro [data-act="leaveSet"],.ro [data-act$="New"],.ro [data-act$="Edit"]:not([data-act="candEdit"]),.ro [data-act="candMove"],.ro [data-act="purge"],.ro [data-save],.ro #fsave,.ro #fdel{display:none!important}
-.ro .selfform #fsave{display:inline-flex!important}
+.ro .selfform #fsave,.ro .ownf #fdel{display:inline-flex!important}
+.pill.own{background:#efe5f9;color:#6b3aa0}
 .ro .chk{cursor:default}.ro .chk input{pointer-events:none}
 
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
@@ -1334,7 +1335,7 @@ function formModal({title,sub,fields,values={},onSave,onDelete,self}){
     else c=`<input id="f_${x.k}" type="${x.type||'text'}" value="${esc(v)}"${x.required?' required':''}${x.type==='number'?' step="any" inputmode="decimal"':''}>`;
     return `<label class="fld${x.half?' half':''}"><span>${esc(x.label)}</span>${c}${x.hint?`<small>${esc(x.hint)}</small>`:''}</label>`;
   }).join('');
-  openDlg(`<form class="form${self?' selfform':''}" id="fm"><header><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div><button type="button" class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><div class="fgrid">${f}</div></div><footer>${onDelete?'<button type="button" class="btn danger" id="fdel">삭제</button>':''}<span class="sp"></span><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn primary" id="fsave">저장</button></footer></form>`);
+  openDlg(`<form class="form${self?' selfform':''}${self==='own'?' ownf':''}" id="fm"><header><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div><button type="button" class="x" data-act="close" aria-label="닫기">×</button></header><div class="body"><div class="fgrid">${f}</div></div><footer>${onDelete?'<button type="button" class="btn danger" id="fdel">삭제</button>':''}<span class="sp"></span><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn primary" id="fsave">저장</button></footer></form>`);
   $('#fm').addEventListener('submit',async e=>{ e.preventDefault(); const out={}; for(const x of fields){ let v=$('#f_'+x.k).value; out[x.k]=x.type==='number'?(v===''?'':+v):v.trim(); } $('#fsave').disabled=true; try{ await onSave(out); closeDlg(); }catch(_){ const b=$('#fsave'); if(b) b.disabled=false; } });
   if(onDelete){ const b=$('#fdel'); let armed=false; b.onclick=async()=>{ if(!armed){armed=true;b.textContent='한 번 더 누르면 삭제됩니다';return;} try{ await onDelete(); closeDlg(); }catch(_){} }; }
 }
@@ -2435,15 +2436,51 @@ const BASE_COMP = [
 ];
 const ctPill = t=>`<span class="pill${t==='공통'?' good':t==='리드'?' warn':' acc'}">${esc(t)} 역량</span>`;
 function vComp(){
-  let h=head('역량 관리','회사가 기대하는 행동 기준을 모은 역량 사전입니다. 평가를 만들 때 여기서 항목을 골라 씁니다.','<button class="btn primary" data-act="compNew">역량 추가</button>')+statusStrip();
+  const emp=hrRole()==='e'; if(emp&&!ui.adTab&&isDesigner(hrMe())) ui.adTab='des';
+  let h=head('역량 관리',emp?'회사가 기대하는 행동 기준입니다. 맨 아래에 내가 정한 정성 목표를 추가할 수 있습니다.':'회사가 기대하는 행동 기준을 모은 역량 사전입니다. 평가를 만들 때 여기서 항목을 골라 씁니다.','<button class="btn primary" data-act="compNew">역량 추가</button>')+statusStrip();
+  if(!S.competencies.length&&emp) return h+empty('등록된 역량이 없습니다','관리자가 역량을 등록하면 여기에 보입니다.')+`<section class="panel">${ownHTML()}</section>`;
   if(!S.competencies.length) return h+empty('등록된 역량이 없습니다',`공통 역량 8개, 리드 역량 4개, 직군별 직무 역량(기획·운영·디자인)으로 시작할 수 있습니다. 넣은 뒤 회사에 맞게 고치세요.`,`<button class="btn primary" data-act="compSeed">기본 역량 ${BASE_COMP.length}개 넣기</button>`);
   const n=t=>S.competencies.filter(k=>k.type===t).length;
   const tab=ui.adTab||'ae'; h+=adTabs();
-  { const mi=seedMissing(), fx=seedFix(), pf=fx.filter(planFix).length, qf=fx.length-pf; if((mi.length||fx.length)&&S.competencies.length) h+=`<div class="strip info"><span>추천대로 정리하면: ${[mi.length?`추천 역량 ${mi.length}개 추가 (${mi.map(x=>esc(x[1])).join(', ')})`:'',pf?`기획 직무 역량 ${pf}개 적용 직군을 '기획'으로`:'',qf?`'${QW}' 문구 ${qf}곳을 '퀄리티'로`:''].filter(Boolean).join(' · ')}. 다른 역량과 점수는 건드리지 않습니다.</span><span class="sp"></span><button class="btn sm" data-act="compSeed2New">추천대로 정리</button></div>`; }
+  { const mi=seedMissing(), fx=seedFix(), pf=fx.filter(planFix).length, qf=fx.length-pf; if(!emp&&(mi.length||fx.length)&&S.competencies.length) h+=`<div class="strip info"><span>추천대로 정리하면: ${[mi.length?`추천 역량 ${mi.length}개 추가 (${mi.map(x=>esc(x[1])).join(', ')})`:'',pf?`기획 직무 역량 ${pf}개 적용 직군을 '기획'으로`:'',qf?`'${QW}' 문구 ${qf}곳을 '퀄리티'로`:''].filter(Boolean).join(' · ')}. 다른 역량과 점수는 건드리지 않습니다.</span><span class="sp"></span><button class="btn sm" data-act="compSeed2New">추천대로 정리</button></div>`; }
   const gaps=[...new Set(activePeople().map(p=>String(p.jobGroup||'').trim()))].filter(g=>!S.competencies.some(k=>k.type==='직무'&&(!toks(k.grp).length||toks(k.grp).includes(g))));
-  if(gaps.length) h+=`<div class="strip"><span>직무 역량이 하나도 없는 직군: ${gaps.map(g=>esc(g||'직군 미지정')).join(', ')}. 이 직군은 공통 역량만으로 평가됩니다.</span></div>`;
+  if(!emp&&gaps.length) h+=`<div class="strip"><span>직무 역량이 하나도 없는 직군: ${gaps.map(g=>esc(g||'직군 미지정')).join(', ')}. 이 직군은 공통 역량만으로 평가됩니다.</span></div>`;
   const list=S.competencies.filter(k=>onSide(compSide(k),tab)).sort((a,b)=>CTYPES.indexOf(a.type)-CTYPES.indexOf(b.type)||(a.order??99)-(b.order??99));
-  return h+`<section class="panel"><h2>${tab==='des'?'디자인':'AE (기획)'} 역량 <small>공통 · 리드 역량은 두 탭에 같고, 직무 역량만 다릅니다</small></h2>${compSections(list,tab,'<th style="width:110px">역량 유형</th><th style="width:190px">역량 이름</th><th>정의</th><th style="width:140px">적용</th><th class="r" style="width:80px">쓰는 평가</th><th style="width:60px"></th>',k=>`<tr><td>${ctPill(k.type)}</td><td><b>${esc(k.name)}</b>${exTag(k)}</td><td>${esc(k.def||'')}</td><td><small>${k.type==='리드'?'조직장':toks(k.grp).join(', ')||'전원'}</small></td><td class="r n">${S.cycles.filter(c=>c.comps?.[k.id]!=null).length}개</td><td class="r"><button class="btn sm" data-act="compEdit" data-id="${k.id}">수정</button></td></tr>`,'이 유형의 역량이 없습니다')}</section>`;
+  return h+`<section class="panel"><h2>${tab==='des'?'디자인':'AE (기획)'} 역량 <small>공통 · 리드 역량은 두 탭에 같고, 직무 역량만 다릅니다</small></h2>${compSections(list,tab,'<th style="width:110px">역량 유형</th><th style="width:190px">역량 이름</th><th>정의</th><th style="width:140px">적용</th><th class="r" style="width:80px">쓰는 평가</th><th style="width:60px"></th>',k=>`<tr><td>${ctPill(k.type)}</td><td><b>${esc(k.name)}</b>${exTag(k)}</td><td>${esc(k.def||'')}</td><td><small>${k.type==='리드'?'조직장':toks(k.grp).join(', ')||'전원'}</small></td><td class="r n">${S.cycles.filter(c=>c.comps?.[k.id]!=null).length}개</td><td class="r"><button class="btn sm" data-act="compEdit" data-id="${k.id}">수정</button></td></tr>`,'이 유형의 역량이 없습니다')}${ownHTML()}</section>`;
+}
+/* ───────── 내 정성 목표 (2026-12-29) ─────────
+   본인이 추가하면 역량 화면 맨 밑에 생깁니다. 연초 목표(reviews의 plan_연도_사람 → goals)에 저장하므로 내 목표와 중간 평가에 그대로 이어집니다.
+   사원 · 팀장은 Apps Script의 selfPlan으로 본인 것만 저장합니다. 중간 평가에 본인 평가를 냈거나 마감했으면 그해 목표는 잠급니다. */
+const OWN_P={};   /* 저장 중인 내용: 연도 → {goals,err} */
+const ownList=(y,me)=>(OWN_P[y]?.goals||planOf(y,me.id)?.goals||[]).filter(x=>String(x.text||'').trim());
+const ownLock=(y,me)=>{ const c=pvCyc(y,'mid'); return !!c&&(c.status==='마감'||getRev(c,'self',me.id)?.status==='done'); };
+const ownYears=me=>{ const t=+today().slice(0,4); return [t+1,t].filter(y=>!ownLock(y,me)); };
+function ownHTML(){
+  const me=hrMe(); if(!me||me.wapr==='ceo'||ui.viewAs) return '';
+  const ys=[...new Set([...S.reviews.filter(r=>r.stage==='plan'&&r.targetId===me.id).map(r=>+r.year||+String(r.id).split('_')[1]),...Object.keys(OWN_P).map(Number)])].filter(Boolean).sort((a,b)=>b-a);
+  const L=ys.flatMap(y=>ownList(y,me).map(x=>({y,x}))), can=ownYears(me).length>0;
+  const btn=can?'<button class="btn sm primary" data-act="ownAdd">+ 목표 추가</button>':'';
+  return `<div class="sec" style="margin-top:14px"><h3>내 정성 목표 <span>${L.length?`본인이 설정 · ${L.length}개`:''}</span></h3>${L.length?`<div class="scroll"><table style="min-width:660px"><thead><tr><th style="width:110px">역량 유형</th><th style="width:190px">목표</th><th>실천 방법</th><th style="width:140px">연도</th><th class="r" style="width:80px"></th><th style="width:60px"></th></tr></thead><tbody>${L.map(({y,x})=>`<tr><td><span class="pill own">정성 목표</span></td><td><b>${esc(x.text)}</b></td><td style="white-space:pre-line">${esc(x.note||'')||'<span class="dim">–</span>'}</td><td><small>${y}년</small></td><td class="r">${OWN_P[y]?`<span class="pill ${OWN_P[y].err?'bad':'warn'}">${OWN_P[y].err?'저장 안 됨':'저장 중'}</span>`:''}</td><td class="r">${ownLock(y,me)?'<small class="dim">평가 완료</small>':`<button class="btn sm" data-act="ownMod" data-y="${y}" data-id="${esc(x.id)}">수정</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="dim" style="margin:4px 0 0">아직 추가한 목표가 없습니다. 새해 목표를 추가하면 여기에 생깁니다.</p>'}${btn?`<div style="margin-top:12px">${btn}</div>`:''}</div>`;
+}
+function ownForm(y,id){
+  const me=hrMe(); if(!me) return; const ys=ownYears(me), old=id?ownList(y,me).find(x=>x.id===id):null; if(id&&!old||!ys.length) return;
+  const def=+today().slice(5,7)>=11&&ys.includes(+today().slice(0,4)+1)?+today().slice(0,4)+1:ys[ys.length-1];
+  formModal({title:old?'내 정성 목표 수정':'내 정성 목표 추가',sub:'숫자로 재기 어려운 목표를 적습니다. 내 목표 화면과 중간 평가에도 이 목표가 나옵니다',self:'own',values:old||{y:def},fields:[
+    ...(old?[]:[{k:'y',label:'연도',type:'select',options:ys.map(v=>[v,v+'년']),half:1}]),
+    {k:'text',label:'목표',required:1,hint:'예: 클라이언트가 먼저 찾는 담당자 되기'},{k:'note',label:'실천 방법',type:'textarea',hint:'어떻게 할지, 무엇을 보면 이뤘다고 할 수 있는지 적습니다'}],
+    onSave:async v=>{ const yy=old?+y:+v.y, L=clone(ownList(yy,me)), it={id:old?.id||'i'+uid(),text:v.text.slice(0,200),note:v.note.slice(0,1000)};
+      if(!it.text){ toast('목표를 적으세요',1); throw 0; } if(!old&&L.length>=10){ toast('한 해에 10개까지 추가할 수 있습니다',1); throw 0; }
+      ownSave(yy,me,old?L.map(x=>x.id===it.id?{...x,...it}:x):[...L,it]); },
+    onDelete:old?async()=>ownSave(+y,me,ownList(+y,me).filter(x=>x.id!==id)):null});
+}
+function ownSave(y,me,goals){
+  const id=planId(y,me.id), p=OWN_P[y]={goals};
+  const send=()=>{ p.err=0; const t=wkTok(), ex=planOf(y,me.id);
+    const go=!ro?db.collection('reviews').doc(id).set({...(ex?strip(ex):{cycleId:'plan'+y,stage:'plan',targetId:me.id,reviewerId:'',year:+y,fixes:[],mGoals:[],mFixes:[]}),goals,status:'done',updatedAt:today()})
+      :!t?Promise.reject(new Error('다시 로그인해 주세요')):remote({action:'selfPlan',year:+y,pid:me.id,goals,works:{id:t.id,h:t.h}}).then(()=>syncAll(true));
+    return Promise.resolve(go).then(()=>{ if(OWN_P[y]===p) delete OWN_P[y]; if(canPaint()) render(); },
+      e=>{ p.err=1; if(canPaint()) render(); throw /알 수 없는 요청|보안 키/.test(e.message||'')?new Error('HR 시트(Apps Script)에 본인 목표 저장 기능을 아직 넣지 않았습니다. 관리자에게 알려 주세요.'):e; }); };
+  bgSave('own|'+y,send,'목표를 저장했습니다'); setTimeout(()=>render(),0);
 }
 function compForm(k){ formModal({title:k?'역량 수정':'역량 추가',values:k||{type:ui.compTab||'공통'},fields:[
   {k:'type',label:'역량 유형',type:'select',options:CTYPES.map(t=>[t,t+' 역량']),half:1,hint:'리드 역량은 조직장에게만 적용됩니다'},{k:'name',label:'역량 이름',required:1,half:1},
@@ -3938,7 +3975,7 @@ const MENU=[
   ['','home','홈','home',[['home','홈','ate'],['todo','할 일','ate','home'],['praise','인정','ate','home'],['notice','공지','ate','home']]],
   ['','att','근태·결재','ok',[['apr','결재할 것','at'],['cal','휴가·근무표','ate','','','달력'],['shift','근무표','at','cal',1],['work','근무 기록','ate','cal',1],['leave','연차','ate','cal',1],['mine','내 신청','ate'],
     ['flow','문서','at','apr'],['expense','비용 · 영수증','at','apr'],['flow','문서','e','mine'],['expense','비용 · 영수증','e','mine']]],
-  ['','perf','목표·역량','goal',[['perf','팀원별','ate'],['goal','팀 목표','at'],['proj','프로젝트 실적','ate'],['comp','역량 항목','at'],['meet','원온원','at','perf']]],
+  ['','perf','목표·역량','goal',[['perf','팀원별','ate'],['goal','팀 목표','at'],['proj','프로젝트 실적','ate'],['comp','역량 항목','ate'],['meet','원온원','at','perf']]],
   ['','eval','평가','bars',[['eval','평가','ate']]],
   ['','myob','온보딩','lib',[['onboard','온보딩','n']]],            /* 신규 입사자 · 버디 (관리 권한 없는 사람) */
   ['','org','구성원','me',[['org','구성원','at'],['hire','채용·온보딩','a','','','채용'],['onboard','온보딩','a','hire',1],['onboard','온보딩','t'],['insight','숫자로 보기','a'],['contract','계약','a','org']]],
@@ -4399,7 +4436,7 @@ function pjList(c){
 
 /* 연도: 평가가 있는 해 + 관리자가 추가한 해 + 올해. 고른 연도는 목표·역량 안에서 함께 바뀝니다 */
 const yrCfg = ()=>(by(S.config||[],'years')?.list||[]).map(Number).filter(Boolean);
-const hrYears = ()=>[...new Set([...S.cycles.map(c=>+cYear(c)).filter(Boolean),...yrCfg(),+today().slice(0,4),pfYear()])].sort((a,b)=>a-b);
+const hrYears = ()=>[...new Set([...S.cycles.map(c=>+cYear(c)).filter(Boolean),...yrCfg(),...S.reviews.filter(r=>r.stage==='plan'&&(r.goals||[]).length).map(r=>+r.year).filter(Boolean),+today().slice(0,4),pfYear()])].sort((a,b)=>a-b);
 function yrPick(y){ ui.yr=+y; const c=pfCycle(+y); if(c) ui.cycleId=c.id; render(); }
 function yrDlg(){
   if(hrRole()!=='a'||ro) return;
@@ -4440,7 +4477,7 @@ function vProj(){
 
 /* 역량: 역량 사전 · 성과 지표 · 이번 평가에 쓰는 항목을 한 탭에 (예전 평가 > 평가 항목, 성과 지표) */
 function vCompAll(){
-  const T=[['','역량'],['metric','성과 지표'],['used','평가에 쓰는 항목']], t=T.some(x=>x[0]===ui.cpTab)?ui.cpTab:'', bar='', c=curCycle();
+  const T=[['','역량'],['metric','성과 지표'],['used','평가에 쓰는 항목']], t=hrRole()!=='e'&&T.some(x=>x[0]===ui.cpTab)?ui.cpTab:'', bar='', c=curCycle();
   const body=t==='metric'?vMetrics():t==='used'?head('평가에 쓰는 항목',c?`${esc(c.name)}에 실제로 쓰는 역량과 성과 지표입니다.`:'',cycleSel())+statusStrip()+(c?EV.items(c):empty('아직 평가가 없습니다','평가를 만들면 여기에 항목이 보입니다.')):vComp();
   return bar+body;
 }
@@ -4527,6 +4564,7 @@ function sxSegs(){
   const base=tb[4]?tb[3]:v, sub=sxKids(v).filter(t=>t[0]===base||(t[3]===base&&t[4]));
   if(sub.length>1) return `<nav class="sx-seg" aria-label="보기">${sub.map(t=>`<a href="#${t[0]}"${t[0]===v?' aria-current="page"':''}>${t[5]||t[1]}</a>`).join('')}</nav>`;
   const st=(k,items,cur)=>`<div class="sx-seg" role="group" aria-label="보기">${items.map(([x,l])=>`<button data-act="tab" data-k="${k}" data-v="${x}" aria-pressed="${cur===x}">${l}</button>`).join('')}</div>`;
+  if(v==='comp'&&hrRole()==='e') return '';   /* 사원은 역량 화면만 */
   if(v==='comp') return st('cpTab',[['','역량'],['metric','성과 지표'],['used','평가에 쓰는 항목']],ui.cpTab||'');
   if(v==='org') return st('orgTab',[['list','구성원 관리'],['chart','조직도'],['appoint','인사 발령']],ui.orgTab);
   return '';
@@ -4696,7 +4734,7 @@ const A={
   selfCancel:async d=>{ try{ await selfCall('selfCancel',{sheet:d.c,id:d.id},'취소했습니다'); }catch(_){} },
   certPrint:d=>{ const c=by(S.docs,d.id); if(c) certPrint(c); },
   certDone:async d=>{ const c=by(S.docs,d.id); if(!c) return; try{ await put('docs',c.id,{...strip(c),status:'발급 완료',issued:today()}); closeDlg(); }catch(_){} },
-  wkLogout:()=>wkLogout(), wkLink:d=>wkLink(d.id), wkState:d=>wkState(d.id), hcOpen:d=>hcOpen(d.id),
+  wkLogout:()=>wkLogout(), wkLink:d=>wkLink(d.id), wkState:d=>wkState(d.id), ownAdd:()=>ownForm(), ownMod:d=>ownForm(+d.y,d.id), hcOpen:d=>hcOpen(d.id),
   hcSel:d=>{ ui.hcSel=d.d; if(d.d.slice(0,7)!==(ui.hcMonth||today().slice(0,7))) ui.hcMonth=d.d.slice(0,7); render(); },
   hcMon:d=>{ const cur=(ui.hcMonth||today().slice(0,7))+'-01'; ui.hcMonth=+d.d===0?'':addMonths(cur,+d.d).slice(0,7); ui.hcSel=+d.d===0?today():(ui.hcMonth+'-01'); render(); },
   hcShow:d=>{ HC_SHOW[d.k]=HC_SHOW[d.k]?0:1; try{ localStorage.setItem('marple_hr_cal_show',JSON.stringify(HC_SHOW)); }catch(_){} render(); },
