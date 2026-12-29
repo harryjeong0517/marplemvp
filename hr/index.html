@@ -1364,7 +1364,7 @@ const posOf = p=>esc(orgName(p.orgId))+(p.title?' · '+esc(p.title):'');
 function vOrg(){
   const sc=hrRole()==='a'?null:mtScope(hrMe()), pick=ui.pfP&&(!sc||sc.has(ui.pfP))?by(S.people,ui.pfP):null; if(pick) return sxPerson(pick);
   const cyc=hrRole()==='a'?curCycle():null, pr=cyc?personRows(cyc):[];
-  let h=head('구성원',useWorks()?'이름 · 소속(본부 · 팀) · 직책 · 이메일 · 재직 여부는 MARPLE WORKS에서 가져옵니다. 입사일 · 사번 · 직군처럼 HR에서만 쓰는 값은 [수정]에서 넣습니다.':'조직과 구성원 정보는 평가, 휴가, 채용, 온보딩의 기준입니다. 이름을 누르면 목표 수립 · 중간 평가 · 최종 평가가 열립니다.',(hrRole()==='a'?'<a class="btn" href="#contract">계약</a>':'')+(useWorks()?`<a class="btn" href="${WK.HOME}" target="marple_works">MARPLE WORKS에서 관리</a>`:'<button class="btn" data-act="orgNew">조직 추가</button><button class="btn primary" data-act="personNew">구성원 추가</button>'))+statusStrip()+orphanHTML();
+  let h=head('구성원',useWorks()?'이름 · 소속(본부 · 팀) · 직책 · 이메일은 MARPLE WORKS에서 가져옵니다. 재직 상태(재직 · 휴직 · 퇴사)와 입사일 · 사번 · 직군은 [수정]에서 넣습니다.':'조직과 구성원 정보는 평가, 휴가, 채용, 온보딩의 기준입니다. 이름을 누르면 목표 수립 · 중간 평가 · 최종 평가가 열립니다.',(hrRole()==='a'?'<a class="btn" href="#contract">계약</a>':'')+(useWorks()?`<a class="btn" href="${WK.HOME}" target="marple_works">MARPLE WORKS에서 관리</a>`:'<button class="btn" data-act="orgNew">조직 추가</button><button class="btn primary" data-act="personNew">구성원 추가</button>'))+statusStrip()+orphanHTML();
   if(!S.orgs.length&&!S.people.length) return h+empty('아직 등록된 조직과 구성원이 없습니다','조직을 먼저 만들고 구성원을 추가하세요. 평가, 채용, 온보딩이 모두 이 정보를 기준으로 움직입니다.','<button class="btn primary" data-act="orgNew">첫 조직 만들기</button>');
   if(ui.orgTab==='chart') return h+orgChart();
   if(ui.orgTab==='appoint') return h+appointList();
@@ -1398,7 +1398,7 @@ function orgForm(o){ if(useWorks()){ if(o) return orgFormW(o); toast('조직은 
   {k:'lead',label:'조직장',type:'select',options:[['','미정'],...activePeople().map(p=>[p.id,p.name])],half:1},{k:'grp',label:'조직 직군',half:1,hint:'조직 성과 지표를 고르는 기준. 예: 기획, 운영, 디자인'}],
   onSave:v=>put('orgs',o?.id||uid(),{...strip(o||{}),...v}),
   onDelete:o?async()=>{ if(S.people.some(p=>p.orgId===o.id)){toast('구성원이 남아 있는 조직은 삭제할 수 없습니다',1);throw 0;} await del('orgs',o.id); if(ui.orgId===o.id) ui.orgId=''; }:null}); }
-function personForm(p){ if(useWorks()){ if(p&&p.wid) return personFormW(p); if(!p){ toast('구성원은 MARPLE WORKS의 사용자 관리에서 추가합니다',1); return; } } formModal({title:p?'구성원 수정':'구성원 추가',values:p||{orgId:ui.orgId,status:'재직',joined:today()},fields:[
+function personForm(p){ if(useWorks()){ if(p&&(p.wid||p.orphan)) return personFormW(p); if(!p){ toast('구성원은 MARPLE WORKS의 사용자 관리에서 추가합니다',1); return; } } formModal({title:p?'구성원 수정':'구성원 추가',values:p||{orgId:ui.orgId,status:'재직',joined:today()},fields:[
   {k:'name',label:'이름',required:1,half:1},{k:'title',label:'직책',half:1},
   {k:'orgId',label:'주조직',type:'select',options:orgOpts(),half:1},{k:'status',label:'재직 상태',type:'select',options:[['재직','재직'],['휴직','휴직'],['퇴사','퇴사']],half:1},
   {k:'empNo',label:'사번',half:1},{k:'email',label:'이메일',half:1},{k:'rank',label:'직위',half:1,hint:'예: 대리, 과장'},{k:'level',label:'직급',half:1},
@@ -3696,6 +3696,10 @@ function wkCache(){
 }
 /* 구성원 · 조직 만들기: WORKS 계정 · 팀 · 본부를 바탕으로, HR에만 있는 값(입사일 · 사번 등)을 덧붙입니다 */
 const WK_OWN=['orgId','title','mobile','wrole','wapr','wteam','wsrc','orphan'];
+/* HR에서 고른 재직 상태. hrst = '계정상태:고른 값' (on 사용 중, off 비활성, none WORKS에서 삭제). 계정 상태가 바뀌면 예전 선택은 쓰지 않습니다 */
+const HR_ST=[['재직','재직'],['휴직','휴직'],['퇴사','퇴사']];
+const hrSt=(r,a)=>{ const [k,v]=String(r?.hrst||'').split(':'); return k===a&&HR_ST.some(x=>x[0]===v)?v:''; };
+const hrAcct=p=>p.orphan||!p.wid?'none':WD.users.find(u=>u.id===p.wid)?.status==='active'?'on':'off';
 function derive(){ derive0(); pjMerge(); }
 function derive0(){
   if(!useWorks()){ S.people=RAW.people; S.orgs=RAW.orgs; WK_ORPH=[]; GM=new Map(); return; }
@@ -3717,17 +3721,19 @@ function derive0(){
     const o={...(r||{}),id:r?r.id:'wt_'+t.id,wref:'t:'+t.id,name:t.name,parent:t.deptId&&byDept[t.deptId]||'',lead:L?P(L):'',wkind:'team'}; orgs.push(o); byTeam[t.name]=o.id; });
   const people=users.map(u=>{ const m=pid[u.id], r=m.r||{}, act=u.status==='active';
     return {...r,id:m.id,wid:u.id,name:u.name||r.name||'',email:u.email||r.email||'',mobile:u.mobile||u.phone||r.mobile||'',title:u.position||r.title||'',rank:r.rank||u.position||'',
-      orgId:byTeam[u.team]||'',wteam:u.team||'',status:!act?'퇴사':r.status==='휴직'?'휴직':'재직',wrole:u.role||'',wapr:u.approvalRole||'',wsrc:1}; });
+      orgId:byTeam[u.team]||'',wteam:u.team||'',status:hrSt(r,act?'on':'off')||(!act?'퇴사':r.status==='휴직'?'휴직':'재직'),wrole:u.role||'',wapr:u.approvalRole||'',wsrc:1}; });
   const orph=rawP.filter(p=>!used.has(p.id));
-  orph.filter(p=>p.status==='퇴사').forEach(p=>people.push({...p,orphan:1}));   /* WORKS에서 지운 퇴사자는 기록 보존용으로 남김 */
-  WK_ORPH=orph.filter(p=>p.status!=='퇴사');
+  /* WORKS에서 지운 사람: HR에서 상태를 고르면 그 상태로 명단에 남고, 고르기 전에는 구성원 화면 위쪽에 따로 보입니다 */
+  const orSt=p=>hrSt(p,'none')||(p.status==='퇴사'?'퇴사':'');
+  orph.filter(orSt).forEach(p=>people.push({...p,status:orSt(p),orphan:1}));
+  WK_ORPH=orph.filter(p=>!orSt(p));
   S.people=people; S.orgs=orgs; GM=new Map();
   const w2p={}; people.forEach(p=>{ if(p.wid&&p.id!=='w_'+p.wid) w2p['w_'+p.wid]=p.id; });
   if(Object.keys(w2p).length) for(const c of COLS) if(!(c in RAW)) for(const x of S[c]||[]) for(const f of ['personId','authorId','memberId','leadId','toId','fromId','buddyId','targetId','reviewerId']) if(typeof x[f]==='string'&&w2p[x[f]]) x[f]=w2p[x[f]];
 }
 /* 저장할 때: WORKS가 정하는 값은 HR 시트에 쓰지 않습니다 */
 function wkClean(col,item){ if(!useWorks()) return item; const o={...item};
-  if(col==='people'){ if(o.wid) WK_OWN.forEach(k=>delete o[k]); delete o.orphan; }
+  if(col==='people'){ if(o.wid) WK_OWN.forEach(k=>{ if(!(o.orphan&&(k==='orgId'||k==='title'))) delete o[k]; }); delete o.orphan; }
   if(col==='orgs'){ ['parent','lead','wkind'].forEach(k=>delete o[k]); }
   return o; }
 const rawOf = (col,id)=>by(RAW[col],id);
@@ -3883,25 +3889,44 @@ function hcOpen(id){ const mon=ui.hcMonth||today().slice(0,7), it=hcItems(addDay
 
 /* ───────── 구성원 · 조직: WORKS 기준 화면 ───────── */
 function personFormW(p){
-  const raw=rawOf('people',p.id)||{}, act=p.status!=='퇴사';
-  formModal({title:'구성원 HR 정보',sub:`${p.name} · ${orgName(p.orgId)}${p.title?' · '+p.title:''}${p.email?' · '+p.email:''} — 이름 · 소속 · 직책 · 이메일 · 재직 여부는 MARPLE WORKS 사용자 관리에서 바꿉니다`,
-    values:{...p,status:p.status==='휴직'?'휴직':'재직'},fields:[
-    ...(act?[{k:'status',label:'근무 상태',type:'select',options:[['재직','재직'],['휴직','휴직']],half:1,hint:'퇴사는 WORKS에서 계정을 비활성으로 바꾸면 됩니다'}]:[]),
+  const raw=rawOf('people',p.id)||{}, ac=hrAcct(p);
+  formModal({title:'구성원 HR 정보',sub:`${p.name} · ${orgName(p.orgId)}${p.title?' · '+p.title:''}${p.email?' · '+p.email:''} — ${p.orphan?'MARPLE WORKS에서 삭제된 계정입니다':'이름 · 소속 · 직책 · 이메일은 MARPLE WORKS 사용자 관리에서 바꿉니다'}`,
+    values:{...p,status:p.status||'재직'},fields:[
+    {k:'status',label:'재직 상태',type:'select',options:HR_ST,half:1,hint:{on:'WORKS 로그인은 그대로입니다. 퇴사했다면 WORKS에서도 계정을 비활성으로 바꾸세요',off:'WORKS에서 비활성인 계정입니다. 쉬는 중이면 휴직을 고르세요',none:'WORKS에서 삭제된 계정입니다'}[ac]},
+    ...(p.orphan?[{k:'orgId',label:'소속',type:'select',options:orgOpts(),half:1},{k:'title',label:'직책',half:1}]:[]),
     {k:'empNo',label:'사번',half:1},{k:'rank',label:'직위',half:1,hint:'평가 레벨에 씁니다. 비우면 WORKS 직책'},{k:'level',label:'직급',half:1},
     {k:'jobGroup',label:'직군',half:1,hint:'예: 기획, 디자인, 웹디자인, 관리. 성과 지표가 직군별로 적용됩니다'},{k:'contract',label:'근로 계약 유형',type:'select',options:[['','선택 안 함'],['정규직','정규직'],['계약직','계약직'],['인턴','인턴'],['프리랜서','프리랜서']],half:1},
     {k:'joined',label:'입사일',type:'date',half:1,hint:'연차 계산의 기준입니다'},{k:'leaveAdj',label:'연차 조정 일수',type:'number',half:1,hint:'이월이나 추가 부여는 +, 차감은 −'},{k:'left',label:'퇴사일',type:'date',half:1,hint:'퇴사한 사람만 적습니다. 인사이트 집계에 쓰입니다'},{k:'note',label:'메모',type:'textarea',hint:'담당 업무, 강점 등 평가와 배치에 참고할 내용'}],
-    onSave:v=>{ if(v.rank===p.title&&!raw.rank) v.rank=''; return put('people',p.id,{...strip(raw),wid:p.wid,name:p.name,email:p.email,...v,status:act?v.status:'퇴사'}); }});
+    onSave:v=>{ if(v.rank===p.title&&!raw.rank) v.rank=''; if(v.status!=='퇴사'&&v.left&&v.left<=today()) v.left=''; return put('people',p.id,{...strip(raw),wid:p.wid,name:p.name,email:p.email,...v,hrst:ac+':'+v.status,...(p.orphan?{orphan:1}:{})}); }});
 }
 function orgFormW(o){ const raw=rawOf('orgs',o.id)||{};
   formModal({title:o.name,sub:`조직 이름 · 상위 조직 · 조직장은 MARPLE WORKS 팀 / 본부 관리에서 바꿉니다${o.lead?' · 조직장 '+(by(S.people,o.lead)?.name||''):''}`,values:o,fields:[
     {k:'grp',label:'조직 직군',hint:'조직 성과 지표를 고르는 기준. 예: 기획, 운영, 디자인'}],
     onSave:v=>put('orgs',o.id,{...strip(raw),wref:o.wref,name:o.name,...v})}); }
+/* 기록에는 남아 있는데 WORKS에도 HR 명단에도 없는 계정 */
+function wkGhosts(){
+  const has=new Set([...S.people,...WK_ORPH].map(p=>p.id)), m=new Map();
+  if(WD.state!=='ok') return [];   /* 서버에서 새로 받은 명단일 때만 판단 */
+  for(const c of COLS) if(!(c in RAW)) for(const x of S[c]||[]) if(!x.sample) for(const f of ['personId','authorId','memberId','leadId','targetId','reviewerId']){ const id=x[f];
+    if(typeof id!=='string'||!id.startsWith('w_')||has.has(id)||wkTv(WD.users.find(u=>u.id===id.slice(2)))) continue;
+    const g=m.get(id)||{id,wid:id.slice(2),name:'',n:0,ghost:1}; g.n++; if(!g.name&&x.ownerName&&x.ownerWid===g.wid) g.name=x.ownerName; m.set(id,g); }
+  return [...m.values()];
+}
+const wkGone = ()=>!useWorks()||ro||!wkAdmin()?[]:[...WK_ORPH,...wkGhosts()];
 function orphanHTML(){
-  if(!useWorks()||!WK_ORPH.length||ro||!wkAdmin()) return '';
+  const L=wkGone(); if(!L.length) return '';
   const taken=new Set(S.people.filter(p=>p.wid&&rawOf('people',p.id)).map(p=>p.wid));
   const opts=WD.users.filter(u=>!wkTv(u)&&u.status==='active'&&!taken.has(u.id)).map(u=>`<option value="${esc(u.id)}">${esc(u.name)}${u.team?' · '+esc(u.team):''}</option>`).join('');
-  return `<section class="panel"><h2>WORKS 계정과 연결되지 않은 HR 기록 <small>${WK_ORPH.length}명 · 연결하면 평가 · 휴가 기록이 그 계정으로 이어집니다</small></h2><div class="scroll"><table style="min-width:620px"><thead><tr><th>HR에 있던 이름</th><th>이메일</th><th>WORKS 계정</th><th></th></tr></thead><tbody>${WK_ORPH.map(p=>`<tr><td><b>${esc(p.name||'')}</b>${exTag(p)}</td><td>${esc(p.email||'')}</td><td><select id="wl_${esc(p.id)}"><option value="">선택하세요</option>${opts}</select></td><td class="r"><button class="btn sm primary" data-act="wkLink" data-id="${esc(p.id)}">연결</button></td></tr>`).join('')}</tbody></table></div></section>`;
+  return `<section class="panel"><h2>WORKS에 계정이 없는 구성원 <small>${L.length}명 · 재직 상태를 고르면 평가 · 휴가 기록은 남고 명단에 그 상태로 표시됩니다</small></h2><div class="scroll"><table style="min-width:900px"><thead><tr><th>이름</th><th>이메일</th><th>재직 상태</th><th>퇴사일</th><th></th><th>계정을 새로 만든 경우</th></tr></thead><tbody>${L.map(p=>{ const i=esc(p.id);
+    return `<tr><td>${p.name?`<b>${esc(p.name)}</b>${exTag(p)}`:`<input id="wn_${i}" placeholder="이름 입력" aria-label="이름" style="width:120px">`}${p.ghost?`<small class="dim" style="display:block">남은 기록 ${p.n}건</small>`:''}</td><td>${esc(p.email||'')||'<span class="dim">–</span>'}</td>
+    <td><select id="ws_${i}" aria-label="재직 상태"><option value="">선택하세요</option>${['퇴사','휴직','재직'].map(v=>`<option>${v}</option>`).join('')}</select></td><td><input type="date" id="wd_${i}" aria-label="퇴사일" value="${esc(p.left||'')}"></td><td><button class="btn sm primary" data-act="wkState" data-id="${i}">저장</button></td>
+    <td>${p.ghost?'<span class="dim">–</span>':`<div class="va" style="justify-content:flex-start"><select id="wl_${i}" aria-label="WORKS 계정"><option value="">WORKS 계정 선택</option>${opts}</select><button class="btn sm" data-act="wkLink" data-id="${i}">연결</button></div>`}</td></tr>`; }).join('')}</tbody></table></div><p class="fine" style="margin-top:10px">퇴사일은 퇴사를 골랐을 때만 저장합니다. 고른 상태는 나중에 구성원 표의 [수정]에서 바꿀 수 있습니다.</p></section>`;
 }
+async function wkState(id){
+  const p=wkGone().find(x=>x.id===id); if(!p) return; const g=k=>$('#'+k+'_'+CSS.escape(id))?.value.trim()||'', st=g('ws'), left=g('wd'), name=p.name||g('wn');
+  if(!name){ toast('이름을 적으세요',1); return; } if(!st){ toast('재직 상태를 고르세요',1); return; }
+  const r=rawOf('people',id)||{wid:p.wid}, o={...strip(r),name,status:st,hrst:'none:'+st,orphan:1}; if(st==='퇴사'&&left) o.left=left; if(st!=='퇴사') delete o.left;
+  try{ await put('people',id,o); }catch(_){} }
 async function wkLink(id){ const r=rawOf('people',id), wid=$('#wl_'+CSS.escape(id))?.value; if(!r) return; if(!wid){ toast('연결할 WORKS 계정을 고르세요',1); return; }
   try{ await db.collection('people').doc(id).set({...strip(r),wid}); toast('연결했습니다'); }catch(_){} }
 
@@ -4608,6 +4633,7 @@ function vHome(){
   const L=[], miss=pr.filter(r=>r.ev?.status!=='done'), om=orr.filter(r=>r.ev?.status!=='done'), nm=r=>esc(r.p.name), pend=aprItems();
   const sl={self:'본인',peer:'동료',up:'상향',down:'하향',ceo:'대표'}, sn=cyc?STG.filter(([k])=>stOn(cyc,k)&&stState(cyc,k)==='run').map(([k])=>[sl[k]||k,pr.filter(r=>stFor(cyc,k,r.p)&&getRev(cyc,k,r.p.id)?.status!=='done').length]).filter(x=>x[1]):[];
   if(miss.length||sn.length) L.push([miss.length?`평가 미확정 ${miss.length}명`:'평가 미제출',sn.length?sn.map(x=>x.join(' ')).join(', ')+'명 미제출':sxNames(miss,nm),sxGo('eval','평가하기')]);
+  const wg=wkGone(); if(wg.length) L.unshift([`WORKS에서 삭제된 계정 ${wg.length}명`,'퇴사 · 휴직을 골라 주세요: '+sxNames(wg,p=>esc(p.name||'이름 없음')),sxGo('org','상태 고르기')]);
   if(om.length) L.push([`조직 평가 미확정 ${om.length}개`,sxNames(om,r=>esc(r.o.name)),sxEv('perf','평가하기')]);
   if(pend.length) L.push([`결재 대기 ${pend.length}건`,[...new Set(pend.map(x=>x.k))].join(', '),sxGo('apr','결재하기')]);
   const low=scored.filter(r=>['C','D'].includes(gm[r.p.id]?.fin)); if(low.length) L.push([`최종 C·D 등급 ${low.length}명`,sxNames(low,nm),sxEv('result','보기')]);
@@ -4670,7 +4696,7 @@ const A={
   selfCancel:async d=>{ try{ await selfCall('selfCancel',{sheet:d.c,id:d.id},'취소했습니다'); }catch(_){} },
   certPrint:d=>{ const c=by(S.docs,d.id); if(c) certPrint(c); },
   certDone:async d=>{ const c=by(S.docs,d.id); if(!c) return; try{ await put('docs',c.id,{...strip(c),status:'발급 완료',issued:today()}); closeDlg(); }catch(_){} },
-  wkLogout:()=>wkLogout(), wkLink:d=>wkLink(d.id), hcOpen:d=>hcOpen(d.id),
+  wkLogout:()=>wkLogout(), wkLink:d=>wkLink(d.id), wkState:d=>wkState(d.id), hcOpen:d=>hcOpen(d.id),
   hcSel:d=>{ ui.hcSel=d.d; if(d.d.slice(0,7)!==(ui.hcMonth||today().slice(0,7))) ui.hcMonth=d.d.slice(0,7); render(); },
   hcMon:d=>{ const cur=(ui.hcMonth||today().slice(0,7))+'-01'; ui.hcMonth=+d.d===0?'':addMonths(cur,+d.d).slice(0,7); ui.hcSel=+d.d===0?today():(ui.hcMonth+'-01'); render(); },
   hcShow:d=>{ HC_SHOW[d.k]=HC_SHOW[d.k]?0:1; try{ localStorage.setItem('marple_hr_cal_show',JSON.stringify(HC_SHOW)); }catch(_){} render(); },
