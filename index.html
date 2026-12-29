@@ -431,6 +431,7 @@ tbody tr { cursor: pointer; transition: background 0.1s; }
 .client-dropdown-header { padding: 6px 12px; font-size: 11px; color: var(--text3); font-weight: 600; background: #fafbfc; border-bottom: 1px solid var(--line2); }
 
 /* Sortable Table Header */
+.th-sum { margin-top:4px; font-size:14px; font-weight:800; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .sortable-th { user-select:none; transition:color 0.15s; }
 .sortable-th:hover { color:var(--marple) !important; }
 .sortable-th.sort-active { color:var(--marple); }
@@ -2412,7 +2413,7 @@ tbody.mf-late > tr:nth-child(n+61){display:none}
               <thead>
                 <tr>
                   <th id="th-period" class="sortable-th" onclick="toggleSort('period')" style="cursor:pointer;white-space:nowrap;">
-                    기간 <span id="sort-icon-period" class="sort-icon">↕</span>
+                    행사일 <span id="sort-icon-period" class="sort-icon">↕</span>
                   </th>
                   <th>PO번호</th>
                   <th id="th-name" class="sortable-th" onclick="toggleSort('name')" style="cursor:pointer;">
@@ -2429,12 +2430,15 @@ tbody.mf-late > tr:nth-child(n+61){display:none}
                   </th>
                   <th id="th-revenue" class="sortable-th" onclick="toggleSort('revenue')" style="cursor:pointer;">
                     견적금액 <span id="sort-icon-revenue" class="sort-icon">↕</span>
+                    <div class="th-sum" id="th-sum-revenue"></div>
                   </th>
                   <th id="th-purchase" class="sortable-th" onclick="toggleSort('purchase')" style="cursor:pointer;">
                     매입금액 <span id="sort-icon-purchase" class="sort-icon">↕</span>
+                    <div class="th-sum" id="th-sum-purchase"></div>
                   </th>
                   <th id="th-profitRate" class="sortable-th" onclick="toggleSort('profitRate')" style="cursor:pointer;">
                     수익률 <span id="sort-icon-profitRate" class="sort-icon">↕</span>
+                    <div class="th-sum" id="th-sum-profitRate"></div>
                   </th>
                   <th id="th-status" class="sortable-th" onclick="toggleSort('status')" style="cursor:pointer;">
                     상태 <span id="sort-icon-status" class="sort-icon">↕</span>
@@ -4278,7 +4282,7 @@ function renderDashLeaveOverview() {
 //  PROJECTS LIST
 // ════════════════════════════════════════════
 // 현재 정렬 상태
-let _projSort = { key: 'period', dir: 'desc' }; // 기본: 기간 최신순
+let _projSort = { key: 'period', dir: 'desc' }; // 기본: 행사일 최신순
 
 function toggleSort(key) {
   if (_projSort.key === key) {
@@ -4713,7 +4717,7 @@ function renderProjectsList() {
   const STATUS_ORDER = { '대기': 0, '진행중': 1, '완료': 2 };
   projects.sort((a, b) => {
     switch (key) {
-      case 'period':     return mul * ((a.startDate||'').localeCompare(b.startDate||''));
+      case 'period':     return mul * pjBaseDate(a).localeCompare(pjBaseDate(b));   // 행사일 기준 (없으면 시작일)
       case 'name':       return mul * a.name.localeCompare(b.name, 'ko');
       case 'client':     return mul * (a.client||'').localeCompare(b.client||'', 'ko');
       case 'manager':    return mul * (a.manager||'').localeCompare(b.manager||'', 'ko');
@@ -4753,6 +4757,14 @@ function renderProjectsList() {
     resetBtn.style.fontWeight   = hasFilter ? '700' : '400';
   }
 
+  // ── 머리줄 합계: 지금 목록에 보이는 프로젝트 전부 ──
+  const sumRev = projects.reduce((s, p) => s + projectRevenue(p), 0);
+  const sumBuy = projects.reduce((s, p) => s + projectPurchase(p) + projectCardTotal(p), 0);
+  const setSum = (k, v) => { const e = document.getElementById('th-sum-' + k); if (e) e.textContent = projects.length ? v : ''; };
+  setSum('revenue', fmt(sumRev));
+  setSum('purchase', fmt(sumBuy));
+  setSum('profitRate', fmtPct(sumRev ? (sumRev - sumBuy) / sumRev * 100 : 0));
+
   const tbody = document.getElementById('projects-tbody');
   if (projects.length === 0) {
     tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">
@@ -4767,10 +4779,10 @@ function renderProjectsList() {
     const rev      = projectRevenue(p);
     const purchase = projectPurchase(p) + projectCardTotal(p);
     const rate     = projectProfitRate(p);
-    const period   = p.startDate
-      ? `<div style="font-size:12px;white-space:nowrap;">${p.startDate}</div>
-         <div style="font-size:11px;color:var(--text3);">~ ${p.endDate||'진행중'}</div>`
-      : '<span style="color:var(--text3);font-size:12px;">미정</span>';
+    const period   = p.eventStart
+      ? `<div style="font-size:12px;white-space:nowrap;">${p.eventStart}</div>` + (p.eventEnd && p.eventEnd !== p.eventStart ? `
+         <div style="font-size:11px;color:var(--text3);">~ ${p.eventEnd}</div>` : '')
+      : `<span style="color:var(--orange);font-size:12px;white-space:nowrap;" title="행사일을 넣기 전까지는 시작일(${p.startDate || '없음'}) 기준으로 분류돼요">행사일 미정</span>`;
     return `
       <tr onclick="openProjectDetail('${p.id}')">
         <td style="padding:8px 12px;">${period}</td>

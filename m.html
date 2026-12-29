@@ -2997,13 +2997,14 @@ function createTask() {
 function vProjects() {
   var P = UI.pj, q = (P.q || '').trim().toLowerCase(), all = projects();
   var list = all.filter(function (p) { return !P.status || p.status === P.status; }).filter(function (p) { return !q || ((p.code || '') + ' ' + p.name + ' ' + (p.client || '') + ' ' + (p.manager || '')).toLowerCase().indexOf(q) >= 0; });
-  list.sort(function (a, b) { return String(b.startDate || '').localeCompare(String(a.startDate || '')); });
+  var evd = function (p) { return String(p.eventStart || p.startDate || p.endDate || ''); };   // PC와 같이 행사일 기준
+  list.sort(function (a, b) { return evd(b).localeCompare(evd(a)); });
   var html = '<div class="tools"><div class="search">' + IC.search + '<input type="search" placeholder="프로젝트명, 코드, 클라이언트 검색" value="' + esc(P.q) + '" oninput="UI.pj.q=this.value;imeSafeRender(\'view\',this,render)"></div>' +
     '<div class="chips">' + [['진행중', '진행중'], ['대기', '대기'], ['완료', '완료'], ['', '전체']].map(function (c) { return '<button class="chip' + (P.status === c[0] ? ' on' : '') + '" onclick="UI.pj.status=\'' + c[0] + '\';render()">' + c[1] + '<em>' + all.filter(function (p) { return !c[0] || p.status === c[0]; }).length + '</em></button>'; }).join('') + '</div></div>';
   html += list.length ? '<div class="list">' + list.map(function (p) {
     var subs = tasks().filter(function (t) { return t.projectId === p.id && t.kind !== 'project' && !t.archived; }), done = subs.filter(function (t) { return t.status === 'done'; }).length;
     var sc = p.status === '완료' ? 'ok' : p.status === '대기' ? 'wait' : 'mid';
-    return '<button class="row" onclick="go(\'project/' + p.id + '\')"><div class="main"><div class="t">' + esc(p.name) + '</div><div class="s">' + (p.code ? '<span class="code">' + esc(p.code) + '</span>' : '') + '<span>' + esc(p.client || '') + '</span><span>' + md(p.startDate) + (p.endDate ? '~' + md(p.endDate) : '') + '</span><span>' + esc(p.manager || '') + '</span>' + (subs.length ? '<span>업무 ' + done + '/' + subs.length + '</span>' : '') + '</div></div><span class="badge ' + sc + '">' + esc(p.status || '') + '</span></button>';
+    return '<button class="row" onclick="go(\'project/' + p.id + '\')"><div class="main"><div class="t">' + esc(p.name) + '</div><div class="s">' + (p.code ? '<span class="code">' + esc(p.code) + '</span>' : '') + '<span>' + esc(p.client || '') + '</span><span>' + (p.eventStart ? '행사 ' + md(p.eventStart) + (p.eventEnd && p.eventEnd !== p.eventStart ? '~' + md(p.eventEnd) : '') : '행사일 미정') + '</span><span>' + esc(p.manager || '') + '</span>' + (subs.length ? '<span>업무 ' + done + '/' + subs.length + '</span>' : '') + '</div></div><span class="badge ' + sc + '">' + esc(p.status || '') + '</span></button>';
   }).join('') + '</div>' : emptyBox(q ? '검색 결과가 없어요' : '프로젝트가 없어요', '프로젝트는 PC ERP에서 만들 수 있어요');
   return { html: html };
 }
