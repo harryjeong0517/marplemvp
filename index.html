@@ -4662,6 +4662,10 @@ function changeProjectStatus(pid, newStatus) {
   }
 }
 
+// 목록의 수익률: 완료(담당자완료 · 관리자완료)되고 매입이 입력된 프로젝트만. 그 전에는 100%처럼 보이므로 null
+function projFinalRate(p) {
+  return (p.status === '완료' || p.adminCompleted) && projectPurchase(p) + projectCardTotal(p) > 0 && projectRevenue(p) ? projectProfitRate(p) : null;
+}
 function renderProjectsList() {
   ensureProjectCodes();
   const search      = document.getElementById('proj-search')?.value.toLowerCase() || '';
@@ -4696,7 +4700,8 @@ function renderProjectsList() {
   // ── 수익률 범위 필터 ─────────────────────────────────────
   if (profitRange) {
     projects = projects.filter(p => {
-      const rate = projectProfitRate(p);
+      const rate = projFinalRate(p);
+      if (rate === null) return false;
       if (profitRange === 'high')   return rate >= 20;
       if (profitRange === 'mid')    return rate >= 10 && rate < 20;
       if (profitRange === 'low')    return rate >= 0  && rate < 10;
@@ -4724,7 +4729,10 @@ function renderProjectsList() {
       case 'team':       return mul * (a.team||'').localeCompare(b.team||'', 'ko');
       case 'revenue':    return mul * (projectRevenue(a) - projectRevenue(b));
       case 'purchase':   return mul * ((projectPurchase(a)+projectCardTotal(a)) - (projectPurchase(b)+projectCardTotal(b)));
-      case 'profitRate': return mul * (projectProfitRate(a) - projectProfitRate(b));
+      case 'profitRate': {   // 아직 수익률이 없는 프로젝트는 항상 아래로
+        const ra = projFinalRate(a), rb = projFinalRate(b);
+        return ra === null || rb === null ? (ra === null) - (rb === null) : mul * (ra - rb);
+      }
       case 'status':     return mul * ((STATUS_ORDER[a.status]??99) - (STATUS_ORDER[b.status]??99));
       default:           return 0;
     }
@@ -4763,7 +4771,12 @@ function renderProjectsList() {
   const setSum = (k, v) => { const e = document.getElementById('th-sum-' + k); if (e) e.textContent = projects.length ? v : ''; };
   setSum('revenue', fmt(sumRev));
   setSum('purchase', fmt(sumBuy));
-  setSum('profitRate', fmtPct(sumRev ? (sumRev - sumBuy) / sumRev * 100 : 0));
+  const fin = projects.filter(p => projFinalRate(p) !== null), finRev = fin.reduce((s, p) => s + projectRevenue(p), 0);
+  setSum('profitRate', fin.length ? fmtPct(fin.reduce((s, p) => s + projectProfit(p), 0) / finRev * 100) : '—');
+  const rateTh = document.getElementById('th-profitRate');
+  if (rateTh) rateTh.title = '완료되고 매입이 입력된 프로젝트 ' + fin.length + '건만 계산한 수익률이에요';
+  const rateEl = document.getElementById('th-sum-profitRate');
+  if (rateEl && fin.length) rateEl.insertAdjacentHTML('beforeend', `<div style="font-size:11px;font-weight:500;opacity:.75;">완료 ${fin.length}건</div>`);
 
   const tbody = document.getElementById('projects-tbody');
   if (projects.length === 0) {
@@ -4778,7 +4791,7 @@ function renderProjectsList() {
   tbody.innerHTML = projects.map(p => {
     const rev      = projectRevenue(p);
     const purchase = projectPurchase(p) + projectCardTotal(p);
-    const rate     = projectProfitRate(p);
+    const rate     = projFinalRate(p);
     const period   = p.eventStart
       ? `<div style="font-size:12px;white-space:nowrap;">${p.eventStart}</div>` + (p.eventEnd && p.eventEnd !== p.eventStart ? `
          <div style="font-size:11px;color:var(--text3);">~ ${p.eventEnd}</div>` : '')
@@ -4793,7 +4806,7 @@ function renderProjectsList() {
         <td><span class="badge badge-purple">${p.team}</span></td>
         <td class="num">${fmt(rev)}</td>
         <td class="num">${fmt(purchase)}</td>
-        <td>${profitBadge(rate)}</td>
+        <td>${rate === null ? '<span style="color:var(--text3);" title="완료되고 매입이 입력되면 수익률이 나와요">—</span>' : profitBadge(rate)}</td>
         <td onclick="event.stopPropagation();">${renderStatusToggle(p)}</td>
       </tr>`;
   }).join('');
